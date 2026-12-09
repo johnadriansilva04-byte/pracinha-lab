@@ -10,6 +10,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(RAIZ / "src"))
 import sim_service
+from pracinha import populacao
 from pracinha.sources import coletar
 
 BASE = Path(__file__).resolve().parent
@@ -33,6 +34,19 @@ class Handler(BaseHTTPRequestHandler):
             nome = "live.html" if rota == "/live" else "cenario.html"
             self._send(200, (BASE / nome).read_text("utf-8"),
                        "text/html; charset=utf-8")
+        elif rota == "/populacao":
+            self._send(200, (BASE / "populacao.html").read_text("utf-8"),
+                       "text/html; charset=utf-8")
+        elif rota == "/api/populacao":
+            n = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(n) or b"{}")
+            try:
+                out = populacao.simular(int(body.get("n", 1000)),
+                                        body.get("params") or {},
+                                        int(body.get("seed", 42)))
+                self._send(200, json.dumps(out, ensure_ascii=False, default=list))
+            except Exception as e:
+                self._send(500, json.dumps({"erro": str(e)}, ensure_ascii=False))
         elif rota == "/api/casos":
             self._send(200, json.dumps(sim_service.listar_casos(),
                                        ensure_ascii=False))
@@ -63,6 +77,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps({"ok": True, "id": caso["id"]}))
             except Exception as e:
                 self._send(400, json.dumps({"erro": str(e)}))
+        elif self.path == "/api/populacao":
+            n = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(n) or b"{}")
+            try:
+                out = populacao.simular(int(body.get("n", 1000)),
+                                        body.get("params") or {},
+                                        int(body.get("seed", 42)))
+                self._send(200, json.dumps(out, ensure_ascii=False, default=list))
+            except Exception as e:
+                self._send(500, json.dumps({"erro": str(e)}, ensure_ascii=False))
         elif self.path == "/api/sim":
             n = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(n) or b"{}")
