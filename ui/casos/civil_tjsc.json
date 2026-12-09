@@ -1,0 +1,27 @@
+{
+  "id": "civil_tjsc",
+  "nome": "Espécime 01 — Retificação de registro civil",
+  "sub": "TJSC · nome e data de nascimento",
+  "fatos": [
+    {"id":"nome","rotulo":"Nome civil correto","fonte":"certidão selo digital","dominio":"identidade","sensivel":false},
+    {"id":"nascimento","rotulo":"Data de nascimento 06/06/1972","fonte":"certidão + BO","dominio":"identidade","sensivel":false},
+    {"id":"pcd","rotulo":"Deficiência visual monocular","fonte":"BO + CRAS","dominio":"pcd","sensivel":true},
+    {"id":"trajetoria","rotulo":"12 anos de trajetória em SP","fonte":"CRAS + DPE-SP + BOs","dominio":"trajetoria","sensivel":true},
+    {"id":"prioridade","rotulo":"Prioridade processual PCD","fonte":"Lei 13.146","dominio":"juridico","sensivel":false},
+    {"id":"certneg","rotulo":"Certidão negativa de registro","fonte":"cartório Guarapuava","dominio":"identidade","sensivel":false}
+  ],
+  "orgaos": [
+    {"id":"dpe","nome":"Defensoria Pública","papel":"defesa","visao":["identidade","juridico"],"docs":["certidao"],"prazo":3},
+    {"id":"vara","nome":"Vara de Sucessões","papel":"juiz","visao":["identidade"],"docs":["certidao","bo"],"prazo":6},
+    {"id":"mp","nome":"Ministério Público","papel":"orgao","visao":["identidade","juridico"],"docs":["certidao","certneg"],"prazo":12}
+  ],
+  "roteiro": [
+    {"orgao":"dpe","tipo":"Atendimento inicial","data":"2026-06-01","detalhe":"cidadão entrega tudo; órgão não emite comprovante","confronto":1},
+    {"orgao":"dpe","tipo":"Petição inicial","data":"2026-06-02","detalhe":"inicial sai sem deficiência, sem trajetória, data errada","confronto":1},
+    {"orgao":"vara","tipo":"Decisão de urgência","data":"2026-06-11","detalhe":"indeferida: peça não carregava o contexto","confronto":1,"procedente":false},
+    {"orgao":"dpe","tipo":"Retorno com petição completa","data":"2026-06-22","detalhe":"recibo emitido; realidade entregue por escrito","confronto":3},
+    {"orgao":"vara","tipo":"Juntada de certidões","data":"2026-08-03","detalhe":"prova-troco chega por exigência do MP","confronto":3},
+    {"orgao":"mp","tipo":"Manifestação MP","data":"2026-10-23","detalhe":"MP exige certidão que faltava desde o início","confronto":5},
+    {"orgao":"dpe","tipo":"Cobrança por WhatsApp","data":"2026-12-04","detalhe":"\"será alterado\" — promessa sem cumprimento","confronto":5}
+  ]
+}

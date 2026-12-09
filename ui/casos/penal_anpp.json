@@ -1,0 +1,22 @@
+{
+  "id": "penal_anpp",
+  "nome": "Espécime 02 — Execução de ANPP",
+  "sub": "JFPR · acordo de não persecução penal",
+  "fatos": [
+    {"id":"anpp","rotulo":"ANPP homologado pelo juízo","fonte":"decisão homologatória","dominio":"penal","sensivel":false},
+    {"id":"prazo","rotulo":"Prazo de cumprimento definido","fonte":"termo ANPP","dominio":"penal","sensivel":false},
+    {"id":"cumprimento","rotulo":"Obrigações cumpridas integralmente","fonte":"comprovantes + certidões","dominio":"penal","sensivel":true},
+    {"id":"abs","rotulo":"Absolvição/extinção cabível","fonte":"art. 28-A CPP","dominio":"juridico","sensivel":false}
+  ],
+  "orgaos": [
+    {"id":"vara_penal","nome":"Vara Penal Federal","papel":"juiz","visao":["penal","juridico"],"docs":["anpp","comprovantes"],"prazo":6},
+    {"id":"defensoria","nome":"Defensoria Federal","papel":"defesa","visao":["penal"],"docs":["comprovantes"],"prazo":3},
+    {"id":"cartorio","nome":"Cartório distribuidor","papel":"orgao","visao":["penal"],"docs":["anpp"],"prazo":2}
+  ],
+  "roteiro": [
+    {"orgao":"cartorio","tipo":"Distribuição do feito","data":"2025-08-01","detalhe":"autos físicos/digitais fragmentados entre seções","confronto":1},
+    {"orgao":"vara_penal","tipo":"Manifestação sobre cumprimento","data":"2025-11-15","detalhe":"juízo não localiza certidões de cumprimento nos autos","confronto":1,"procedente":false},
+    {"orgao":"defensoria","tipo":"Petição de juntada","data":"2026-01-10","detalhe":"defesa junta provas; parte não chega ao decisor","confronto":3},
+    {"orgao":"vara_penal","tipo":"Decisão de extinção","data":"2026-03-20","detalhe":"extinção declarada após prova de cumprimento","confronto":3}
+  ]
+}

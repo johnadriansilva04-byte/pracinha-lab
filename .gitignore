@@ -1,0 +1,10 @@
+BRASMOD/
+euromod-src/
+data/
+euromod_installer*
+euromod3619_exe/
+*.zip
+runs/
+notebooks/
+__pycache__/
+*.pyc
