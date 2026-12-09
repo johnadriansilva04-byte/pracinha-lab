@@ -9,201 +9,197 @@
 --cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa;--or:#fb923c}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;
-background:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(34,211,238,.07),transparent)}
-.wrap{max-width:1280px;margin:0:auto;padding:20px}
-
-/* topbar */
-.top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}
-.logo{font-family:Consolas,monospace;font-weight:800;font-size:22px;letter-spacing:.14em}
+.wrap{max-width:1200px;margin:0 auto;padding:20px}
+.top{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.logo{font-family:Consolas,monospace;font-weight:800;font-size:20px;letter-spacing:.14em}
 .logo b{color:var(--cy)}
-.badge{font-size:10px;letter-spacing:.2em;color:var(--dm);border:1px solid var(--ln);
-border-radius:999px;padding:3px 12px}
 .spacer{flex:1}
-#helpBtn{background:var(--p2);border:1px solid var(--ln);color:var(--tx);
-padding:9px 18px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600}
+#helpBtn{background:var(--p2);border:1px solid var(--ln);color:var(--tx);padding:9px 16px;
+border-radius:10px;cursor:pointer;font-size:13px;font-weight:600}
 #helpBtn:hover{border-color:var(--cy);color:var(--cy)}
 
-/* casos (espécimes) */
-.casos{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
-.caso{background:var(--p1);border:1px solid var(--ln);border-radius:12px;
-padding:12px 18px;cursor:pointer;min-width:220px;transition:.15s}
-.caso:hover{border-color:var(--cy)}
-.caso.on{border-color:var(--cy);background:var(--p2);box-shadow:0 0 20px rgba(34,211,238,.12)}
-.caso .cid{font-family:Consolas,monospace;font-size:10px;color:var(--cy);letter-spacing:.15em}
-.caso .cn{font-weight:700;font-size:14px;margin-top:3px}
-.caso .cs{font-size:11px;color:var(--dm);margin-top:2px}
+/* stepper */
+.steps{display:flex;gap:8px;margin-bottom:22px}
+.step{flex:1;text-align:center;padding:12px;border-radius:12px;border:1px solid var(--ln);
+background:var(--p1);font-size:12px;font-weight:700;color:var(--dm);cursor:pointer;transition:.15s}
+.step .n{display:block;font-family:Consolas,monospace;font-size:15px;color:var(--dm);margin-bottom:2px}
+.step.on{border-color:var(--cy);color:var(--tx);background:var(--p2)}
+.step.on .n{color:var(--cy)}
+.step.done .n{color:var(--gn)}
+.passo{display:none}
+.passo.on{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.explain{font-size:13px;color:var(--dm);line-height:1.6;margin-bottom:18px;max-width:720px}
+.explain b{color:var(--tx)}
+.nav{display:flex;justify-content:space-between;margin-top:24px;gap:10px}
+.btn{padding:13px 26px;border-radius:11px;border:1px solid var(--ln);background:var(--p1);
+color:var(--tx);cursor:pointer;font-size:13px;font-weight:700}
+.btn:hover{border-color:var(--cy)}
+.btn.pri{background:linear-gradient(90deg,var(--cy),var(--vi));border:none;color:#03222a}
+.btn.pri:hover{filter:brightness(1.15)}
 
-/* grid principal */
-.grid{display:grid;grid-template-columns:290px 1fr 250px;gap:14px;align-items:start}
-@media(max-width:1100px){.grid{grid-template-columns:1fr}}
-.panel{background:linear-gradient(180deg,var(--p1),var(--p2));border:1px solid var(--ln);
-border-radius:16px;padding:18px}
-.ptitle{font-family:Consolas,monospace;font-size:11px;letter-spacing:.22em;
-color:var(--cy);margin-bottom:14px}
+/* espécimes */
+.casos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.caso{background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:16px;
+cursor:pointer;transition:.15s}
+.caso:hover{border-color:var(--cy);transform:translateY(-2px)}
+.caso.on{border-color:var(--cy);background:var(--p2);box-shadow:0 0 24px rgba(34,211,238,.15)}
+.caso .cid{font-family:Consolas,monospace;font-size:10px;color:var(--cy);letter-spacing:.15em}
+.caso .cn{font-weight:700;font-size:14px;margin-top:4px}
+.caso .cs{font-size:11px;color:var(--dm);margin-top:3px}
+.caso.novo{border-style:dashed;display:flex;align-items:center;justify-content:center;
+min-height:110px;color:var(--cy);font-weight:700}
 
 /* sliders */
-.sl{margin-bottom:15px}
-.sl .lab{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+.sl{margin-bottom:14px}
+.sl .lab{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
 .sl .lab output{font-family:Consolas,monospace;color:var(--cy);font-weight:700}
-.sl .what{font-size:10.5px;color:var(--dm);line-height:1.4;margin-bottom:6px}
-input[type=range]{width:100%;accent-color:var(--cy);height:4px}
-.presets{display:flex;gap:8px;margin:6px 0 18px}
-.preset{flex:1;padding:10px;border-radius:9px;border:1px solid var(--ln);
-background:var(--p1);color:var(--tx);cursor:pointer;font-size:12px;font-weight:700}
-.preset:hover{border-color:var(--cy)}
+.sl .what{font-size:11px;color:var(--dm);margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--cy)}
+.presets{display:flex;gap:8px;margin:8px 0 16px}
+.preset{flex:1;padding:10px;border-radius:9px;border:1px solid var(--ln);background:var(--p1);
+color:var(--tx);cursor:pointer;font-size:12px;font-weight:700}
 .preset.on{background:var(--cy);color:#03222a;border-color:var(--cy)}
-#run{width:100%;padding:14px;border:none;border-radius:11px;cursor:pointer;
-font-size:14px;font-weight:800;letter-spacing:.1em;color:#03222a;
-background:linear-gradient(90deg,var(--cy),var(--vi));margin-top:4px}
-#run:hover{filter:brightness(1.15)}
-#run:active{transform:scale(.98)}
 
 /* métricas */
 .metric{background:var(--p1);border:1px solid var(--ln);border-left:3px solid var(--cy);
-border-radius:11px;padding:13px 15px;margin-bottom:10px}
-.metric .n{font-family:Consolas,monospace;font-size:26px;font-weight:800;line-height:1}
-.metric .l{font-size:11.5px;color:var(--dm);margin-top:5px;line-height:1.4}
+border-radius:12px;padding:14px 16px;margin-bottom:10px}
 .metric .h{font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--cy);margin-bottom:4px}
-.metric.b .n{color:var(--rd)} .metric.b{border-left-color:var(--rd)}
-.metric.w .n{color:var(--yl)} .metric.w{border-left-color:var(--yl)}
-.metric.g .n{color:var(--gn)} .metric.g{border-left-color:var(--gn)}
-.metric.v .n{color:var(--vi)} .metric.v{border-left-color:var(--vi)}
-.metric.o .n{color:var(--or)} .metric.o{border-left-color:var(--or)}
+.metric .n{font-family:Consolas,monospace;font-size:26px;font-weight:800}
+.metric .l{font-size:11.5px;color:var(--dm);margin-top:4px}
+.metric.b{border-left-color:var(--rd)}.metric.b .n{color:var(--rd)}
+.metric.w{border-left-color:var(--yl)}.metric.w .n{color:var(--yl)}
+.metric.g{border-left-color:var(--gn)}.metric.g .n{color:var(--gn)}
+.metric.v{border-left-color:var(--vi)}.metric.v .n{color:var(--vi)}
+.metric.o{border-left-color:var(--or)}.metric.o .n{color:var(--or)}
 
 /* timeline */
 .tl{position:relative;padding-left:26px}
 .tl::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--ln)}
 .ev{position:relative;background:var(--p1);border:1px solid var(--ln);border-radius:11px;
-padding:11px 14px;margin-bottom:9px;display:flex;gap:13px;align-items:baseline}
-.ev .nd{position:absolute;left:-23px;top:16px;width:11px;height:11px;border-radius:50%}
+padding:10px 14px;margin-bottom:8px;display:flex;gap:13px;align-items:baseline}
+.ev .nd{position:absolute;left:-23px;top:15px;width:11px;height:11px;border-radius:50%}
 .ev .dt{font-family:Consolas,monospace;font-size:10.5px;color:var(--dm);min-width:76px}
 .ev .tp{font-size:12.5px;font-weight:700}
 .ev .dt2{font-size:11px;color:var(--dm);margin-top:2px}
 .ev .og{font-size:10px;color:var(--vi);margin-top:3px;font-family:Consolas,monospace}
-.c-recibo .nd{background:var(--gn)} .c-recibo .tp{color:var(--gn)}
-.c-sem_recibo .nd{background:var(--rd)} .c-sem_recibo .tp{color:var(--rd)}
-.c-omissao .nd{background:var(--rd)} .c-omissao .tp{color:var(--rd)}
-.c-compromisso .nd{background:var(--yl)} .c-compromisso .tp{color:var(--yl)}
-.c-registro_seletivo .nd{background:var(--vi)} .c-registro_seletivo .tp{color:var(--vi)}
-.c-inconsistencia .nd{background:var(--or)} .c-inconsistencia .tp{color:var(--or)}
-.c-decisao .nd{background:var(--cy)} .c-decisao .tp{color:var(--cy)}
+.c-sem_recibo .nd,.c-omissao .nd{background:var(--rd)}.c-sem_recibo .tp,.c-omissao .tp{color:var(--rd)}
+.c-compromisso .nd{background:var(--yl)}.c-compromisso .tp{color:var(--yl)}
+.c-registro_seletivo .nd{background:var(--vi)}.c-registro_seletivo .tp{color:var(--vi)}
+.c-inconsistencia .nd{background:var(--or)}.c-inconsistencia .tp{color:var(--or)}
+.c-decisao .nd{background:var(--cy)}.c-decisao .tp{color:var(--cy)}
+.c-recibo .nd{background:var(--gn)}.c-recibo .tp{color:var(--gn)}
 
-/* fatos A */
 .facts{display:flex;flex-wrap:wrap;gap:7px}
-.fact{font-family:Consolas,monospace;font-size:10.5px;background:var(--p1);
-border:1px solid var(--ln);border-radius:7px;padding:6px 10px;color:var(--dm)}
+.fact{font-family:Consolas,monospace;font-size:10.5px;background:var(--p1);border:1px solid var(--ln);
+border-radius:7px;padding:6px 10px;color:var(--dm)}
 .fact::before{content:"A·";color:var(--cy);font-weight:700}
 
-/* visão dos órgãos */
-.vision{margin-top:14px}
-.vrow{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:11.5px}
-.vrow .vn{width:110px;color:var(--tx);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vrow .vbar{flex:1;height:8px;background:var(--p1);border-radius:4px;overflow:hidden}
-.vrow .vfill{height:100%;background:linear-gradient(90deg,var(--vi),var(--cy));border-radius:4px;transition:width .5s}
-.vrow .vp{width:38px;text-align:right;font-family:Consolas,monospace;font-size:10.5px;color:var(--dm)}
-
-/* guia modal */
-#guide{position:fixed;inset:0;background:rgba(4,6,10,.8);display:none;
-backdrop-filter:blur(6px);z-index:50;overflow-y:auto}
-#guide.on{display:block}
-.guide-box{max-width:720px;margin:60px auto;background:var(--p1);
-border:1px solid var(--ln);border-radius:20px;padding:36px 40px;position:relative}
-.guide-box h2{font-size:20px;margin-bottom:22px}
-.guide-box h3{font-size:13px;color:var(--cy);letter-spacing:.12em;text-transform:uppercase;margin:20px 0 8px}
-.guide-box p,.guide-box li{font-size:14px;color:var(--tx);line-height:1.65}
-.guide-box ul{padding-left:20px}
-.guide-box .x{position:absolute;top:18px;right:22px;background:none;border:none;
-color:var(--dm);font-size:22px;cursor:pointer}
-.guide-box .x:hover{color:var(--tx)}
-.kbd{font-family:Consolas,monospace;background:var(--p2);border:1px solid var(--ln);
-border-radius:5px;padding:1px 7px;font-size:12px;color:var(--cy)}
-.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin-top:8px}
-.lg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dm)}
-.lg i{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(4,6,10,.85);display:none;z-index:50;
+overflow-y:auto;backdrop-filter:blur(5px)}
+#modal.on{display:block}
+.mbox{max-width:760px;margin:50px auto;background:var(--p1);border:1px solid var(--ln);
+border-radius:18px;padding:30px 34px;position:relative}
+.mbox h2{font-size:18px;margin-bottom:8px}
+.mbox .sub{font-size:12.5px;color:var(--dm);margin-bottom:16px;line-height:1.6}
+.mbox textarea{width:100%;height:340px;background:var(--bg);color:var(--tx);
+border:1px solid var(--ln);border-radius:10px;padding:14px;font-family:Consolas,monospace;
+font-size:12px;resize:vertical}
+.mbox .row{display:flex;gap:10px;margin-top:14px;justify-content:flex-end}
+.mbox .x{position:absolute;top:16px;right:20px;background:none;border:none;color:var(--dm);
+font-size:22px;cursor:pointer}
+.schema{font-size:11px;color:var(--dm);background:var(--p2);border-radius:9px;
+padding:12px 14px;margin:12px 0;font-family:Consolas,monospace;line-height:1.7;white-space:pre}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--gn);
+color:#03222a;padding:12px 22px;border-radius:10px;font-weight:700;font-size:13px;
+display:none;z-index:60}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <div class="logo">◈ PRACINHA<b>LAB</b></div>
-    <div class="badge">v0.1 · MOTOR DE TRAJETÓRIAS INSTITUCIONAIS</div>
     <div class="spacer"></div>
-    <button id="helpBtn" onclick="document.getElementById('guide').classList.add('on')">? COMO USAR</button>
+    <button id="helpBtn" onclick="document.getElementById('guide').classList.add('on')">? AJUDA</button>
   </div>
 
-  <div class="casos" id="casos"></div>
+  <div class="steps">
+    <div class="step on" id="st1" onclick="goto(1)"><span class="n">1</span>ESPÉCIME</div>
+    <div class="step" id="st2" onclick="goto(2)"><span class="n">2</span>EXPERIMENTO</div>
+    <div class="step" id="st3" onclick="goto(3)"><span class="n">3</span>RESULTADO</div>
+  </div>
 
-  <div class="grid">
-    <!-- CONTROLES -->
-    <div class="panel">
-      <div class="ptitle">▸ PARÂMETROS DO EXPERIMENTO</div>
-      <div class="presets">
-        <button class="preset on" onclick="preset('real',this)">CASO REAL</button>
-        <button class="preset" onclick="preset('ideal',this)">MUNDO IDEAL</button>
+  <!-- PASSO 1: escolher/criar caso -->
+  <div class="passo on" id="p1">
+    <p class="explain"><b>Passo 1 — Escolha o caso.</b> Cada cartão é um dossiê real documentado. Ou crie um <b>caso novo do zero</b>: basta preencher o template — fatos do cidadão, órgãos que ele enfrenta e a trajetória datada.</p>
+    <div class="casos" id="casos"></div>
+    <div class="nav"><span></span><button class="btn pri" onclick="goto(2)">continuar →</button></div>
+  </div>
+
+  <!-- PASSO 2: parâmetros -->
+  <div class="passo" id="p2">
+    <p class="explain"><b>Passo 2 — Configure o experimento.</b> Os controles simulam <b>como as instituições falham</b>: quanto do caso o órgão registra, se dá comprovante, se promete sem cumprir. <b>CASO REAL</b> usa valores medidos no dossiê; <b>MUNDO IDEAL</b> zera as falhas.</p>
+    <div class="presets">
+      <button class="preset on" onclick="preset('real',this)">CASO REAL</button>
+      <button class="preset" onclick="preset('ideal',this)">MUNDO IDEAL</button>
+    </div>
+    <div id="sliders"></div>
+    <div class="nav">
+      <button class="btn" onclick="goto(1)">← voltar</button>
+      <button class="btn pri" onclick="irResultado()">▶ RODAR E VER RESULTADO</button>
+    </div>
+  </div>
+
+  <!-- PASSO 3: resultado -->
+  <div class="passo" id="p3">
+    <p class="explain"><b>Passo 3 — Leia o resultado.</b> As métricas medem o desvio entre a <b>realidade A</b> (fatos comprovados) e o que as instituições produziram. Quanto <b>menor</b> o desvio e as omissões, melhor o cidadão foi atendido.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" id="gridRes">
+      <div>
+        <div id="metrics"></div>
+        <div style="margin-top:14px" class="ptitle" id="ptF">REALIDADE A</div>
+        <div class="facts" id="facts"></div>
       </div>
-      <div id="sliders"></div>
-      <button id="run" onclick="rodar()">▶ RODAR</button>
+      <div>
+        <div class="ptitle">TRAJETÓRIA</div>
+        <div class="tl" id="timeline"></div>
+      </div>
     </div>
-
-    <!-- TIMELINE -->
-    <div class="panel">
-      <div class="ptitle">▸ TRAJETÓRIA DO ESPÉCIME</div>
-      <div class="tl" id="timeline"><p style="color:var(--dm);font-size:12px">selecione um espécime e rode</p></div>
-    </div>
-
-    <!-- MÉTRICAS -->
-    <div class="panel">
-      <div class="ptitle">▸ LEITURA DO RESULTADO</div>
-      <div id="metrics"></div>
-      <div class="ptitle" style="margin-top:18px">▸ REALIDADE A</div>
-      <div class="facts" id="facts"></div>
-      <div class="ptitle" style="margin-top:18px">▸ O QUE CADA ÓRGÃO VÊ</div>
-      <div class="vision" id="vision"></div>
+    <div class="nav">
+      <button class="btn" onclick="goto(2)">← ajustar e rodar de novo</button>
+      <button class="btn pri" onclick="goto(1)">novo experimento</button>
     </div>
   </div>
 </div>
 
-<!-- GUIA -->
-<div id="guide"><div class="guide-box">
-  <button class="x" onclick="document.getElementById('guide').classList.remove('on')">✕</button>
-  <h2>Como usar o laboratório</h2>
-  <p>Este é um laboratório de simulação de trajetórias de cidadãos pelas instituições brasileiras. Cada <b>espécime</b> é um caso real documentado. Você não programa nada — escolhe o espécime, ajusta os parâmetros e roda.</p>
-
-  <h3>1 · Escolher o espécime</h3>
-  <p>Cada cartão no topo é um caso real (ex.: retificação de registro no TJSC). Clique para carregar os fatos, órgãos e a trajetória real daquele caso.</p>
-
-  <h3>2 · Entender a "realidade A"</h3>
-  <p>A caixa <span class="kbd">A·</span> lista os fatos comprovados do cidadão — documentos com fé pública. É o "chão" da simulação: o que é verdade, independente do que o Estado enxerga.</p>
-
-  <h3>3 · Mexer nos parâmetros</h3>
-  <ul>
-    <li><b>Registro seletivo</b> — chance do órgão receber a história toda mas anotar só a "parte aceitável" (o filtro de fracionamento).</li>
-    <li><b>Sem comprovante</b> — chance do atendimento não gerar recibo: o que o cidadão disse não vira prova.</li>
-    <li><b>Dado errado</b> — chance do órgão escrever informação errada como se fosse certa nos autos.</li>
-    <li><b>Promessa vazia</b> — chance do órgão prometer providência ("será alterado") sem cumprir.</li>
-    <li><b>Não responde</b> — chance do órgão ignorar perguntas que a lei obriga a responder.</li>
-  </ul>
-  <p><b>CASO REAL</b> usa valores calibrados no dossiê; <b>MUNDO IDEAL</b> zera tudo — compare.</p>
-
-  <h3>4 · Rodar e ler a trajetória</h3>
-  <p>Cada linha do tempo é um evento datado. Cores: <span style="color:var(--gn)">verde</span> = comprovante emitido · <span style="color:var(--rd)">vermelho</span> = omissão/sem recibo · <span style="color:var(--yl)">amarelo</span> = promessa não cumprida · <span style="color:var(--vi)">roxo</span> = registro seletivo · <span style="color:var(--or)">laranja</span> = inconsistência · <span style="color:var(--cy)">ciano</span> = decisão.</p>
-
-  <h3>5 · Ler as métricas</h3>
-  <ul>
-    <li><b>Omissões</b> — vezes que um órgão se calou quando devia responder.</li>
-    <li><b>Fatos invisíveis</b> — % da realidade A que os órgãos não viram em média.</li>
-    <li><b>Órgãos</b> — quantos órgãos diferentes o cidadão precisou enfrentar.</li>
-    <li><b>Duração</b> — tempo de trajetória simulada.</li>
-    <li><b>Desvio médio</b> — distância entre o fato e a decisão (0 = respondeu tudo; 1 = ignorou tudo; "sem decisão" = processo nunca decidiu).</li>
-  </ul>
-
-  <h3>6 · O que cada órgão vê</h3>
-  <p>Barras mostram quanto da realidade A cada órgão enxerga. É o filtro de fracionamento visualizado: nenhum órgão vê o caso inteiro — a soma das partes é menor que o cidadão.</p>
+<!-- MODAL NOVO CASO -->
+<div id="modal"><div class="mbox">
+  <button class="x" onclick="document.getElementById('modal').classList.remove('on')">✕</button>
+  <h2>Novo caso</h2>
+  <p class="sub">Preencha o JSON abaixo. Campos: <b>id</b> (nome único), <b>nome</b>, <b>fatos</b> (a realidade A), <b>orgaos</b> (quem o cidadão enfrenta, com o que cada um enxerga), <b>roteiro</b> (a trajetória datada).</p>
+  <div class="schema" id="schema"></div>
+  <textarea id="casoJson" spellcheck="false"></textarea>
+  <div class="row">
+    <button class="btn" onclick="document.getElementById('modal').classList.remove('on')">cancelar</button>
+    <button class="btn pri" onclick="salvarCaso()">SALVAR CASO</button>
+  </div>
 </div></div>
 
+<!-- GUIA -->
+<div id="guide"><div class="mbox" style="max-width:680px;margin:60px auto">
+  <button class="x" onclick="document.getElementById('guide').classList.remove('on')">✕</button>
+  <h2>Como o laboratório funciona</h2>
+  <p style="font-size:13.5px;line-height:1.7;color:var(--tx)">
+  O Pracinha Lab simula <b>trajetórias de cidadãos por dentro das instituições</b>. Você escolhe um caso real, ajusta "o quanto as instituições falham" e roda — o motor gera a linha do tempo e mede o desvio entre a verdade e o que o Estado respondeu.
+  </p>
+  <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Passo a passo:</b> ① escolha/crie o caso → ② ajuste os 5 controles de falha → ③ rode e leia métricas + trajetória. Compare <b>CASO REAL</b> vs <b>MUNDO IDEAL</b> para ver o efeito das falhas.</p>
+  <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Cores da trajetória:</b> <span style="color:var(--gn)">verde</span>=comprovante · <span style="color:var(--rd)">vermelho</span>=omissão/sem recibo · <span style="color:var(--yl)">amarelo</span>=promessa vazia · <span style="color:var(--vi)">roxo</span>=registro seletivo · <span style="color:var(--or)">laranja</span>=dado errado · <span style="color:var(--cy)">ciano</span>=decisão.</p>
+  <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Desvio (δ):</b> 0 = órgão respondeu todos os fatos; 1 = ignorou tudo. É a régua do Método Pracinha.</p>
+</div></div>
+<div id="toast"></div>
+
 <script>
-let CASES=[], CUR=null, DATA=null;
+let CASES=[],CUR=null,DATA=null,STEP=1;
 const SLIDERS=[
  ["registro_seletivo","Órgão anota só a parte aceitável","recebe tudo, registra o conveniente"],
  ["sem_recibo","Atendimento sem comprovante","o que o cidadão disse some"],
@@ -211,26 +207,54 @@ const SLIDERS=[
  ["compromisso_falso","Promessa vazia","'será alterado' sem cumprir"],
  ["omissao_resposta","Não responde perguntas","ignora o que a lei obriga"]
 ];
-
 const LABELS={sem_recibo:"sem comprovante",omissao:"omissão",compromisso:"promessa vazia",
 registro_seletivo:"registro seletivo",inconsistencia:"dado errado",decisao:"decisão",recibo:"comprovante"};
-const cls=t=>"c-"+t;
+const TEMPLATE={id:"meu_caso",nome:"Meu caso",sub:"descrição curta",
+fatos:[{id:"fato1",rotulo:"Descrição do fato comprovado",fonte:"documento",dominio:"geral",sensivel:false}],
+orgaos:[{id:"org1",nome:"Nome do órgão",papel:"orgao",visao:["geral"],docs:["doc"],prazo:6}],
+roteiro:[{orgao:"org1",tipo:"Tipo do ato",data:"2026-01-01",detalhe:"o que aconteceu",confronto:1}]};
 
 async function init(){
   CASES=await (await fetch('/api/casos')).json();
-  document.getElementById('casos').innerHTML=CASES.map((c,i)=>
-   `<div class="caso ${i==0?'on':''}" onclick="selCaso('${c.id}',this)">
-     <div class="cid">ESPÉCIME ${String(i+1).padStart(2,'0')}</div>
-     <div class="cn">${c.nome}</div><div class="cs">${c.sub}</div></div>`).join('');
+  document.getElementById('schema').textContent=JSON.stringify(TEMPLATE,null,2);
   document.getElementById('sliders').innerHTML=SLIDERS.map((s,i)=>
    `<div class="sl"><div class="lab"><span>${s[1]}</span><output id="o${i}">90%</output></div>
     <div class="what">${s[2]}</div>
     <input type="range" id="s${i}" min="0" max="100" value="${[90,80,50,70,40][i]}" oninput="document.getElementById('o${i}').textContent=this.value+'%'"></div>`).join('');
-  selCaso(CASES[0].id,document.querySelector('.caso'));
+  renderCasos();
+  selCaso(CASES[0].id,null);
+}
+function renderCasos(){
+  document.getElementById('casos').innerHTML=CASES.map((c,i)=>
+   `<div class="caso ${c.id===CUR?'on':''}" onclick="selCaso('${c.id}',this)">
+     <div class="cid">CASO ${String(i+1).padStart(2,'0')}</div>
+     <div class="cn">${c.nome}</div><div class="cs">${c.sub||''}</div></div>`).join('')+
+   `<div class="caso novo" onclick="abrirNovo()">＋ NOVO CASO</div>`;
 }
 function selCaso(id,el){
-  document.querySelectorAll('.caso').forEach(c=>c.classList.remove('on'));
-  el.classList.add('on'); CUR=id; rodar();
+  CUR=id; renderCasos();
+}
+function abrirNovo(){
+  document.getElementById('casoJson').value=JSON.stringify(TEMPLATE,null,2);
+  document.getElementById('modal').classList.add('on');
+}
+async function salvarCaso(){
+  try{
+    const caso=JSON.parse(document.getElementById('casoJson').value);
+    const r=await fetch('/api/casos/novo',{method:'POST',body:JSON.stringify({caso})});
+    const d=await r.json();
+    if(d.ok){toast('Caso "'+d.id+'" salvo!');document.getElementById('modal').classList.remove('on');
+      CASES=await (await fetch('/api/casos')).json();renderCasos();selCaso(d.id,null);}
+    else toast('Erro: '+d.erro);
+  }catch(e){toast('JSON inválido: '+e.message)}
+}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';
+  setTimeout(()=>t.style.display='none',3500)}
+function goto(n){
+  STEP=n;[1,2,3].forEach(i=>{
+    document.getElementById('p'+i).classList.toggle('on',i===n);
+    const s=document.getElementById('st'+i);s.classList.toggle('on',i===n);
+    s.classList.toggle('done',i<n);});
 }
 function preset(nome,btn){
   document.querySelectorAll('.preset').forEach(b=>b.classList.remove('on'));
@@ -238,20 +262,18 @@ function preset(nome,btn){
   const v=nome==='real'?[90,80,50,70,40]:[0,0,0,0,0];
   SLIDERS.forEach((_,i)=>{const s=document.getElementById('s'+i);s.value=v[i];
     document.getElementById('o'+i).textContent=v[i]+'%';});
-  rodar();
 }
 function params(){
-  const o={}; SLIDERS.forEach((s,i)=>o[s[0]]=+document.getElementById('s'+i).value/100);
-  o.seed=42; return o;
+  const o={};SLIDERS.forEach((s,i)=>o[s[0]]=+document.getElementById('s'+i).value/100);
+  o.seed=42;return o;
 }
-function fmt(iso){const[a,m,d]=iso.split('-');return `${d}/${m}/${a.slice(2)}`}
+const fmt=iso=>{const[a,m,d]=iso.split('-');return `${d}/${m}/${a.slice(2)}`};
 
-async function rodar(){
-  document.getElementById('run').textContent='···';
+async function irResultado(){
+  goto(3);
+  document.getElementById('timeline').innerHTML='<p style="color:var(--dm);font-size:12px">rodando…</p>';
   const r=await fetch('/api/sim',{method:'POST',body:JSON.stringify({case:CUR,params:params()})});
-  DATA=await r.json();
-  document.getElementById('run').textContent='▶ RODAR';
-  render();
+  DATA=await r.json(); render();
 }
 function render(){
   const m=DATA.metricas||{},f=m.fragmentacao||{};
@@ -260,28 +282,17 @@ function render(){
    ['w',f.perda_visao_media!=null?Math.round(f.perda_visao_media*100)+'%':'—','da história invisível aos órgãos'],
    ['v',m.n_orgaos,'órgãos no percurso'],
    ['o',m.duracao_dias?Math.round(m.duracao_dias/30)+'m':'—','de trajetória'],
-   ['g',m.desvio_medio!=null?m.desvio_medio:'∅','desvio médio (0=perfeito · 1=ignorou tudo)'],
+   ['g',m.desvio_medio!=null?m.desvio_medio:'sem decisão','desvio médio (0=perfeito · 1=ignorou tudo)'],
   ];
   document.getElementById('metrics').innerHTML=cards.map(c=>
    `<div class="metric ${c[0]}"><div class="h">medição</div><div class="n">${c[1]}</div><div class="l">${c[2]}</div></div>`).join('');
-
   document.getElementById('timeline').innerHTML=(DATA.eventos||[]).map(e=>
-   `<div class="ev ${cls(e.tipo)}"><span class="nd"></span>
+   `<div class="ev ${'c-'+e.tipo}"><span class="nd"></span>
     <span class="dt">${fmt(e.t)}</span>
     <div><div class="tp">${LABELS[e.tipo]||e.tipo}</div>
     <div class="dt2">${e.detalhe}</div><div class="og">${e.orgao}</div></div></div>`).join('');
-
   document.getElementById('facts').innerHTML=(DATA.fatos||[]).map(x=>
    `<span class="fact">${x.rotulo}</span>`).join('');
-
-  const nA=(DATA.fatos||[]).length;
-  document.getElementById('vision').innerHTML=(DATA.orgaos||[]).map(o=>{
-    // aproxima: órgão vê fatos cujo dominio casa — o backend não devolve isso;
-    // usamos heurística visual simples por quantidade de visao
-    const pct=Math.min(100,Math.round((o.visao||[]).length/nA*100)||33);
-    return `<div class="vrow"><div class="vn" title="${o.nome}">${o.nome}</div>
-      <div class="vbar"><div class="vfill" style="width:${pct}%"></div></div>
-      <div class="vp">~${pct}%</div></div>`}).join('');
 }
 init();
 </script>

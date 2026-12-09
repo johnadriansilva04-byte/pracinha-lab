@@ -31,7 +31,23 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, "{}")
 
     def do_POST(self):
-        if self.path == "/api/sim":
+        if self.path == "/api/casos/novo":
+            n = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(n) or b"{}")
+            try:
+                caso = body.get("caso", body)
+                for k in ("id", "nome", "fatos", "orgaos", "roteiro"):
+                    if k not in caso:
+                        raise ValueError(f"campo obrigatório ausente: {k}")
+                caso["id"] = "".join(c for c in caso["id"].lower()
+                                     if c.isalnum() or c == "_")
+                path = BASE / "casos" / f"{caso['id']}.json"
+                path.write_text(json.dumps(caso, ensure_ascii=False, indent=2),
+                                encoding="utf-8")
+                self._send(200, json.dumps({"ok": True, "id": caso["id"]}))
+            except Exception as e:
+                self._send(400, json.dumps({"erro": str(e)}))
+        elif self.path == "/api/sim":
             n = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(n) or b"{}")
             try:
