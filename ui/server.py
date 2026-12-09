@@ -25,16 +25,18 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        rota = self.path.split("?", 1)[0]
+        if rota in ("/", "/index.html"):
             self._send(200, (BASE / "index.html").read_text("utf-8"),
                        "text/html; charset=utf-8")
-        elif self.path == "/live":
-            self._send(200, (BASE / "live.html").read_text("utf-8"),
+        elif rota in ("/live", "/cenario"):
+            nome = "live.html" if rota == "/live" else "cenario.html"
+            self._send(200, (BASE / nome).read_text("utf-8"),
                        "text/html; charset=utf-8")
-        elif self.path == "/api/casos":
+        elif rota == "/api/casos":
             self._send(200, json.dumps(sim_service.listar_casos(),
                                        ensure_ascii=False))
-        elif self.path.startswith("/api/fontes"):
+        elif rota == "/api/fontes":
             try:
                 forcar = "refresh=1" in self.path
                 fontes = coletar(forcar=forcar)
