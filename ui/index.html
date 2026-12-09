@@ -233,7 +233,8 @@ const SLIDERS=[
  ["omissao_resposta","Não responde perguntas","ignora o que a lei obriga"]
 ];
 const LABELS={sem_recibo:"sem comprovante",omissao:"omissão",compromisso:"promessa vazia",
-registro_seletivo:"registro seletivo",inconsistencia:"dado errado",decisao:"decisão",recibo:"comprovante"};
+registro_seletivo:"registro seletivo",inconsistencia:"dado errado",decisao:"decisão",recibo:"comprovante",
+resposta_vazia:"respondeu sem endereçar",peticao_pendente:"petição aguardando decisão"};
 const TEMPLATE={id:"meu_caso",nome:"Meu caso",sub:"descrição curta",
 fatos:[{id:"fato1",rotulo:"Descrição do fato comprovado",fonte:"documento",dominio:"geral",sensivel:false}],
 orgaos:[{id:"org1",nome:"Nome do órgão",papel:"orgao",visao:["geral"],docs:["doc"],prazo:6}],
@@ -335,6 +336,16 @@ async function irResultado(){
   }
   render();
 }
+function controleBox(c){
+  if(!c||!c.perguntas)return '';
+  const itens=c.perguntas.map(q=>
+   `<div class="ev ${q.respondida?'c-decisao':'c-resposta_vazia'}"><span class="nd"></span>
+     <div><div class="dt2">${q.q}</div>
+     <div class="og">${q.respondida?'respondida':'não respondida'}</div></div></div>`).join('');
+  return `<div class="ptitle" style="margin-top:16px">PERGUNTAS AO CONTROLE</div>
+    <p class="note">Formuladas à Corregedoria. Protocolo respondido não é pergunta respondida.</p>
+    <div class="tl">${itens}</div>`;
+}
 function render(){
   const m=DATA.metricas||{},f=m.fragmentacao||{};
   const aviso=DATA.hipotese
@@ -342,19 +353,23 @@ function render(){
   const cards=[
    ['b',m.n_omissoes,'omissões do Estado'],
    ['w',f.perda_visao_media!=null?Math.round(f.perda_visao_media*100)+'%':'—','da história invisível aos órgãos'],
-   ['v',m.n_orgaos,'órgãos no percurso'],
+   ['v',f.n_orgaos!=null?f.n_orgaos:'—','órgãos no percurso'],
    ['o',m.duracao_dias?Math.round(m.duracao_dias/30)+'m':'—','de trajetória'],
    ['g',m.desvio_medio!=null?m.desvio_medio:'sem decisão','desvio médio (0=perfeito · 1=ignorou tudo)'],
   ];
+  if(m.n_respostas_vazias)cards.push(['rd',m.n_respostas_vazias,'respostas que não endereçaram nada']);
+  if(m.taxa_enderecamento!=null)cards.push(['w',Math.round(m.taxa_enderecamento*100)+'%','dos fatos de A endereçados nas respostas']);
+  if(m.n_pendencias)cards.push(['o',m.n_pendencias,'petições aguardando decisão']);
   document.getElementById('metrics').innerHTML=aviso+cards.map(c=>
    `<div class="metric ${c[0]}"><div class="h">medição</div><div class="n">${c[1]}</div><div class="l">${c[2]}</div></div>`).join('');
   document.getElementById('timeline').innerHTML=(DATA.eventos||[]).map(e=>
    `<div class="ev ${'c-'+e.tipo}"><span class="nd"></span>
-    <span class="dt">${fmt(e.t)}</span>
+    <span class="dt">${e.sem_data?'s/d':fmt(e.t)}</span>
     <div><div class="tp">${LABELS[e.tipo]||e.tipo}</div>
     <div class="dt2">${e.detalhe}</div><div class="og">${e.orgao}</div></div></div>`).join('');
   document.getElementById('facts').innerHTML=(DATA.fatos||[]).map(x=>
-   `<span class="fact">${x.rotulo}</span>`).join('');
+   `<span class="fact">${x.rotulo}</span>`).join('')
+   +controleBox(DATA.controle);
 }
 init();
 </script>

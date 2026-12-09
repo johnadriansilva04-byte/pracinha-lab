@@ -34,6 +34,8 @@ class EventType(str, Enum):
     INCONSISTENCIA = "inconsistencia"      # contradição factual detectada (ex.: data futura)
     COMPROMISSO = "compromisso"            # órgão prometeu providência ("será alterado")
     REGISTRO_SELETIVO = "registro_seletivo"# órgão recebeu A completo mas registrou só o "aceitável"
+    RESPOSTA_VAZIA = "resposta_vazia"      # respondeu o protocolo e não endereçou nenhum fato de A
+    PETICAO_PENDENTE = "peticao_pendente"  # B¹ protocolado, D ainda não emitido
 
 
 class AgentRole(str, Enum):
@@ -42,6 +44,7 @@ class AgentRole(str, Enum):
     JUIZ = "juiz"
     DEFESA = "defesa"
     PERICIA = "pericia"
+    CONTROLE = "controle"          # corregedoria / ouvidoria
     OUTRO = "outro"
 
 
@@ -185,7 +188,7 @@ def fragmentacao(log: CaseLog) -> dict:
     """
     orgaos = {e.agente for e in log.events
               if e.papel in (AgentRole.ORGAO, AgentRole.JUIZ, AgentRole.DEFESA,
-                             AgentRole.PERICIA)}
+                             AgentRole.PERICIA, AgentRole.CONTROLE)}
     if not orgaos or not log.facts:
         return {"n_orgaos": len(orgaos), "perda_visao_media": 0.0}
     perdas = []
@@ -204,6 +207,32 @@ def fragmentacao(log: CaseLog) -> dict:
 def omissoes(log: CaseLog) -> list[Event]:
     """Eventos de omissão detectada (dever de resposta não cumprido)."""
     return [e for e in log.events if e.tipo == EventType.OMISSAO]
+
+
+def respostas_vazias(log: CaseLog) -> list[Event]:
+    """Manifestações que existiram formalmente mas não endereçaram fato de A.
+
+    Distinção que o registro comum apaga: o protocolo foi respondido
+    (não é omissão) e, ainda assim, nenhuma pergunta foi respondida.
+    """
+    return [e for e in log.events if e.tipo == EventType.RESPOSTA_VAZIA]
+
+
+def taxa_enderecamento(log: CaseLog) -> Optional[float]:
+    """Fração dos fatos de A endereçados pelas manifestações do Estado.
+
+    Conta toda manifestação (decisão, resposta vazia) como uma oportunidade
+    de endereçar A; resposta vazia entra no denominador e não soma cobertura.
+    """
+    if not log.facts:
+        return None
+    manifestacoes = [e for e in log.events
+                     if e.tipo in (EventType.DECISAO, EventType.RESPOSTA_VAZIA)]
+    if not manifestacoes:
+        return None
+    cobertos = sum(len(set(e.D.cobre_fatos) & set(log.facts))
+                   for e in manifestacoes if e.D is not None)
+    return round(cobertos / (len(manifestacoes) * len(log.facts)), 3)
 
 
 def tempo_ate_direito(log: CaseLog, direito_id: str, t_conclusao: Optional[date] = None) -> Optional[int]:
@@ -235,5 +264,9 @@ def relatorio(log: CaseLog) -> dict:
         "desvio_medio": round(sum(desvio(d, log.facts) for d in ds) / len(ds), 3) if ds else None,
         "fragmentacao": fragmentacao(log),
         "n_omissoes": len(omissoes(log)),
+        "n_respostas_vazias": len(respostas_vazias(log)),
+        "taxa_enderecamento": taxa_enderecamento(log),
+        "n_pendencias": len([e for e in log.events
+                             if e.tipo == EventType.PETICAO_PENDENTE]),
         "duracao_dias": (log.events[-1].t - log.events[0].t).days if len(log.events) > 1 else 0,
     }

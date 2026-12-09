@@ -14,14 +14,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from pracinha.model import CaseLog, Fact, relatorio, AgentRole, EventType, desvio
+from pracinha.model import (CaseLog, Fact, relatorio, AgentRole, EventType,
+                            desvio, Decision, Thesis)
 from pracinha.institutions import Agency, Petition
 from pracinha.engine import Citizen, FailureProfile, _decidir
 from pracinha.sources import coletar
 
 CASOS_DIR = Path(__file__).resolve().parent / "casos"
 PAPEIS = {"juiz": AgentRole.JUIZ, "defesa": AgentRole.DEFESA,
-          "orgao": AgentRole.ORGAO, "pericia": AgentRole.PERICIA}
+          "orgao": AgentRole.ORGAO, "pericia": AgentRole.PERICIA,
+          "controle": AgentRole.CONTROLE}
 
 CHAVES_FALHA = ("registro_seletivo", "sem_recibo", "dado_errado",
                 "compromisso_falso", "omissao_resposta")
@@ -95,10 +97,44 @@ def rodar(case_id: str, params: dict) -> dict:
         log.add_fact(f)
 
     eventos = []
+    ultima = None
     for passo in case["roteiro"]:
         ag = ags[passo["orgao"]]
-        a, m, d = map(int, passo["data"].split("-"))
-        t_entrada = date(a, m, d)
+        data_str = passo.get("data")
+        if data_str:
+            a, m, d = map(int, data_str.split("-"))
+            t_entrada = date(a, m, d)
+        else:
+            t_entrada = ultima or date(2026, 1, 1)
+        ultima = t_entrada
+        visiveis = {fid: f for fid, f in cid.facts.items()
+                    if f.metadados.get("dominio", "geral") in ag.escopo}
+
+        if passo.get("evento") == "resposta_vazia":
+            Dv = Decision(resultado="resposta_vazia",
+                          espaco_juridico=passo.get("espaco", "controle"),
+                          confronto=passo.get("confronto", 1),
+                          fundamentacao=passo.get("detalhe", ""),
+                          cobre_fatos=(), t=t_entrada)
+            log.emit(t_entrada, ag.id, ag.papel, EventType.RESPOSTA_VAZIA,
+                     A_visivel=tuple(visiveis), D=Dv)
+            eventos.append({"t": t_entrada.isoformat(), "orgao": ag.nome,
+                            "tipo": "resposta_vazia",
+                            "detalhe": passo.get("detalhe", ""),
+                            "sem_data": not data_str})
+            continue
+
+        if passo.get("aguardando"):
+            th = Thesis(confronto=passo.get("confronto", 1), lado="cidadao",
+                        texto=passo.get("tipo", ""), t=t_entrada)
+            log.emit(t_entrada, ag.id, ag.papel, EventType.PETICAO_PENDENTE,
+                     A_visivel=tuple(visiveis), B1=th)
+            eventos.append({"t": t_entrada.isoformat(), "orgao": ag.nome,
+                            "tipo": "peticao_pendente",
+                            "detalhe": passo.get("detalhe", ""),
+                            "sem_data": not data_str})
+            continue
+
         espera = passo.get("espera_meses", rng.randint(1, 3))
         pet = Petition(
             id=f"pet_{len(eventos)}", cidadao=cid.id,
@@ -109,8 +145,6 @@ def rodar(case_id: str, params: dict) -> dict:
                       "pedido_procedente": passo.get("procedente", True),
                       "fundamentacao": passo.get("detalhe", "")},
         )
-        visiveis = {fid: f for fid, f in cid.facts.items()
-                    if f.metadados.get("dominio", "geral") in ag.escopo}
         D, aux = _decidir(ag, cid, pet, rng, falhas)
         t_dec = date.fromordinal(t_entrada.toordinal() + espera * 30)
 
@@ -155,6 +189,7 @@ def rodar(case_id: str, params: dict) -> dict:
             "fontes": {"gerado_em": fontes.get("gerado_em"),
                        "faltando": faltando},
             "fatos": [{"id": f["id"], "rotulo": f["rotulo"]} for f in case["fatos"]],
+            "controle": case.get("controle"),
             "orgaos": [{"id": o["id"], "nome": o["nome"], "visao": o.get("visao", [])}
                        for o in case["orgaos"]],
             "eventos": eventos,
