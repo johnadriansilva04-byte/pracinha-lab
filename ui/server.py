@@ -24,6 +24,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send(200, (BASE / "index.html").read_text("utf-8"),
                        "text/html; charset=utf-8")
+        elif self.path == "/live":
+            self._send(200, (BASE / "live.html").read_text("utf-8"),
+                       "text/html; charset=utf-8")
         elif self.path == "/api/casos":
             self._send(200, json.dumps(sim_service.listar_casos(),
                                        ensure_ascii=False))
