@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pracinha Lab — cidade institucional ao vivo</title>
 <style>
-:root{--bg:#070b12;--p:#0d1420;--ln:#1c2a44;--tx:#dbe4f5;--dm:#6b7a99;
---cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa;--or:#fb923c}
+:root{--bg:#12140f;--p:#191c14;--ln:#2e3225;--tx:#ece6d6;--dm:#9a9a86;
+--cy:#d8b25a;--gn:#8fae6a;--yl:#d8b25a;--rd:#c2452e;--vi:#9a86c9;--or:#c98a3c}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
 #app{display:flex;height:100vh}
-#side{width:280px;background:var(--p);border-right:1px solid var(--ln);padding:14px;
+#side{width:300px;background:var(--p);border-right:1px solid var(--ln);padding:14px;
 display:flex;flex-direction:column;gap:9px;overflow-y:auto;flex-shrink:0}
-.logo{font-family:Consolas,monospace;font-weight:800;font-size:16px;letter-spacing:.12em}
+.logo{font-family:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;font-weight:800;font-size:15px;letter-spacing:.1em}
 .logo b{color:var(--cy)}
 .ptitle{font-size:9.5px;letter-spacing:.2em;color:var(--dm);text-transform:uppercase;margin-top:6px}
 .metric{background:#0a0f1c;border:1px solid var(--ln);border-left:3px solid var(--cy);
-border-radius:9px;padding:9px 11px}
-.metric .n{font-family:Consolas,monospace;font-size:22px;font-weight:800;line-height:1}
+border-radius:9px;padding:9px 11px;margin-bottom:6px}
+.metric .n{font-family:Consolas,monospace;font-size:19px;font-weight:800;line-height:1.15;word-break:break-word}
 .metric .l{font-size:10px;color:var(--dm);margin-top:3px}
 .metric.b{border-left-color:var(--rd)}.metric.b .n{color:var(--rd)}
 .metric.w{border-left-color:var(--yl)}.metric.w .n{color:var(--yl)}
@@ -27,10 +27,32 @@ border-radius:9px;padding:9px 11px}
 .sl label{display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:2px}
 .sl label output{font-family:Consolas,monospace;color:var(--cy)}
 input[type=range]{width:100%;accent-color:var(--cy);height:3px}
+.badge{font-size:10px;color:var(--cy);background:#0a1a22;border:1px solid #164050;
+border-radius:7px;padding:6px 8px;line-height:1.4}
+.tabs{display:flex;gap:6px;margin-top:8px}
+.tab{flex:1;padding:8px 6px;border-radius:8px;border:1px solid var(--ln);background:#0a0f1c;
+color:var(--dm);cursor:pointer;font-size:10.5px;font-weight:800;letter-spacing:.04em}
+.tab.on{background:var(--cy);color:#03222a;border-color:var(--cy)}
+.fonte{background:#0a0f1c;border:1px solid var(--ln);border-left:3px solid var(--gn);
+border-radius:8px;padding:7px 9px;margin-bottom:6px}
+.fonte.sd{border-left-color:var(--yl)}
+.fonte .fr-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.fonte .fr-rot{font-size:10px;color:var(--dm);line-height:1.3}
+.fonte .fr-val{font-family:Consolas,monospace;font-size:11.5px;font-weight:800;color:var(--gn);
+text-align:right;white-space:nowrap}
+.fonte.sd .fr-val{color:var(--yl);font-size:10px}
+.fonte .fr-det{font-size:9.5px;color:var(--tx);opacity:.8;margin-top:3px;line-height:1.35}
+.fonte .fr-src{font-size:8.5px;color:var(--dm);margin-top:3px;line-height:1.3}
+.fonte .fr-src a{color:var(--vi);text-decoration:none}
+.note{font-size:9.5px;color:var(--dm);line-height:1.45;margin-top:4px}
+.warn{font-size:10px;color:var(--yl);background:#1a1505;border:1px solid #3a3008;
+border-radius:8px;padding:8px;line-height:1.45;margin-bottom:6px}
 .btns{display:flex;gap:8px;margin-top:auto}
 .btn{flex:1;padding:10px;border-radius:9px;border:1px solid var(--ln);background:#0a0f1c;
 color:var(--tx);cursor:pointer;font-size:11.5px;font-weight:700}
+.btn:disabled{opacity:.35;cursor:not-allowed}
 .btn.on{background:var(--cy);color:#03222a;border-color:var(--cy)}
+.btn.small{width:100%;flex:none;padding:7px;font-size:10px;margin-top:2px}
 #stage{flex:1;position:relative;background:var(--bg)}
 #cv{display:block;width:100%;height:100%}
 #hud{position:absolute;top:12px;left:14px;font-family:Consolas,monospace;font-size:12px;
@@ -44,42 +66,64 @@ display:flex;gap:14px;flex-wrap:wrap;max-width:70%}
 <div id="app">
 <div id="side">
   <div class="logo">◈ PRACINHA<b>LAB</b> · CIDADE AO VIVO</div>
-  <div class="ptitle">população</div>
-  <div class="sl"><label>cidadãos <output id="oPop">500</output></label>
-    <input type="range" id="pop" min="50" max="2000" value="500"></div>
-  <div class="sl"><label>% PCD <output id="oPcd">35%</output></label>
-    <input type="range" id="pcd" min="0" max="80" value="35"></div>
-  <div class="ptitle">falhas</div>
-  <div class="sl"><label>registro seletivo <output id="oSel">70%</output></label>
-    <input type="range" id="sel" min="0" max="100" value="70"></div>
-  <div class="sl"><label>sem comprovante <output id="oRec">60%</output></label>
-    <input type="range" id="rec" min="0" max="100" value="60"></div>
-  <div class="sl"><label>promessa vazia <output id="oPro">50%</output></label>
-    <input type="range" id="pro" min="0" max="100" value="50"></div>
-  <div class="sl"><label>não responde <output id="oOmi">40%</output></label>
-    <input type="range" id="omi" min="0" max="100" value="40"></div>
-  <div class="sl"><label>velocidade <output id="oVel">2×</output></label>
-    <input type="range" id="vel" min="1" max="10" value="3"></div>
+
+  <div class="ptitle">população sintética</div>
+  <div class="sl"><label>pessoas <output id="oPop">500</output></label>
+    <input type="range" id="pop" min="100" max="2000" step="50" value="500"></div>
+  <div class="badge" id="badgePcd">PCD — carregando Censo 2022…</div>
+
+  <div class="tabs">
+    <button class="tab on" data-modo="realidade" onclick="setModo('realidade')">REALIDADE</button>
+    <button class="tab" data-modo="ese" onclick="setModo('ese')">E SE...?</button>
+  </div>
+
+  <div id="panelRealidade">
+    <div class="ptitle">fontes · dados reais</div>
+    <div id="fontes"><p class="note">carregando…</p></div>
+    <button class="btn small" onclick="refreshFontes()">↻ atualizar IBGE</button>
+    <p class="note">Zero controles: cada número vem de uma tabela do IBGE. O que não existe aparece como <b>SEM DADO</b>.</p>
+    <p class="note" style="opacity:.65">Estética do teatro: campo de batalha e peças — referência SOVEREIGN.</p>
+  </div>
+
+  <div id="panelEse" hidden>
+    <p class="warn">Intervenção hipotética: estes controles NÃO são a realidade medida. Servem para perguntar “e se…?” — nunca para descrever o mundo.</p>
+    <div class="ptitle">hipóteses de falha institucional</div>
+    <div class="sl"><label>registro seletivo <output id="oSel">0%</output></label>
+      <input type="range" id="sel" min="0" max="100" value="0"></div>
+    <div class="sl"><label>sem comprovante <output id="oRec">0%</output></label>
+      <input type="range" id="rec" min="0" max="100" value="0"></div>
+    <div class="sl"><label>promessa vazia <output id="oPro">0%</output></label>
+      <input type="range" id="pro" min="0" max="100" value="0"></div>
+    <div class="sl"><label>não responde <output id="oOmi">0%</output></label>
+      <input type="range" id="omi" min="0" max="100" value="0"></div>
+    <div class="sl"><label>velocidade <output id="oVel">3×</output></label>
+      <input type="range" id="vel" min="1" max="10" value="3"></div>
+  </div>
+
+  <div id="teleRealidade"></div>
+  <div id="teleEse" hidden>
+    <div class="ptitle">telemetria do cenário</div>
+    <div class="metric"><div class="n" id="mSys">0</div><div class="l">no sistema</div></div>
+    <div class="metric g"><div class="n" id="mOk">0</div><div class="l">resolvidos</div></div>
+    <div class="metric b"><div class="n" id="mStuck">0</div><div class="l">presos &gt;6m</div></div>
+    <div class="metric w"><div class="n" id="mWait">0</div><div class="l">espera média</div></div>
+    <div class="metric v"><div class="n" id="mDesv">—</div><div class="l">desvio δ</div></div>
+    <div class="metric b"><div class="n" id="mOmi">0</div><div class="l">omissões</div></div>
+  </div>
+
   <div class="btns">
     <button class="btn on" id="bPlay" onclick="togglePlay()">⏸</button>
     <button class="btn" onclick="reset()">↺</button>
   </div>
-  <div class="ptitle">telemetria</div>
-  <div class="metric"><div class="n" id="mSys">0</div><div class="l">no sistema</div></div>
-  <div class="metric g"><div class="n" id="mOk">0</div><div class="l">resolvidos</div></div>
-  <div class="metric b"><div class="n" id="mStuck">0</div><div class="l">presos &gt;6m</div></div>
-  <div class="metric w"><div class="n" id="mWait">0</div><div class="l">espera média</div></div>
-  <div class="metric v"><div class="n" id="mDesv">—</div><div class="l">desvio δ</div></div>
-  <div class="metric b"><div class="n" id="mOmi">0</div><div class="l">omissões</div></div>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
-  <div id="hud">ANO 1 · MÊS 1</div>
+  <div id="hud">COMPOSIÇÃO REAL · CENSO 2022</div>
   <div id="leg">
-    <span><i style="background:#22d3ee"></i>cidadão</span>
-    <span><i style="background:#fbbf24"></i>PCD</span>
-    <span><i style="background:#f87171"></i>travado/fila</span>
-    <span><i style="background:#34d399"></i>resolvido</span>
+    <span><i style="background:#d8b25a"></i>sem deficiência</span>
+    <span><i style="background:#d8b25a"></i>PCD (IBGE)</span>
+    <span><i style="background:#c2452e"></i>travado/fila</span>
+    <span><i style="background:#8fae6a"></i>resolvido</span>
   </div>
 </div>
 </div>
@@ -90,76 +134,116 @@ function rs(){W=cv.width=stage.clientWidth;H=cv.height=stage.clientHeight}rs();a
 
 /* GRAFO DA CIDADE: órgãos como nós, ruas como arestas */
 const ORGS=[
- {id:'entrada',x:.50,y:.90,nome:'CIDADÃO',cor:'#dbe4f5',cap:999,kind:'home'},
- {id:'cartorio',x:.22,y:.72,nome:'CARTÓRIO',cor:'#22d3ee',cap:4,kind:'bld'},
- {id:'cras',x:.50,y:.60,nome:'CRAS',cor:'#34d399',cap:3,kind:'bld'},
- {id:'dpe',x:.78,y:.70,nome:'DEFENSORIA',cor:'#a78bfa',cap:2,kind:'bld'},
- {id:'vara',x:.30,y:.34,nome:'VARA/JUIZO',cor:'#fbbf24',cap:1,kind:'bld'},
- {id:'mp',x:.70,y:.30,nome:'MINISTÉRIO PÚBLICO',cor:'#fb923c',cap:1,kind:'bld'},
- {id:'fila',x:.88,y:.50,nome:'FILA COMUM',cor:'#f87171',cap:999,kind:'fila'},
+ {id:'entrada',x:.50,y:.90,nome:'CIDADÃO',cor:'#ece6d6',cap:999,kind:'home'},
+ {id:'cartorio',x:.22,y:.72,nome:'CARTÓRIO',cor:'#d8b25a',cap:4,kind:'bld'},
+ {id:'cras',x:.50,y:.60,nome:'CRAS',cor:'#8fae6a',cap:3,kind:'bld'},
+ {id:'dpe',x:.78,y:.70,nome:'DEFENSORIA',cor:'#9a86c9',cap:2,kind:'bld'},
+ {id:'vara',x:.30,y:.34,nome:'VARA/JUIZO',cor:'#d8b25a',cap:1,kind:'bld'},
+ {id:'mp',x:.70,y:.30,nome:'MINISTÉRIO PÚBLICO',cor:'#c98a3c',cap:1,kind:'bld'},
+ {id:'fila',x:.88,y:.50,nome:'FILA COMUM',cor:'#c2452e',cap:999,kind:'fila'},
 ];
 const EDGES=[['entrada','cras'],['entrada','cartorio'],['cras','cartorio'],['cras','dpe'],
  ['cartorio','vara'],['dpe','vara'],['dpe','mp'],['vara','mp'],['cras','vara'],
  ['cras','mp'],['cartorio','fila'],['dpe','fila'],['fila','mp']];
 const N=Object.fromEntries(ORGS.map(o=>[o.id,o]));
-const P={pop:500,pcd:.35,sel:.7,rec:.6,pro:.5,omi:.4,vel:3};
+
+/* REALIDADE: só o que foi medido. Falhas institucionais não entram. */
+let FONTES=null, MODO='realidade', pcdPct=null;
+const P={pop:500,sel:0,rec:0,pro:0,omi:0,vel:3};
 const NAMES=['João','Maria','José','Ana','Pedro','Lúcia','Carlos','Rita','Antônio','Paula',
 'Francisco','Helena','Luiz','Cecília','Sebastião','Marlene','Otávio','Sônia','Raimundo','Ivone',
 'Wanderlei','Deusa','Nélson','Cleusa','Arnaldo','Vera','Cláudio','Dina','Edson','Lúcia'];
-let citizens=[],running=true,simM=0,spawnAcc=0,omissoes=0,resolvidos=0,desvSum=0,desvN=0,feed=[];
+let citizens=[],running=false,simM=0,omissoes=0,resolvidos=0,desvSum=0,desvN=0,feed=[];
+let animStart=performance.now();
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const fmtPct=v=>(v*100).toFixed(1).replace('.',',');
 
+/* ---------- FONTES ---------- */
+async function carregarFontes(forcar){
+  const url='/api/fontes'+(forcar?'?refresh=1':'');
+  try{FONTES=await (await fetch(url)).json();}catch(e){FONTES=null}
+  pcdPct=FONTES&&FONTES.pcd&&FONTES.pcd.censo_pct&&FONTES.pcd.censo_pct.status==='ok'
+    ? FONTES.pcd.censo_pct.valor/100 : null;
+  renderFontes();renderTele();updateBadge();
+}
+function renderFontes(){
+  const box=document.getElementById('fontes');
+  if(!FONTES||!FONTES.ui){box.innerHTML='<p class="note">sem snapshot: rode <code>python -m pracinha.sources --refresh</code></p>';return}
+  box.innerHTML=FONTES.ui.map(r=>{
+    const sd=r.status!=='ok';
+    const src=r.url?`<a href="${r.url}" target="_blank" rel="noopener">${r.fonte}</a>`:r.fonte;
+    return `<div class="fonte ${sd?'sd':''}">
+      <div class="fr-top"><span class="fr-rot">${r.rotulo}</span>
+      <span class="fr-val">${r.valor}</span></div>
+      ${r.detalhe?`<div class="fr-det">${r.detalhe}</div>`:''}
+      <div class="fr-src">${src||''}</div></div>`;
+  }).join('');
+}
+function refreshFontes(){carregarFontes(true);toast('coletando IBGE…')}
+function updateBadge(){
+  const el=document.getElementById('badgePcd');
+  if(pcdPct==null){el.textContent='PCD: SEM DADO (IBGE indisponível)';return}
+  const esperado=Math.round(P.pop*pcdPct);
+  el.textContent=`PCD ${fmtPct(pcdPct)}% · Censo 2022 → ${esperado} pessoas em ${P.pop}`;
+}
+function renderTele(){
+  const box=document.getElementById('teleRealidade');
+  box.innerHTML='';
+}
+
+/* ---------- SIMULAÇÃO (só no modo E SE) ---------- */
 function mkCitizen(){
-  const pcd=Math.random()<P.pcd;
+  const pcd=pcdPct!=null?Math.random()<pcdPct:false;
   const need=['cartorio','cras','dpe','vara','mp'].sort(()=>Math.random()-.5)
     .slice(0,2+Math.floor(Math.random()*3));
   return{nome:rnd(NAMES)+' '+String.fromCharCode(65+Math.floor(Math.random()*26)),
     pcd,path:need,pi:0,queue:[],node:'entrada',pos:null,prog:0,meses:0,
     resolvido:false,travado:false,
-    cor:pcd?'#fbbf24':'#22d3ee',x:N.entrada.x*W,y:N.entrada.y*H,edge:null,et:0};
+    cor:pcd?'#d8b25a':'#d8b25a',x:N.entrada.x*W,y:N.entrada.y*H,edge:null,et:0};
 }
 function route(from,to){
-  /* BFS no grafo de ruas */
   if(from===to)return[to];
-  const prev={[from]:null},q=[from];
+  const prev={[from]:null},visto=new Set([from]),q=[from];
   while(q.length){const u=q.shift();
     for(const[e1,e2]of EDGES){const v=e1===u?e2:e2===u?e1:null;
-      if(v&&!prev[v]){prev[v]=u;if(v===to){const path=[to];let c=to;
-        while(prev[c]){c=prev[c];path.unshift(c)}return path}q.push(v)}}}
+      if(v&&!visto.has(v)){visto.add(v);prev[v]=u;
+        if(v===to){const path=[to];let c=to;
+          while(prev[c]){c=prev[c];path.unshift(c)}return path}q.push(v)}}}
   return[to];
 }
-function reset(){citizens=[];simM=0;omissoes=0;resolvidos=0;desvSum=0;desvN=0;feed=[];
-  for(let i=0;i<Math.min(P.pop,60);i++)spawn()}
+function reset(){
+  citizens=[];simM=0;omissoes=0;resolvidos=0;desvSum=0;desvN=0;feed=[];
+  if(MODO!=='ese')return;
+  for(let i=0;i<Math.min(P.pop,60);i++)spawn();
+}
 function spawn(){if(citizens.length<P.pop*1.3)citizens.push(mkCitizen())}
 function log(txt,col){feed.push({t:simM,txt,col});if(feed.length>30)feed.shift()}
 
 let acc=0,last=performance.now();
 function loop(now){
-  const dt=(now-last)/1000;last=now;
-  if(running){acc+=dt*P.vel;while(acc>0.1){acc-=0.1;logic()}}
+  const dt=Math.min(0.25,(now-last)/1000);last=now;
+  if(running&&MODO==='ese'){acc+=dt*P.vel;let passos=0;while(acc>0.1&&passos<8){acc-=0.1;logic();passos++}if(passos>=8)acc=0}
   draw();requestAnimationFrame(loop);
 }
 function logic(){
   simM++;const mes=simM%12,ano=Math.floor(simM/12)+1;
-  document.getElementById('hud').textContent=`ANO ${ano} · MÊS ${mes+1}`;
+  document.getElementById('hud').textContent=`ANO ${ano} · MÊS ${mes+1} · CENÁRIO`;
   if(citizens.filter(c=>!c.resolvido).length<P.pop)spawn();
-  citizens.forEach(c=>{
-    if(c.resolvido)return;c.meses++;
-    /* fila do órgão atual */
+  for(const c of citizens){
+    if(c.resolvido)continue;c.meses++;
     const orgId=c.queue[0];
     if(orgId){
       const o=N[orgId];
-      if(!c.edge){ /* planeja rota até o órgão */
+      if(!c.edge){
         const path=route(c.node,orgId);
         if(path.length>1){c.edge={path,seg:0,t:0};c.node=path[0]}
         else{c.queue.shift();entrar(c,o);continue}
       }
-      const e=c.edge,p0=N[e.path[e.seg]],p1=N[e.path[e.seg+1]];
+      const e=c.edge,p1=N[e.path[e.seg+1]];
       const gx=p1.x*W,gy=p1.y*H;
       const dx=gx-c.x,dy=gy-c.y,d=Math.hypot(dx,dy)||1;
       const sp=2.4;
       if(d<10){e.seg++;if(e.seg>=e.path.length-1){c.edge=null;
-        /* chegou no órgão: processa */
         c.queue.shift();c.node=orgId;entrar(c,N[orgId])}
       }else{c.x+=dx/d*sp;c.y+=dy/d*sp}
     }else if(c.pi<c.path.length){
@@ -167,30 +251,28 @@ function logic(){
     }else if(!c.resolvido){
       if(c.meses>42){c.pi=0;c.meses=0;c.travado=false;
         c.queue=['fila'];c.queue.push(...c.path.slice(0,1));
-        omissoes++;log(`${c.nome}: expirou — voltou pra fila`,'#f87171')}
+        omissoes++;log(`${c.nome}: expirou — voltou pra fila`,'#c2452e')}
       else if(c.meses>16&&!c.travado){c.queue=['fila'];c.travado=true;
-        omissoes++;log(`${c.nome}: despachado pra fila comum`,'#f87171')}
+        omissoes++;log(`${c.nome}: despachado pra fila comum`,'#c2452e')}
     }
-  });
-  /* limpeza */
+  }
   citizens=citizens.filter(c=>!(c.resolvido&&Math.random()<.01));
   upd();
 }
 function entrar(c,o){
-  if(o.id==='fila'){log(`${c.nome}: fila comum — prioridade perdida`,'#f87171');return}
-  /* processamento: capacidade + falhas */
+  if(o.id==='fila'){log(`${c.nome}: fila comum — prioridade perdida`,'#c2452e');return}
   const cap=o.cap||3;
-  if(Math.random()>1/cap*.5){ /* lotado: espera */ return}
+  if(Math.random()>1/cap*.5){return}
   c.pi++;
   if(Math.random()<P.sel&&c.pcd&&Math.random()<.55){omissoes++;
-    log(`${c.nome}: PCD — prioridade não registrada`,'#f87171');c.travado=true}
-  if(Math.random()<P.rec)log(`${c.nome}: sem comprovante em ${o.nome}`,'#fbbf24');
-  if(Math.random()<P.omi)log(`${c.nome}: ${o.nome} não respondeu`,'#f87171');
-  if(Math.random()<P.pro&&c.pi<c.path.length)log(`${c.nome}: "será resolvido" em ${o.nome}`,'#fbbf24');
+    log(`${c.nome}: PCD — prioridade não registrada`,'#c2452e');c.travado=true}
+  if(Math.random()<P.rec)log(`${c.nome}: sem comprovante em ${o.nome}`,'#d8b25a');
+  if(Math.random()<P.omi)log(`${c.nome}: ${o.nome} não respondeu`,'#c2452e');
+  if(Math.random()<P.pro&&c.pi<c.path.length)log(`${c.nome}: "será resolvido" em ${o.nome}`,'#d8b25a');
   if(c.pi>=c.path.length){
     const ok=!c.travado&&Math.random()>.3;
     if(ok){c.resolvido=true;resolvidos++;desvN++;desvSum+=.2+Math.random()*.5;
-      log(`${c.nome}: direito obtido ✓`,'#34d399')}
+      log(`${c.nome}: direito obtido ✓`,'#8fae6a')}
     else{c.queue=['fila'];c.travado=false;omissoes++}
   }
 }
@@ -203,60 +285,243 @@ function upd(){
   document.getElementById('mDesv').textContent=desvN?(desvSum/desvN).toFixed(2):'—';
   document.getElementById('mOmi').textContent=omissoes;
 }
+
 /* ---------- DESENHO ---------- */
 function draw(){
+  const now=performance.now();
   cx.clearRect(0,0,W,H);
-  /* fundo: "cidade" — manchas de quarteirão */
+  if(MODO==='realidade'){drawCampo(now);return}
+  drawFundo();drawCidadaos();drawFeed();
+}
+function drawFundo(){
   cx.fillStyle='rgba(20,30,52,.35)';
   for(let i=0;i<8;i++){const bx=(i*137)%W,by=(i*89+40)%H;
     cx.fillRect(bx,by,90+((i*53)%60),60+((i*31)%50))}
-  /* ruas (arestas) */
   cx.strokeStyle='rgba(60,80,120,.4)';cx.lineWidth=3;cx.setLineDash([8,6]);
   EDGES.forEach(([a,b])=>{const A=N[a],B=N[b];
     cx.beginPath();cx.moveTo(A.x*W,A.y*H);
-    /* curva suave pelo ponto médio deslocado */
     const mx=(A.x+B.x)/2*W,my=(A.y+B.y)/2*H;
     const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1;
     cx.quadraticCurveTo(mx-dy/L*30,my+dx/L*30,B.x*W,B.y*H);cx.stroke()});
   cx.setLineDash([]);
-  /* prédios dos órgãos */
   Object.values(N).forEach(o=>{
     const x=o.x*W,y=o.y*H;
-    if(o.kind==='home'){cx.fillStyle='rgba(219,228,245,.05)';
-      cx.beginPath();cx.arc(x,y,26,0,7);cx.fill();cx.strokeStyle='#dbe4f5';cx.stroke();
-      cx.fillStyle='#dbe4f5';cx.font='bold 9px Consolas';cx.textAlign='center';
+    if(o.kind==='home'){cx.fillStyle='rgba(236,230,214,.05)';
+      cx.beginPath();cx.arc(x,y,26,0,7);cx.fill();cx.strokeStyle='#ece6d6';cx.stroke();
+      cx.fillStyle='#ece6d6';cx.font='bold 9px Consolas';cx.textAlign='center';
       cx.fillText('CIDADÃO',x,y+3);return}
     if(o.kind==='fila'){
       cx.fillStyle='rgba(248,113,113,.08)';cx.strokeStyle=o.cor;cx.lineWidth=1.5;
       cx.beginPath();cx.arc(x,y,30,0,7);cx.fill();cx.stroke();
       cx.fillStyle=o.cor;cx.font='bold 9px Consolas';cx.textAlign='center';
-      const n=citizens.filter(c=>c.queue[0]==='fila').length;
-      cx.fillText('FILA',x,y-4);cx.fillStyle='#f87171';cx.fillText(n+' esperando',x,y+8);return}
-    /* prédio */
+      const n=MODO==='ese'?citizens.filter(c=>c.queue[0]==='fila').length:0;
+      cx.fillText('FILA',x,y-4);cx.fillStyle='#c2452e';cx.fillText(n+' esperando',x,y+8);return}
     const w=92,h=40;
     cx.fillStyle='rgba(13,20,32,.95)';cx.strokeStyle=o.cor;cx.lineWidth=1.6;
     rr(x-w/2,y-h/2,w,h,8);cx.fill();cx.stroke();
-    /* telhado */
     cx.fillStyle=o.cor+'22';cx.beginPath();
     cx.moveTo(x-w/2-4,y-h/2);cx.lineTo(x,y-h/2-14);cx.lineTo(x+w/2+4,y-h/2);cx.closePath();cx.fill();
     cx.fillStyle=o.cor;cx.font='bold 9px Consolas';cx.textAlign='center';
     cx.fillText(o.nome,x,y+3);
-    /* contador de fila */
-    const q=citizens.filter(c=>c.queue[0]===o.id).length;
-    if(q>0){cx.fillStyle='#f87171';cx.font='bold 10px Consolas';cx.fillText(q,x,y+h/2+12)}
+    if(MODO==='ese'){const q=citizens.filter(c=>c.queue[0]===o.id).length;
+      if(q>0){cx.fillStyle='#c2452e';cx.font='bold 10px Consolas';cx.fillText(q,x,y+h/2+12)}}
   });
-  /* cidadãos: bonequinho + nome */
+}
+/* ---------- CAMPO DE BATALHA (modo REALIDADE) ----------
+   Referência visual: SOVEREIGN — teatro visto de cima, peças no tabuleiro,
+   personagem caminhando entre setores e névoa de guerra sobre o que não se mediu.
+   O percurso explica os bastidores: dado oficial -> povo -> instituições. */
+let terreno=null, terrenoKey='';
+const A={x:.16,y:.60}, B={x:.50,y:.44}, C={x:.84,y:.60};
+
+function construirTerreno(){
+  const key=W+'x'+H;
+  if(terreno&&terrenoKey===key)return terreno;
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d');
+  let seed=1337;
+  const r=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+
+  g.fillStyle='#2c3a1f';g.fillRect(0,0,W,H);
+  for(let i=0;i<160;i++){
+    const x=r()*W,y=r()*H,rad=30+r()*130;
+    const grd=g.createRadialGradient(x,y,0,x,y,rad);
+    grd.addColorStop(0,r()<.5?'rgba(126,108,62,.12)':'rgba(70,98,40,.14)');
+    grd.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=grd;g.beginPath();g.arc(x,y,rad,0,7);g.fill();
+  }
+  for(let i=0;i<2400;i++){
+    g.fillStyle=r()<.5?'rgba(150,168,96,.16)':'rgba(52,70,30,.28)';
+    g.fillRect(r()*W,r()*H,1.6,1.6);
+  }
+  for(let k=0;k<6;k++){
+    const cx=r()*W,cy=r()*H;
+    for(let j=0;j<9;j++){
+      const x=cx+(r()-.5)*70,y=cy+(r()-.5)*46,rad=4+r()*9;
+      g.fillStyle='rgba(88,90,82,.92)';g.beginPath();g.arc(x,y,rad,0,7);g.fill();
+      g.fillStyle='rgba(146,148,138,.7)';g.beginPath();g.arc(x-1,y-2,rad*.55,0,7);g.fill();
+    }
+  }
+
+  const road=(x1,y1,cx1,cy1,x2,y2,w1,w2)=>{
+    g.lineCap='round';
+    g.strokeStyle='#4d4029';g.lineWidth=w1;
+    g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo(cx1,cy1,x2,y2);g.stroke();
+    g.strokeStyle='#6a5738';g.lineWidth=w2;
+    g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo(cx1,cy1,x2,y2);g.stroke();
+  };
+  const ax=A.x*W,ay=A.y*H,bx=B.x*W,by=B.y*H,cx2=C.x*W,cy2=C.y*H;
+  road(ax,ay,(ax+bx)/2,(ay+by)/2-46,bx,by,52,34);
+  road(bx,by,(bx+cx2)/2,(by+cy2)/2-46,cx2,cy2,52,34);
+
+  const vg=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.95);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(6,8,4,.72)');
+  g.fillStyle=vg;g.fillRect(0,0,W,H);
+  terreno=c;terrenoKey=key;return c;
+}
+
+function peca(x,y,cor){
+  cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(x+1.5,y+2.5,6,3.2,0,0,7);cx.fill();
+  cx.fillStyle=cor;cx.beginPath();cx.arc(x,y,5,0,7);cx.fill();
+  cx.strokeStyle='rgba(10,14,8,.85)';cx.lineWidth=1.4;cx.stroke();
+  cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1;
+  cx.beginPath();cx.arc(x,y,2.4,Math.PI*1.1,Math.PI*1.9);cx.stroke();
+}
+function heroi(x,y,ativo){
+  cx.fillStyle='rgba(0,0,0,.42)';cx.beginPath();cx.ellipse(x+2,y+4,11,5.5,0,0,7);cx.fill();
+  if(ativo){cx.strokeStyle='rgba(216,178,90,.35)';cx.lineWidth=2;
+    cx.beginPath();cx.arc(x,y,13,0,7);cx.stroke()}
+  cx.fillStyle='#3f6fd8';cx.beginPath();cx.arc(x,y,9,0,7);cx.fill();
+  cx.strokeStyle='#ece6d6';cx.lineWidth=1.6;cx.stroke();
+  cx.strokeStyle='#d8b25a';cx.lineWidth=2.4;
+  cx.beginPath();cx.arc(x,y,4.6,Math.PI*1.06,Math.PI*1.94);cx.stroke();
+  cx.strokeStyle='#1d2416';cx.lineWidth=2.4;
+  cx.beginPath();cx.moveTo(x+6,y-2);cx.lineTo(x+17,y-10);cx.stroke();
+  cx.fillStyle='#d8b25a';cx.beginPath();cx.arc(x,y,2,0,7);cx.fill();
+}
+function fortaleza(x,y,cor,titulo,linhas){
+  const w=176,h=70;
+  cx.fillStyle='rgba(22,25,17,.94)';cx.strokeStyle=cor;cx.lineWidth=2;
+  rr(x-w/2,y-h/2,w,h,3);cx.fill();cx.stroke();
+  for(let i=0;i<6;i++){cx.fillStyle=cor;cx.fillRect(x-w/2+10+i*27,y-h/2-7,14,7)}
+  cx.strokeStyle=cor;cx.lineWidth=1.5;
+  cx.beginPath();cx.moveTo(x-w/2+12,y-h/2-42);cx.lineTo(x-w/2+12,y-h/2-8);cx.stroke();
+  cx.fillStyle=cor;cx.beginPath();
+  cx.moveTo(x-w/2+13,y-h/2-42);cx.lineTo(x-w/2+44,y-h/2-34);cx.lineTo(x-w/2+13,y-h/2-26);
+  cx.closePath();cx.fill();
+  cx.textAlign='center';cx.fillStyle='#ece6d6';
+  cx.font='bold 12px Impact, "Arial Narrow", sans-serif';
+  cx.fillText(titulo,x,y-10);
+  cx.font='9px Consolas, monospace';cx.fillStyle='#b9b49f';
+  linhas.forEach((l,i)=>cx.fillText(l,x,y+6+i*13));
+}
+function balao(x,y,txt,cor){
+  cx.font='9.5px Consolas, monospace';
+  const w=cx.measureText(txt).width+18,h=20;
+  const bx=Math.max(8,Math.min(W-w-8,x)),by=Math.max(56,Math.min(H-h-64,y));
+  cx.fillStyle='rgba(12,15,9,.94)';cx.strokeStyle=cor;cx.lineWidth=1;
+  rr(bx,by,w,h,4);cx.fill();cx.stroke();
+  cx.fillStyle='#ece6d6';cx.textAlign='center';cx.textBaseline='middle';
+  cx.fillText(txt,bx+w/2,by+h/2+1);cx.textBaseline='alphabetic';
+}
+function drawCampo(now){
+  const t=now/1000;
+  const n=P.pop, pcdN=pcdPct==null?null:Math.round(n*pcdPct);
+  const prog=Math.min(1,(now-animStart)/900), ease=1-Math.pow(1-prog,3);
+
+  cx.drawImage(construirTerreno(),0,0);
+
+  const ax=A.x*W,ay=A.y*H,bx=B.x*W,by=B.y*H,cx2=C.x*W,cy2=C.y*H;
+
+  /* névoa de guerra sobre o setor das instituições */
+  cx.save();
+  for(let k=0;k<5;k++){
+    const fx=cx2+Math.sin(t*.35+k*1.7)*70;
+    const fy=cy2+Math.cos(t*.27+k*2.1)*40;
+    const fg=cx.createRadialGradient(fx,fy,10,fx,fy,150);
+    fg.addColorStop(0,'rgba(8,10,6,.55)');fg.addColorStop(1,'rgba(8,10,6,0)');
+    cx.fillStyle=fg;cx.beginPath();cx.arc(fx,fy,150,0,7);cx.fill();
+  }
+  cx.restore();
+
+  /* setor 1 — fonte */
+  fortaleza(ax,ay,'#d8b25a','FONTE · IBGE',
+    ['Censo 2022 · 203.080.756','PCD 7,3% · 14.400.869','PNADc 2022 · 8,9%']);
+
+  /* setor 2 — acampamento da população sintética */
+  const pw=190,ph=128,py0=by-152;
+  cx.fillStyle='rgba(20,24,16,.94)';cx.strokeStyle='#8fae6a';cx.lineWidth=1.5;
+  rr(bx-pw/2,py0,pw,ph,4);cx.fill();cx.stroke();
+  cx.textAlign='center';
+  cx.fillStyle='#ece6d6';cx.font='bold 10px Impact, "Arial Narrow", sans-serif';
+  cx.fillText('POPULAÇÃO SINTÉTICA',bx,py0+16);
+  cx.font='bold 20px Consolas, monospace';cx.fillStyle='#8fae6a';
+  cx.fillText(Math.round(n*ease).toLocaleString('pt-BR'),bx,py0+40);
+  const cols=9,rows=4,total=cols*rows;
+  const douradas=pcdN==null?0:Math.round(total*(pcdN/n));
+  const mostrando=Math.round(total*ease);
+  for(let i=0;i<mostrando;i++){
+    const col=i%cols,row=Math.floor(i/cols);
+    peca(bx+(col-(cols-1)/2)*16, py0+56+row*13, i<douradas?'#d8b25a':'#4a7bd8');
+  }
+  cx.font='9px Consolas, monospace';cx.fillStyle='#d8b25a';
+  cx.fillText(pcdN==null?'PCD: SEM DADO':`PCD: ${pcdN} (${fmtPct(pcdPct)}%)`,bx,py0+ph-8);
+
+  /* setor 3 — instituições sob névoa */
+  fortaleza(cx2,cy2,'#c2452e','INSTITUIÇÕES',
+    ['tempo de tramitação: —','taxa de omissão: —','Datajud/CNJ: pendente']);
+  cx.textAlign='center';cx.font='bold 11px Consolas, monospace';
+  cx.fillStyle='rgba(216,178,90,'+(0.55+0.45*Math.abs(Math.sin(t*2)))+')';
+  cx.fillText('SEM DADO · NÉVOA DE GUERRA',cx2,cy2+52);
+
+  /* personagem: percorre fonte -> povo -> instituições e reinicia */
+  const ciclo=16, f=(now/1000%ciclo)/ciclo;
+  let hx,hy,estagio;
+  const bez=(p0,p1,p2,u)=>({x:(1-u)*(1-u)*p0.x+2*(1-u)*u*p1.x+u*u*p2.x,
+                            y:(1-u)*(1-u)*p0.y+2*(1-u)*u*p1.y+u*u*p2.y});
+  const c1={x:(ax+bx)/2,y:(ay+by)/2-40}, c2={x:(bx+cx2)/2,y:(by+cy2)/2-40};
+  if(f<.40){const u=f/.40,p=bez({x:ax,y:ay},c1,{x:bx,y:by},u);hx=p.x;hy=p.y;estagio=1}
+  else if(f<.52){hx=bx;hy=by+58;estagio=2}
+  else if(f<.92){const u=(f-.52)/.40,p=bez({x:bx,y:by},c2,{x:cx2,y:cy2},u);hx=p.x;hy=p.y;estagio=3}
+  else {hx=cx2;hy=cy2+34;estagio=3}
+  heroi(hx,hy,estagio===2);
+  const textos={1:'dado oficial: nada é escolhido',2:'composição amostrada do IBGE',3:'o que falta vira névoa'};
+  balao(hx+18,hy+10,textos[estagio],estagio===3?'#c2452e':'#d8b25a');
+
+  /* HUD de teatro */
+  const mods=[['M1','FONTE · IBGE'],['M2','POPULAÇÃO'],['M3','INSTITUIÇÕES']];
+  cx.textAlign='left';
+  mods.forEach((m,i)=>{
+    const x=24+i*(W-48)/3, ativo=i+1===estagio;
+    cx.fillStyle=ativo?'#d8b25a':'rgba(154,154,134,.55)';
+    cx.font='bold 11px Consolas, monospace';
+    cx.fillText(m[0],x,26);
+    cx.font='9.5px Consolas, monospace';
+    cx.fillStyle=ativo?'#ece6d6':'rgba(154,154,134,.5)';
+    cx.fillText(m[1],x+24,26);
+    cx.strokeStyle=ativo?'rgba(216,178,90,.5)':'rgba(154,154,134,.15)';
+    cx.lineWidth=1;cx.beginPath();cx.moveTo(x,34);cx.lineTo(x+(W-48)/3-20,34);cx.stroke();
+  });
+
+  /* legenda e leitura de PCD */
+  peca(28,H-30,'#4a7bd8');peca(52,H-30,'#d8b25a');
+  cx.textAlign='left';cx.font='9.5px Consolas, monospace';cx.fillStyle='#9a9a86';
+  cx.fillText('cidadão',66,H-27);cx.fillText('PCD',110,H-27);
+  cx.fillText('· peças = composição do Censo, não escolha do usuário',150,H-27);
+  cx.textAlign='right';cx.fillStyle='#d8b25a';cx.font='bold 10px Consolas, monospace';
+  cx.fillText(pcdN==null?'PCD: SEM DADO':`PCD ${fmtPct(pcdPct)}% · ${pcdN} de ${n}`,W-24,H-27);
+}
+function drawCidadaos(){
   const sorted=[...citizens].sort((a,b)=>a.y-b.y);
   sorted.forEach(c=>{
-    const show=c.resolvido?'#34d399':(c.travado?'#f87171':c.cor);
+    const show=c.resolvido?'#8fae6a':(c.travado?'#c2452e':c.cor);
     cx.fillStyle=show;cx.beginPath();cx.arc(c.x,c.y-3,3,0,7);cx.fill();
     cx.fillRect(c.x-2,c.y,c.resolvido?4:3,4);
-    /* nome (só os próximos) */
     cx.font='8px Consolas';cx.textAlign='center';
-    cx.fillStyle='rgba(219,228,245,.55)';
-    if(c.pcd)cx.fillText(c.nome,c.x,c.y-9);else cx.fillText(c.nome,c.x,c.y-9);
+    cx.fillStyle='rgba(236,230,214,.55)';cx.fillText(c.nome,c.x,c.y-9);
   });
-  /* feed de eventos */
+}
+function drawFeed(){
   cx.font='10px Consolas';cx.textAlign='left';
   feed.slice(-12).forEach((e,i)=>{const y=H-16-i*15,a=1-i/12;
     cx.fillStyle=e.col;cx.globalAlpha=a;
@@ -264,21 +529,49 @@ function draw(){
 }
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);
 cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
-/* UI wiring */
-[['pop','oPop',v=>P.pop=+v],['pcd','oPcd',v=>{P.pcd=+v/100;document.getElementById('oPcd').textContent=v+'%'}],
-['sel','oSel',v=>{P.sel=+v/100;document.getElementById('oSel').textContent=v+'%'}],
-['rec','oRec',v=>{P.rec=+v/100;document.getElementById('oRec').textContent=v+'%'}],
-['pro','oPro',v=>{P.pro=+v/100;document.getElementById('oPro').textContent=v+'%'}],
-['omi','oOmi',v=>{P.omi=+v/100;document.getElementById('oOmi').textContent=v+'%'}],
-['vel','oVel',v=>{P.vel=+v;document.getElementById('oVel').textContent=v+'×']}].forEach(([id,out,fn])=>{
-  const el=document.getElementById(id);el.addEventListener('input',()=>{fn(el.value);
-    if(id==='pop')document.getElementById('oPop').textContent=el.value;
-    if(id==='pcd')document.getElementById('oPcd').textContent=el.value+'%';});
-});
-function togglePlay(){running=!running;
+
+/* ---------- UI ---------- */
+function setModo(m){
+  MODO=m;running=(m==='ese');animStart=performance.now();
+  if(typeof history!=='undefined'&&history.replaceState)history.replaceState(null,'','#'+m);
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.modo===m));
+  document.getElementById('panelRealidade').hidden=m!=='realidade';
+  document.getElementById('panelEse').hidden=m!=='ese';
+  document.getElementById('teleRealidade').hidden=m!=='realidade';
+  document.getElementById('teleEse').hidden=m!=='ese';
+  document.getElementById('leg').style.display=m==='ese'?'flex':'none';
+  document.getElementById('hud').style.display=m==='ese'?'block':'none';
+  const b=document.getElementById('bPlay');
+  b.disabled=m!=='ese';b.textContent=running?'⏸':'▶';b.classList.toggle('on',running);
+  document.getElementById('hud').textContent=m==='realidade'
+    ?'BASTIDORES · COMO O NÚMERO NASCE':'ANO 1 · MÊS 1 · CENÁRIO';
+  reset();
+}
+function togglePlay(){
+  if(MODO!=='ese'){toast('REALIDADE: modelo institucional sem dados (Datajud pendente)');return}
+  running=!running;
   document.getElementById('bPlay').textContent=running?'⏸':'▶';
-  document.getElementById('bPlay').classList.toggle('on',!running)}
-reset();requestAnimationFrame(loop);
+  document.getElementById('bPlay').classList.toggle('on',!running);
+}
+function toast(msg){let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';
+    t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#8fae6a;color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12px;z-index:60';
+    document.body.appendChild(t)}
+  t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+
+[['pop','oPop',v=>{P.pop=+v;document.getElementById('oPop').textContent=v;updateBadge();reset()}],
+ ['sel','oSel',v=>{P.sel=+v/100;document.getElementById('oSel').textContent=v+'%'}],
+ ['rec','oRec',v=>{P.rec=+v/100;document.getElementById('oRec').textContent=v+'%'}],
+ ['pro','oPro',v=>{P.pro=+v/100;document.getElementById('oPro').textContent=v+'%'}],
+ ['omi','oOmi',v=>{P.omi=+v/100;document.getElementById('oOmi').textContent=v+'%'}],
+ ['vel','oVel',v=>{P.vel=+v;document.getElementById('oVel').textContent=v+'×'}]].forEach(([id,out,fn])=>{
+  const el=document.getElementById(id);el.addEventListener('input',()=>fn(el.value));
+});
+
+const modoInicial=(typeof location!=='undefined'&&location.hash==='#ese')?'ese':'realidade';
+carregarFontes(false);
+setModo(modoInicial);
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>

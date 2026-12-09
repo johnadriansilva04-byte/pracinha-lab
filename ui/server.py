@@ -1,12 +1,16 @@
 """Servidor local do Laboratório Pracinha — zero dependências (só stdlib)."""
 
 import json
+import os
 import sys
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
+RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(RAIZ / "src"))
 import sim_service
+from pracinha.sources import coletar
 
 BASE = Path(__file__).resolve().parent
 
@@ -30,6 +34,13 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/casos":
             self._send(200, json.dumps(sim_service.listar_casos(),
                                        ensure_ascii=False))
+        elif self.path.startswith("/api/fontes"):
+            try:
+                forcar = "refresh=1" in self.path
+                fontes = coletar(forcar=forcar)
+                self._send(200, json.dumps(fontes, ensure_ascii=False, default=list))
+            except Exception as e:
+                self._send(500, json.dumps({"erro": str(e)}, ensure_ascii=False))
         else:
             self._send(404, "{}")
 
@@ -57,6 +68,9 @@ class Handler(BaseHTTPRequestHandler):
                 out = sim_service.rodar(body.get("case", "civil_tjsc"),
                                         body.get("params", {}))
                 self._send(200, json.dumps(out, ensure_ascii=False, default=list))
+            except sim_service.DadosInsuficientes as e:
+                self._send(409, json.dumps({"erro": str(e), "faltando": e.faltando},
+                                           ensure_ascii=False))
             except Exception as e:
                 self._send(500, json.dumps({"erro": str(e)}))
         else:
@@ -67,5 +81,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Pracinha Lab -> http://localhost:8377")
-    HTTPServer(("127.0.0.1", 8377), Handler).serve_forever()
+    porta = int(os.environ.get("PORT", "8377"))
+    print(f"Pracinha Lab -> http://localhost:{porta}")
+    ThreadingHTTPServer(("0.0.0.0", porta), Handler).serve_forever()

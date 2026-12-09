@@ -17,10 +17,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from pracinha.model import CaseLog, Fact, relatorio, AgentRole, EventType, desvio
 from pracinha.institutions import Agency, Petition
 from pracinha.engine import Citizen, FailureProfile, _decidir
+from pracinha.sources import coletar
 
 CASOS_DIR = Path(__file__).resolve().parent / "casos"
 PAPEIS = {"juiz": AgentRole.JUIZ, "defesa": AgentRole.DEFESA,
           "orgao": AgentRole.ORGAO, "pericia": AgentRole.PERICIA}
+
+CHAVES_FALHA = ("registro_seletivo", "sem_recibo", "dado_errado",
+                "compromisso_falso", "omissao_resposta")
+
+
+class DadosInsuficientes(RuntimeError):
+    """Modo REALIDADE sem fontes calibradas para todos os parâmetros."""
+
+    def __init__(self, faltando):
+        self.faltando = list(faltando)
+        super().__init__("Faltam fontes calibradas: " + "; ".join(self.faltando))
 
 
 def listar_casos() -> list[dict]:
@@ -49,18 +61,34 @@ def _montar(case: dict, params: dict):
                            prazo_max_meses=o.get("prazo", 6))
            for o in case["orgaos"]}
     falhas = FailureProfile(
-        prob_registro_seletivo=params.get("registro_seletivo", 0.9),
-        prob_sem_recibo=params.get("sem_recibo", 0.8),
-        prob_dado_errado=params.get("dado_errado", 0.5),
-        prob_compromisso_falso=params.get("compromisso_falso", 0.7),
-        prob_omissao_resposta=params.get("omissao_resposta", 0.4),
+        prob_registro_seletivo=params.get("registro_seletivo", 0.0),
+        prob_sem_recibo=params.get("sem_recibo", 0.0),
+        prob_dado_errado=params.get("dado_errado", 0.0),
+        prob_compromisso_falso=params.get("compromisso_falso", 0.0),
+        prob_omissao_resposta=params.get("omissao_resposta", 0.0),
     )
     return cid, ags, falhas
 
 
 def rodar(case_id: str, params: dict) -> dict:
+    modo = params.get("modo", "contrafactual")
+    fontes = coletar()
+    faltando = [r["rotulo"] for r in fontes.get("ui", []) if r["status"] != "ok"]
+    if modo == "realidade" and faltando:
+        raise DadosInsuficientes(faltando)
+
     case = carregar_caso(case_id)
     cid, ags, falhas = _montar(case, params)
+    avisos = []
+    if modo != "realidade":
+        avisos.append("Cenário hipotético: as taxas de falha são intervenções "
+                      "escolhidas, não parâmetros medidos.")
+        nao_informadas = [c for c in CHAVES_FALHA if c not in params]
+        if nao_informadas:
+            avisos.append("Sem valor informado (efeito desativado): "
+                          + ", ".join(nao_informadas))
+        if faltando:
+            avisos.append("SEM DADO, fora do modelo: " + "; ".join(faltando))
     rng = random.Random(params.get("seed", 42))
     log = CaseLog(f"lab_{case_id}")
     for f in cid.facts.values():
@@ -121,6 +149,11 @@ def rodar(case_id: str, params: dict) -> dict:
 
     eventos.sort(key=lambda e: e["t"])
     return {"caso": {"id": case_id, "nome": case["nome"], "sub": case.get("sub", "")},
+            "modo": modo,
+            "hipotese": modo != "realidade",
+            "avisos": avisos,
+            "fontes": {"gerado_em": fontes.get("gerado_em"),
+                       "faltando": faltando},
             "fatos": [{"id": f["id"], "rotulo": f["rotulo"]} for f in case["fatos"]],
             "orgaos": [{"id": o["id"], "nome": o["nome"], "visao": o.get("visao", [])}
                        for o in case["orgaos"]],
