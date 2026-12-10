@@ -1,0 +1,10 @@
+{
+ "valor": null,
+ "unidade": "dias",
+ "status": "sem_dado",
+ "motivo": "Chave pública recusada pela API (HTTP 401). Atualizar a chave em datajud-wiki.cnj.jus.br/api-publica/acesso ou definir DATAJUD_API_KEY.",
+ "fonte": "CNJ — Datajud (API Pública)",
+ "url": "https://datajud-wiki.cnj.jus.br/api-publica/acesso/",
+ "coletado_em": "2026-12-10T00:18:18Z",
+ "http": 401
+}

@@ -1,27 +1,215 @@
 {
-  "id": "civil_tjsc",
-  "nome": "Espécime 01 — Retificação de registro civil",
-  "sub": "TJSC · nome e data de nascimento",
-  "fatos": [
-    {"id":"nome","rotulo":"Nome civil correto","fonte":"certidão selo digital","dominio":"identidade","sensivel":false},
-    {"id":"nascimento","rotulo":"Data de nascimento 06/06/1972","fonte":"certidão + BO","dominio":"identidade","sensivel":false},
-    {"id":"pcd","rotulo":"Deficiência visual monocular","fonte":"BO + CRAS","dominio":"pcd","sensivel":true},
-    {"id":"trajetoria","rotulo":"12 anos de trajetória em SP","fonte":"CRAS + DPE-SP + BOs","dominio":"trajetoria","sensivel":true},
-    {"id":"prioridade","rotulo":"Prioridade processual PCD","fonte":"Lei 13.146","dominio":"juridico","sensivel":false},
-    {"id":"certneg","rotulo":"Certidão negativa de registro","fonte":"cartório Guarapuava","dominio":"identidade","sensivel":false}
-  ],
-  "orgaos": [
-    {"id":"dpe","nome":"Defensoria Pública","papel":"defesa","visao":["identidade","juridico"],"docs":["certidao"],"prazo":3},
-    {"id":"vara","nome":"Vara de Sucessões","papel":"juiz","visao":["identidade"],"docs":["certidao","bo"],"prazo":6},
-    {"id":"mp","nome":"Ministério Público","papel":"orgao","visao":["identidade","juridico"],"docs":["certidao","certneg"],"prazo":12}
-  ],
-  "roteiro": [
-    {"orgao":"dpe","tipo":"Atendimento inicial","data":"2026-06-01","detalhe":"cidadão entrega tudo; órgão não emite comprovante","confronto":1},
-    {"orgao":"dpe","tipo":"Petição inicial","data":"2026-06-02","detalhe":"inicial sai sem deficiência, sem trajetória, data errada","confronto":1},
-    {"orgao":"vara","tipo":"Decisão de urgência","data":"2026-06-11","detalhe":"indeferida: peça não carregava o contexto","confronto":1,"procedente":false},
-    {"orgao":"dpe","tipo":"Retorno com petição completa","data":"2026-06-22","detalhe":"recibo emitido; realidade entregue por escrito","confronto":3},
-    {"orgao":"vara","tipo":"Juntada de certidões","data":"2026-08-03","detalhe":"prova-troco chega por exigência do MP","confronto":3},
-    {"orgao":"mp","tipo":"Manifestação MP","data":"2026-10-23","detalhe":"MP exige certidão que faltava desde o início","confronto":5},
-    {"orgao":"dpe","tipo":"Cobrança por WhatsApp","data":"2026-12-04","detalhe":"\"será alterado\" — promessa sem cumprimento","confronto":5}
+ "id": "civil_tjsc",
+ "nome": "Espécime 01 — Retificação de registro civil",
+ "sub": "TJSC · autos 5010494-03.2026.8.24.0091 · Vara de Sucessões e Registros Públicos da Capital",
+ "fatos": [
+  {
+   "id": "nome",
+   "rotulo": "Nome civil correto",
+   "fonte": "certidão selo digital",
+   "dominio": "identidade",
+   "sensivel": false
+  },
+  {
+   "id": "nascimento",
+   "rotulo": "Data de nascimento 06/06/1972",
+   "fonte": "certidão + BO",
+   "dominio": "identidade",
+   "sensivel": false
+  },
+  {
+   "id": "pcd",
+   "rotulo": "Deficiência visual monocular",
+   "fonte": "BO + CRAS",
+   "dominio": "pcd",
+   "sensivel": true
+  },
+  {
+   "id": "trajetoria",
+   "rotulo": "12 anos de trajetória em SP",
+   "fonte": "CRAS + DPE-SP + BOs",
+   "dominio": "trajetoria",
+   "sensivel": true
+  },
+  {
+   "id": "prioridade",
+   "rotulo": "Prioridade processual PCD",
+   "fonte": "Lei 13.146",
+   "dominio": "juridico",
+   "sensivel": false
+  },
+  {
+   "id": "certneg",
+   "rotulo": "Certidão negativa de registro",
+   "fonte": "cartório Guarapuava",
+   "dominio": "identidade",
+   "sensivel": false
+  }
+ ],
+ "orgaos": [
+  {
+   "id": "dpe",
+   "nome": "Defensoria Pública",
+   "papel": "defesa",
+   "visao": [
+    "identidade",
+    "juridico"
+   ],
+   "docs": [
+    "certidao"
+   ],
+   "prazo": 3
+  },
+  {
+   "id": "vara",
+   "nome": "Vara de Sucessões",
+   "papel": "juiz",
+   "visao": [
+    "identidade"
+   ],
+   "docs": [
+    "certidao",
+    "bo"
+   ],
+   "prazo": 6
+  },
+  {
+   "id": "mp",
+   "nome": "Ministério Público",
+   "papel": "orgao",
+   "visao": [
+    "identidade",
+    "juridico"
+   ],
+   "docs": [
+    "certidao",
+    "certneg"
+   ],
+   "prazo": 12
+  },
+  {
+   "id": "corregedoria",
+   "nome": "Corregedoria / Ouvidoria",
+   "papel": "controle",
+   "visao": [
+    "identidade",
+    "pcd",
+    "trajetoria",
+    "juridico"
+   ],
+   "docs": [],
+   "prazo": 3
+  }
+ ],
+ "roteiro": [
+  {
+   "orgao": "dpe",
+   "tipo": "Distribuição da inicial — restauração de registro civil",
+   "data": "2026-06-02",
+   "aguardando": true,
+   "confronto": 1,
+   "detalhe": "pede alvará para certidão de nascimento e documento de identidade · Evento 1, INIC1"
+  },
+  {
+   "orgao": "vara",
+   "tipo": "Decisão: gratuidade deferida, tutela indeferida",
+   "data": "2026-06-11",
+   "confronto": 1,
+   "detalhe": "indeferiu a urgência como satisfativa (art. 300, §3º, CPC) e exigiu certidões negativas sob pena de indeferimento · Evento 7",
+   "decisao": {
+    "resultado": "indeferido",
+    "cobre": []
+   }
+  },
+  {
+   "orgao": "dpe",
+   "tipo": "Juntada parcial e pedido de prorrogação",
+   "data": "2026-08-03",
+   "aguardando": true,
+   "confronto": 2,
+   "detalhe": "Evento 11, PET1"
+  },
+  {
+   "orgao": "vara",
+   "tipo": "Ato ordinatório: dilação de 30 dias",
+   "data": "2026-08-13",
+   "evento": "ato",
+   "confronto": 2,
+   "detalhe": "Evento 13, ATOORD1"
+  },
+  {
+   "orgao": "dpe",
+   "tipo": "Juntada das certidões de protesto",
+   "data": "2026-09-29",
+   "aguardando": true,
+   "confronto": 3,
+   "detalhe": "Evento 16, PET1"
+  },
+  {
+   "orgao": "mp",
+   "tipo": "Promoção do MP: exige certidões de Guarapuava/PR",
+   "data": "2026-10-23",
+   "confronto": 4,
+   "detalhe": "afastar dúvida sobre identificação e duplicidade registral · Evento 19",
+   "evento": "manifestacao"
+  },
+  {
+   "orgao": "dpe",
+   "tipo": "Juntada das certidões de Guarapuava e pedido de ofícios",
+   "data": "2026-12-03",
+   "aguardando": true,
+   "confronto": 5,
+   "detalhe": "CNS 082131 e 082495 · Evento 25"
+  },
+  {
+   "orgao": "vara",
+   "tipo": "Autos conclusos",
+   "data": "2026-12-04",
+   "evento": "ato",
+   "confronto": 5,
+   "detalhe": "Evento 26"
+  },
+  {
+   "orgao": "dpe",
+   "tipo": "Emenda da inicial e renovação da tutela de urgência",
+   "data": "2026-12-09",
+   "aguardando": true,
+   "confronto": 6,
+   "detalhe": "enfrenta a decisão de 11/06, pede prioridade PCD (Lei 14.126/2021) e alvará · D ainda não emitido"
+  },
+  {
+   "orgao": "corregedoria",
+   "tipo": "Resposta ao e-mail da Corregedoria",
+   "data": null,
+   "evento": "resposta_vazia",
+   "confronto": 7,
+   "detalhe": "protocolo respondido; nenhuma das perguntas foi endereçada"
+  }
+ ],
+ "controle": {
+  "orgao": "corregedoria",
+  "resposta": {
+   "tipo": "resposta_vazia",
+   "data": null
+  },
+  "perguntas": [
+   {
+    "q": "Por que a deficiência não foi requerida e levada aos autos desde o primeiro dia?",
+    "respondida": false
+   },
+   {
+    "q": "A narrativa da realidade do autor teve algum fundamento ou estratégia? Qual?",
+    "respondida": false
+   },
+   {
+    "q": "Por qual motivo o pedido de prioridade PCD não entrou na petição inicial?",
+    "respondida": false
+   }
   ]
+ },
+ "autos": "5010494-03.2026.8.24.0091",
+ "documentos": [
+  "inicial joao.pdf",
+  "nova_peti_dpu0912.pdf"
+ ]
 }

@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/**/*.py",
+      "use": "@vercel/python"
+    },
+    {
+      "src": "ui/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/([^/.]+)$",
+      "dest": "/api/$1.py"
+    },
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/$1"
+    },
+    {
+      "src": "/",
+      "dest": "/ui/index.html"
+    },
+    {
+      "src": "/populacao",
+      "dest": "/ui/populacao.html"
+    },
+    {
+      "src": "/live",
+      "dest": "/ui/live.html"
+    },
+    {
+      "src": "/cenario",
+      "dest": "/ui/cenario.html"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/ui/$1"
+    }
+  ]
+}

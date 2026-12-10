@@ -95,6 +95,12 @@ O método distingue três estados que sistemas de registro costumam confundir:
 | `respondeu` | B²_k endereça ponto de A | evento de manifestação |
 | `ausência_de_menção` | A_i ⊄ B²_k mas sem dever de resposta | lacuna de cobertura |
 | `omissão` | existia dever de resposta (regra/prázo) e não houve | evento esperado não ocorreu |
+| `resposta_sem_endereçamento` | B²_k ≠ ∅ **e** B²_k ∩ A = ∅ | evento `resposta_vazia` |
+
+O quarto estado é o que o registro comum apaga: o protocolo foi respondido
+(não há omissão formal) e nenhuma pergunta foi respondida. Mede-se por
+`taxa_enderecamento` — fatos de A endereçados ÷ oportunidades de endereçar.
+Um órgão pode ter 100% dos protocolos respondidos e 0% de endereçamento.
 
 Detectar omissão exige o **modelo de deveres**: para cada tipo de petição e
 contexto, quais respostas o Estado é obrigado a produzir (prazos, dever de
@@ -156,6 +162,7 @@ Todo evento é imutável e append-only — é o equivalente computacional do dos
 
 ```
 desvio_total(c)          = Σ_k δ_k  (com peso por gravidade do direito)
+taxa_enderecamento(c)    = fatos_de_A_endereçados / (manifestações × |A|)
 fragmentação(c)          = ver §2.1
 omissões(c)              = { e ∈ E_c : tipo = omissão_detectada }
 tempo_até_direito(c)     = min{ t : direito efetivamente exercido }

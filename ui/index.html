@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pracinha Lab</title>
 <style>
-:root{--bg:#07090f;--p1:#0d1220;--p2:#111a2e;--ln:#1c2740;--tx:#dbe4f5;--dm:#7d8aa8;
---cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa;--or:#fb923c}
+:root{--bg:#12140f;--p1:#191c14;--p2:#1e2219;--ln:#2e3225;--tx:#ece6d6;--dm:#9a9a86;
+--cy:#d8b25a;--gn:#8fae6a;--yl:#d8b25a;--rd:#c2452e;--vi:#9a86c9;--or:#c98a3c}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh}
 .wrap{max-width:1200px;margin:0 auto;padding:20px}
@@ -35,7 +35,7 @@ background:var(--p1);font-size:12px;font-weight:700;color:var(--dm);cursor:point
 .btn{padding:13px 26px;border-radius:11px;border:1px solid var(--ln);background:var(--p1);
 color:var(--tx);cursor:pointer;font-size:13px;font-weight:700}
 .btn:hover{border-color:var(--cy)}
-.btn.pri{background:linear-gradient(90deg,var(--cy),var(--vi));border:none;color:#03222a}
+.btn.pri{background:linear-gradient(90deg,var(--cy),var(--gn));border:none;color:#14160f}
 .btn.pri:hover{filter:brightness(1.15)}
 
 /* espécimes */
@@ -60,6 +60,26 @@ input[type=range]{width:100%;accent-color:var(--cy)}
 .preset{flex:1;padding:10px;border-radius:9px;border:1px solid var(--ln);background:var(--p1);
 color:var(--tx);cursor:pointer;font-size:12px;font-weight:700}
 .preset.on{background:var(--cy);color:#03222a;border-color:var(--cy)}
+
+/* fontes */
+.tabs{display:flex;gap:8px;margin:10px 0 14px}
+.tab{flex:1;padding:11px;border-radius:10px;border:1px solid var(--ln);background:var(--p1);
+color:var(--dm);cursor:pointer;font-size:12px;font-weight:800;letter-spacing:.05em}
+.tab.on{background:var(--cy);color:#03222a;border-color:var(--cy)}
+.fonte{background:var(--p1);border:1px solid var(--ln);border-left:3px solid var(--gn);
+border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.fonte.sd{border-left-color:var(--yl)}
+.fonte .ft{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.fonte .fr{font-size:12px;color:var(--dm)}
+.fonte .fv{font-family:Consolas,monospace;font-size:13px;font-weight:800;color:var(--gn);
+white-space:nowrap}
+.fonte.sd .fv{color:var(--yl);font-size:11px}
+.fonte .fd{font-size:10.5px;color:var(--tx);opacity:.8;margin-top:4px}
+.fonte .fs{font-size:9.5px;color:var(--dm);margin-top:3px}
+.fonte .fs a{color:var(--vi);text-decoration:none}
+.warn{font-size:12px;color:var(--yl);background:#1a1505;border:1px solid #3a3008;
+border-radius:10px;padding:11px 13px;line-height:1.5;margin-bottom:12px}
+.note{font-size:12px;color:var(--dm);line-height:1.55;margin:10px 0}
 
 /* métricas */
 .metric{background:var(--p1);border:1px solid var(--ln);border-left:3px solid var(--cy);
@@ -137,14 +157,19 @@ display:none;z-index:60}
     <div class="nav"><span></span><button class="btn pri" onclick="goto(2)">continuar →</button></div>
   </div>
 
-  <!-- PASSO 2: parâmetros -->
+  <!-- PASSO 2: fontes reais + contrafactual -->
   <div class="passo" id="p2">
-    <p class="explain"><b>Passo 2 — Configure o experimento.</b> Os controles simulam <b>como as instituições falham</b>: quanto do caso o órgão registra, se dá comprovante, se promete sem cumprir. <b>CASO REAL</b> usa valores medidos no dossiê; <b>MUNDO IDEAL</b> zera as falhas.</p>
-    <div class="presets">
-      <button class="preset on" onclick="preset('real',this)">CASO REAL</button>
-      <button class="preset" onclick="preset('ideal',this)">MUNDO IDEAL</button>
+    <p class="explain"><b>Passo 2 — De onde vêm os números.</b> Na aba <b>REALIDADE</b> não há controle: população, deficiência, renda e região vêm do IBGE, com tabela e período de referência. O que não existe aparece como <b>SEM DADO</b>. A aba <b>E SE...?</b> é um experimento contrafactual: você escolhe hipóteses de falha — e o resultado é rotulado como cenário, nunca como descrição do mundo.</p>
+    <div class="tabs">
+      <button class="tab on" id="tabReal" onclick="modoReal()">REALIDADE</button>
+      <button class="tab" id="tabEse" onclick="modoEse()">E SE...?</button>
     </div>
-    <div id="sliders"></div>
+    <div id="fontesBox"><p class="note">carregando fontes do IBGE…</p></div>
+    <div id="eseBox" style="display:none">
+      <p class="warn">Intervenção hipotética: estes valores NÃO são medidos. Servem para perguntar “e se…?” — o resultado será marcado como cenário.</p>
+      <div id="sliders"></div>
+    </div>
+    <p id="msgReal" class="note" style="display:none">Faltam fontes para rodar o modo REALIDADE: <b>tempo de tramitação (Datajud/CNJ)</b> e <b>taxa de omissão</b> ainda são SEM DADO. Use a aba E SE...? para um cenário explicitamente hipotético.</p>
     <div class="nav">
       <button class="btn" onclick="goto(1)">← voltar</button>
       <button class="btn pri" onclick="irResultado()">▶ RODAR E VER RESULTADO</button>
@@ -153,7 +178,7 @@ display:none;z-index:60}
 
   <!-- PASSO 3: resultado -->
   <div class="passo" id="p3">
-    <p class="explain"><b>Passo 3 — Leia o resultado.</b> As métricas medem o desvio entre a <b>realidade A</b> (fatos comprovados) e o que as instituições produziram. Quanto <b>menor</b> o desvio e as omissões, melhor o cidadão foi atendido.</p>
+    <p class="explain"><b>Passo 3 — Leia o resultado.</b> As métricas medem o desvio entre a <b>realidade A</b> (fatos comprovados) e o que as instituições produziram. Quanto <b>menor</b> o desvio e as omissões, melhor o cidadão foi atendido. Se o resultado vier do modo <b>E SE...?</b>, ele é um cenário hipotético — não uma medição.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" id="gridRes">
       <div>
         <div id="metrics"></div>
@@ -192,14 +217,14 @@ display:none;z-index:60}
   <p style="font-size:13.5px;line-height:1.7;color:var(--tx)">
   O Pracinha Lab simula <b>trajetórias de cidadãos por dentro das instituições</b>. Você escolhe um caso real, ajusta "o quanto as instituições falham" e roda — o motor gera a linha do tempo e mede o desvio entre a verdade e o que o Estado respondeu.
   </p>
-  <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Passo a passo:</b> ① escolha/crie o caso → ② ajuste os 5 controles de falha → ③ rode e leia métricas + trajetória. Compare <b>CASO REAL</b> vs <b>MUNDO IDEAL</b> para ver o efeito das falhas.</p>
+  <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Passo a passo:</b> ① escolha/crie o caso → ② veja as fontes reais (ou monte um cenário em <b>E SE...?</b>) → ③ rode e leia métricas + trajetória. O modo REALIDADE só roda quando todos os parâmetros têm fonte; o modo E SE...? é sempre rotulado como hipótese.</p>
   <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Cores da trajetória:</b> <span style="color:var(--gn)">verde</span>=comprovante · <span style="color:var(--rd)">vermelho</span>=omissão/sem recibo · <span style="color:var(--yl)">amarelo</span>=promessa vazia · <span style="color:var(--vi)">roxo</span>=registro seletivo · <span style="color:var(--or)">laranja</span>=dado errado · <span style="color:var(--cy)">ciano</span>=decisão.</p>
   <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Desvio (δ):</b> 0 = órgão respondeu todos os fatos; 1 = ignorou tudo. É a régua do Método Pracinha.</p>
 </div></div>
 <div id="toast"></div>
 
 <script>
-let CASES=[],CUR=null,DATA=null,STEP=1;
+let CASES=[],CUR=null,DATA=null,STEP=1,FONTES=null,MODO='realidade';
 const SLIDERS=[
  ["registro_seletivo","Órgão anota só a parte aceitável","recebe tudo, registra o conveniente"],
  ["sem_recibo","Atendimento sem comprovante","o que o cidadão disse some"],
@@ -208,7 +233,9 @@ const SLIDERS=[
  ["omissao_resposta","Não responde perguntas","ignora o que a lei obriga"]
 ];
 const LABELS={sem_recibo:"sem comprovante",omissao:"omissão",compromisso:"promessa vazia",
-registro_seletivo:"registro seletivo",inconsistencia:"dado errado",decisao:"decisão",recibo:"comprovante"};
+registro_seletivo:"registro seletivo",inconsistencia:"dado errado",decisao:"decisão",recibo:"comprovante",
+resposta_vazia:"respondeu sem endereçar",peticao_pendente:"petição aguardando decisão",
+ato:"ato ordinatório",manifestacao:"manifestação do órgão"};
 const TEMPLATE={id:"meu_caso",nome:"Meu caso",sub:"descrição curta",
 fatos:[{id:"fato1",rotulo:"Descrição do fato comprovado",fonte:"documento",dominio:"geral",sensivel:false}],
 orgaos:[{id:"org1",nome:"Nome do órgão",papel:"orgao",visao:["geral"],docs:["doc"],prazo:6}],
@@ -218,11 +245,43 @@ async function init(){
   CASES=await (await fetch('/api/casos')).json();
   document.getElementById('schema').textContent=JSON.stringify(TEMPLATE,null,2);
   document.getElementById('sliders').innerHTML=SLIDERS.map((s,i)=>
-   `<div class="sl"><div class="lab"><span>${s[1]}</span><output id="o${i}">90%</output></div>
+   `<div class="sl"><div class="lab"><span>${s[1]}</span><output id="o${i}">0%</output></div>
     <div class="what">${s[2]}</div>
-    <input type="range" id="s${i}" min="0" max="100" value="${[90,80,50,70,40][i]}" oninput="document.getElementById('o${i}').textContent=this.value+'%'"></div>`).join('');
+    <input type="range" id="s${i}" min="0" max="100" value="0" oninput="document.getElementById('o${i}').textContent=this.value+'%'"></div>`).join('');
   renderCasos();
   selCaso(CASES[0].id,null);
+  carregarFontes();
+  aplicarModo();
+}
+
+async function carregarFontes(){
+  try{FONTES=await (await fetch('/api/fontes')).json();}catch(e){FONTES=null}
+  renderFontes();
+}
+function renderFontes(){
+  const box=document.getElementById('fontesBox');
+  if(!FONTES||!FONTES.ui){
+    box.innerHTML='<p class="note">sem snapshot de fontes: rode <code>python -m pracinha.sources --refresh</code>.</p>';
+    return;
+  }
+  box.innerHTML=FONTES.ui.map(r=>{
+    const sd=r.status!=='ok';
+    const src=r.url?`<a href="${r.url}" target="_blank" rel="noopener">${r.fonte}</a>`:r.fonte;
+    return `<div class="fonte ${sd?'sd':''}">
+      <div class="ft"><span class="fr">${r.rotulo}</span><span class="fv">${r.valor}</span></div>
+      ${r.detalhe?`<div class="fd">${r.detalhe}</div>`:''}
+      <div class="fs">${src||''}</div></div>`;
+  }).join('')+`<p class="note">coletado em ${FONTES.gerado_em||'—'}. ${FONTES.metodo||''}</p>`;
+}
+function modoReal(){MODO='realidade';aplicarModo();}
+function modoEse(){MODO='contrafactual';aplicarModo();}
+function aplicarModo(){
+  const real=MODO==='realidade';
+  document.getElementById('tabReal').classList.toggle('on',real);
+  document.getElementById('tabEse').classList.toggle('on',!real);
+  document.getElementById('fontesBox').style.display=real?'block':'none';
+  document.getElementById('eseBox').style.display=real?'none':'block';
+  document.getElementById('msgReal').style.display='none';
 }
 function renderCasos(){
   document.getElementById('casos').innerHTML=CASES.map((c,i)=>
@@ -256,43 +315,84 @@ function goto(n){
     const s=document.getElementById('st'+i);s.classList.toggle('on',i===n);
     s.classList.toggle('done',i<n);});
 }
-function preset(nome,btn){
-  document.querySelectorAll('.preset').forEach(b=>b.classList.remove('on'));
-  btn.classList.add('on');
-  const v=nome==='real'?[90,80,50,70,40]:[0,0,0,0,0];
-  SLIDERS.forEach((_,i)=>{const s=document.getElementById('s'+i);s.value=v[i];
-    document.getElementById('o'+i).textContent=v[i]+'%';});
-}
 function params(){
   const o={};SLIDERS.forEach((s,i)=>o[s[0]]=+document.getElementById('s'+i).value/100);
-  o.seed=42;return o;
+  o.seed=42;o.modo=MODO;return o;
 }
 const fmt=iso=>{const[a,m,d]=iso.split('-');return `${d}/${m}/${a.slice(2)}`};
 
 async function irResultado(){
+  if(MODO==='realidade'){
+    document.getElementById('msgReal').style.display='block';
+    return;
+  }
   goto(3);
   document.getElementById('timeline').innerHTML='<p style="color:var(--dm);font-size:12px">rodando…</p>';
   const r=await fetch('/api/sim',{method:'POST',body:JSON.stringify({case:CUR,params:params()})});
-  DATA=await r.json(); render();
+  DATA=await r.json();
+  if(!r.ok){
+    document.getElementById('timeline').innerHTML=
+      `<p style="color:var(--yl);font-size:12px">${DATA.erro||'erro na simulação'}</p>`;
+    return;
+  }
+  render();
+}
+async function datajudBox(autos){
+  const el=document.getElementById('dj');
+  if(!autos){if(el)el.remove();return}
+  const box=el||document.createElement('div');
+  box.id='dj';
+  box.innerHTML=`<div class="ptitle" style="margin-top:16px">AUTOS ${autos}</div>
+    <p class="note">consultando o Datajud/CNJ…</p>`;
+  document.getElementById('facts').appendChild(box);
+  try{
+    const r=await fetch('/api/datajud',{method:'POST',body:JSON.stringify({numero:autos})});
+    const d=await r.json();
+    box.innerHTML=`<div class="ptitle" style="margin-top:16px">AUTOS ${autos}</div>`+
+      (d.status==='ok'
+        ? `<p class="note">${d.classe||''} · ${d.orgao||''} · ${d.n_movimentos} movimentos ·
+           ${d.valor} dias entre o ajuizamento (${d.ajuizamento||'—'}) e o último movimento (${d.ultimo_movimento||'—'}).</p>`
+        : `<p class="note">SEM DADO — ${d.motivo||d.erro||'consulta indisponível'}</p>`);
+  }catch(e){
+    box.innerHTML=`<div class="ptitle" style="margin-top:16px">AUTOS ${autos}</div>
+      <p class="note">SEM DADO — falha de rede: ${e.message}</p>`;
+  }
+}
+function controleBox(c){
+  if(!c||!c.perguntas)return '';
+  const itens=c.perguntas.map(q=>
+   `<div class="ev ${q.respondida?'c-decisao':'c-resposta_vazia'}"><span class="nd"></span>
+     <div><div class="dt2">${q.q}</div>
+     <div class="og">${q.respondida?'respondida':'não respondida'}</div></div></div>`).join('');
+  return `<div class="ptitle" style="margin-top:16px">PERGUNTAS AO CONTROLE</div>
+    <p class="note">Formuladas à Corregedoria. Protocolo respondido não é pergunta respondida.</p>
+    <div class="tl">${itens}</div>`;
 }
 function render(){
   const m=DATA.metricas||{},f=m.fragmentacao||{};
+  const aviso=DATA.hipotese
+    ? `<div class="warn" style="margin-bottom:12px"><b>CENÁRIO HIPOTÉTICO.</b> ${(DATA.avisos||[]).join(' ')}</div>` : '';
   const cards=[
    ['b',m.n_omissoes,'omissões do Estado'],
    ['w',f.perda_visao_media!=null?Math.round(f.perda_visao_media*100)+'%':'—','da história invisível aos órgãos'],
-   ['v',m.n_orgaos,'órgãos no percurso'],
+   ['v',f.n_orgaos!=null?f.n_orgaos:'—','órgãos no percurso'],
    ['o',m.duracao_dias?Math.round(m.duracao_dias/30)+'m':'—','de trajetória'],
    ['g',m.desvio_medio!=null?m.desvio_medio:'sem decisão','desvio médio (0=perfeito · 1=ignorou tudo)'],
   ];
-  document.getElementById('metrics').innerHTML=cards.map(c=>
+  if(m.n_respostas_vazias)cards.push(['rd',m.n_respostas_vazias,'respostas que não endereçaram nada']);
+  if(m.taxa_enderecamento!=null)cards.push(['w',Math.round(m.taxa_enderecamento*100)+'%','dos fatos de A endereçados nas respostas']);
+  if(m.n_pendencias)cards.push(['o',m.n_pendencias,'petições aguardando decisão']);
+  document.getElementById('metrics').innerHTML=aviso+cards.map(c=>
    `<div class="metric ${c[0]}"><div class="h">medição</div><div class="n">${c[1]}</div><div class="l">${c[2]}</div></div>`).join('');
   document.getElementById('timeline').innerHTML=(DATA.eventos||[]).map(e=>
    `<div class="ev ${'c-'+e.tipo}"><span class="nd"></span>
-    <span class="dt">${fmt(e.t)}</span>
+    <span class="dt">${e.sem_data?'s/d':fmt(e.t)}</span>
     <div><div class="tp">${LABELS[e.tipo]||e.tipo}</div>
     <div class="dt2">${e.detalhe}</div><div class="og">${e.orgao}</div></div></div>`).join('');
   document.getElementById('facts').innerHTML=(DATA.fatos||[]).map(x=>
-   `<span class="fact">${x.rotulo}</span>`).join('');
+   `<span class="fact">${x.rotulo}</span>`).join('')
+   +controleBox(DATA.controle);
+  datajudBox(DATA.autos);
 }
 init();
 </script>
