@@ -44,6 +44,13 @@
    "fonte": "cartório Guarapuava",
    "dominio": "identidade",
    "sensivel": false
+  },
+  {
+   "id": "dano_politico",
+   "rotulo": "Dano político: perda do exercício da cidadania documental",
+   "fonte": "peça inicial, seção 4.1",
+   "dominio": "politico",
+   "sensivel": false
   }
  ],
  "orgaos": [
@@ -211,5 +218,21 @@
  "documentos": [
   "inicial joao.pdf",
   "nova_peti_dpu0912.pdf"
- ]
+ ],
+ "direito": {
+  "id": "nome",
+  "rotulo": "Direito ao nome e à identidade civil",
+  "natureza": "subsistencial",
+  "interpretativo": false,
+  "renunciavel": false,
+  "fundamento": "CF art. 5º, XVI; CC art. 16; Lei 6.015/1973, arts. 109 a 113",
+  "fonte": "peça inicial, seção 4.1 (do direito ao nome, à identidade civil e à cidadania documental)",
+  "nota": "não é benefício, gozo nem luxo: sem assento e sem documento a pessoa não pratica ato da vida civil"
+ },
+ "dano_politico": {
+  "presente": true,
+  "fato_id": "dano_politico",
+  "descricao": "a negativa não tira uma vantagem: tira a posição de sujeito de direitos. Sem registro e documento o cidadão não vota, não é contratado, não acessa saúde, assistência ou trabalho — o prejuízo é de cidadania, não de conveniência.",
+  "fonte": "peça inicial, seção 4.1"
+ }
 }

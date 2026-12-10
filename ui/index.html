@@ -287,7 +287,8 @@ function renderCasos(){
   document.getElementById('casos').innerHTML=CASES.map((c,i)=>
    `<div class="caso ${c.id===CUR?'on':''}" onclick="selCaso('${c.id}',this)">
      <div class="cid">CASO ${String(i+1).padStart(2,'0')}</div>
-     <div class="cn">${c.nome}</div><div class="cs">${c.sub||''}</div></div>`).join('')+
+     <div class="cn">${c.nome}</div><div class="cs">${c.sub||''}</div>
+     ${c.direito?`<div class="cs">direito ${c.direito.natureza}${c.direito.solido?' · sólido':''}</div>`:''}</div>`).join('')+
    `<div class="caso novo" onclick="abrirNovo()">＋ NOVO CASO</div>`;
 }
 function selCaso(id,el){
@@ -372,6 +373,8 @@ function render(){
   const m=DATA.metricas||{},f=m.fragmentacao||{};
   const aviso=DATA.hipotese
     ? `<div class="warn" style="margin-bottom:12px"><b>CENÁRIO HIPOTÉTICO.</b> ${(DATA.avisos||[]).join(' ')}</div>` : '';
+  const avisoDir=m.negacao_de_direito_solido
+    ? `<div class="warn" style="margin-bottom:12px"><b>DIREITO SUBSISTENCIAL NÃO ENDEREÇADO.</b> ${m.direito.rotulo}: se o fato é verdadeiro não há o que ponderar — a negativa não é discricionariedade.</div>` : '';
   const cards=[
    ['b',m.n_omissoes,'omissões do Estado'],
    ['w',f.perda_visao_media!=null?Math.round(f.perda_visao_media*100)+'%':'—','da história invisível aos órgãos'],
@@ -382,16 +385,20 @@ function render(){
   if(m.n_respostas_vazias)cards.push(['rd',m.n_respostas_vazias,'respostas que não endereçaram nada']);
   if(m.taxa_enderecamento!=null)cards.push(['w',Math.round(m.taxa_enderecamento*100)+'%','dos fatos de A endereçados nas respostas']);
   if(m.n_pendencias)cards.push(['o',m.n_pendencias,'petições aguardando decisão']);
-  document.getElementById('metrics').innerHTML=aviso+cards.map(c=>
+  document.getElementById('metrics').innerHTML=aviso+avisoDir+cards.map(c=>
    `<div class="metric ${c[0]}"><div class="h">medição</div><div class="n">${c[1]}</div><div class="l">${c[2]}</div></div>`).join('');
   document.getElementById('timeline').innerHTML=(DATA.eventos||[]).map(e=>
    `<div class="ev ${'c-'+e.tipo}"><span class="nd"></span>
     <span class="dt">${e.sem_data?'s/d':fmt(e.t)}</span>
     <div><div class="tp">${LABELS[e.tipo]||e.tipo}</div>
     <div class="dt2">${e.detalhe}</div><div class="og">${e.orgao}</div></div></div>`).join('');
+  const dir=m.direito,dp=m.dano_politico;
+  let bloco='';
+  if(dir)bloco+=`<div class="note" style="margin-top:10px"><b>Direito reivindicado:</b> ${dir.rotulo} — ${dir.natureza}${dir.solido?' · sólido (não interpretativo, não renunciável)':''} · ${dir.enderecado?'endereçado pela decisão':'NÃO endereçado pela decisão'} <span class="og">(${dir.fonte})</span></div>`;
+  if(dp&&dp.presente)bloco+=`<div class="note"><b>Dano político:</b> ${dp.descricao} ${dp.enderecado?'— endereçado':'— não enfrentado'} <span class="og">(${dp.fonte})</span></div>`;
   document.getElementById('facts').innerHTML=(DATA.fatos||[]).map(x=>
    `<span class="fact">${x.rotulo}</span>`).join('')
-   +controleBox(DATA.controle);
+   +bloco+controleBox(DATA.controle);
   datajudBox(DATA.autos);
 }
 init();

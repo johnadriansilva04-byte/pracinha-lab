@@ -73,6 +73,43 @@ class Thesis:
     t: Optional[date] = None
 
 
+class NaturezaDireito(str, Enum):
+    """O que se pede ao Estado — muda a régua da negativa.
+
+    SUBSISTENCIAL: sem isso a pessoa não pratica ato da vida civil (nome,
+        registro, documento). Se o fato é verdadeiro, não há o que ponderar.
+    INTERPRETATIVO: depende de leitura de norma, prova controvertida ou
+        valoração — a negativa é discutível.
+    BENEFICIO: vantagem, gozo ou liberalidade — a negativa é escolha legítima.
+    """
+
+    SUBSISTENCIAL = "subsistencial"
+    INTERPRETATIVO = "interpretativo"
+    BENEFICIO = "beneficio"
+
+
+@dataclass(frozen=True)
+class Direito:
+    """O direito reivindicado (B¹) e a natureza dele.
+
+    `solido` é a distinção que importa: direito subsistencial, não
+    interpretativo e não renunciável. Negá-lo não é exercer discricionariedade.
+    """
+    id: str                        # id do Fact que representa o direito
+    rotulo: str
+    natureza: NaturezaDireito = NaturezaDireito.INTERPRETATIVO
+    interpretativo: bool = True
+    renunciavel: bool = True
+    fundamento: str = ""
+    fonte: str = ""
+
+    @property
+    def solido(self) -> bool:
+        return (self.natureza is NaturezaDireito.SUBSISTENCIAL
+                and not self.interpretativo
+                and not self.renunciavel)
+
+
 @dataclass(frozen=True)
 class Decision:
     """D: resultado da confrontação B¹ ⨯ B² sobre A num espaço jurídico."""
@@ -253,10 +290,24 @@ def tempo_ate_direito(log: CaseLog, direito_id: str, t_conclusao: Optional[date]
     return (alvo - inicio).days
 
 
-def relatorio(log: CaseLog) -> dict:
-    """Resumo Pracinha de um caso: desvio total, fragmentação, omissões."""
+def _enderecado(log: CaseLog, fato_id: Optional[str]) -> bool:
+    """Alguma decisão de D cobriu esse fato de A?"""
+    if not fato_id:
+        return False
+    return any(fato_id in tuple(d.cobre_fatos or ()) for d in log.decisoes())
+
+
+def relatorio(log: CaseLog, direito: Optional[Direito] = None,
+              dano_politico: Optional[dict] = None) -> dict:
+    """Resumo Pracinha de um caso: desvio total, fragmentação, omissões.
+
+    `direito` diz o que se pediu e de que natureza; `dano_politico` é a
+    alegação da peça de que a negativa atinge a cidadania, não uma vantagem.
+    Ambos entram no relatório com o campo `enderecado`, calculado a partir
+    das decisões — não é rótulo escrito à mão.
+    """
     ds = log.decisoes()
-    return {
+    out = {
         "caso_id": log.caso_id,
         "n_fatos_A": len(log.facts),
         "n_eventos": len(log.events),
@@ -271,3 +322,30 @@ def relatorio(log: CaseLog) -> dict:
                              if e.tipo == EventType.PETICAO_PENDENTE]),
         "duracao_dias": (log.events[-1].t - log.events[0].t).days if len(log.events) > 1 else 0,
     }
+
+    if direito is not None:
+        enderecado = _enderecado(log, direito.id)
+        out["direito"] = {
+            "id": direito.id,
+            "rotulo": direito.rotulo,
+            "natureza": direito.natureza.value,
+            "interpretativo": direito.interpretativo,
+            "renunciavel": direito.renunciavel,
+            "solido": direito.solido,
+            "fundamento": direito.fundamento,
+            "fonte": direito.fonte,
+            "enderecado": enderecado,
+        }
+        out["negacao_de_direito_solido"] = bool(direito.solido and not enderecado)
+
+    if dano_politico is not None:
+        fid = dano_politico.get("fato_id")
+        out["dano_politico"] = {
+            "presente": bool(dano_politico.get("presente")),
+            "descricao": dano_politico.get("descricao", ""),
+            "fonte": dano_politico.get("fonte", ""),
+            "fato_id": fid,
+            "enderecado": _enderecado(log, fid),
+        }
+
+    return out

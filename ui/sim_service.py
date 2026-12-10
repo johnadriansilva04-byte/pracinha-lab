@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from pracinha.model import (CaseLog, Fact, relatorio, AgentRole, EventType,
-                            desvio, Decision, Thesis)
+                            desvio, Decision, Thesis, Direito, NaturezaDireito)
 from pracinha.institutions import Agency, Petition
 from pracinha.engine import Citizen, FailureProfile, _decidir
 from pracinha.sources import coletar
@@ -37,10 +37,34 @@ class DadosInsuficientes(RuntimeError):
         super().__init__("Faltam fontes calibradas: " + "; ".join(self.faltando))
 
 
+def _direito(case: dict) -> Direito | None:
+    d = case.get("direito")
+    if not d:
+        return None
+    try:
+        natureza = NaturezaDireito(d.get("natureza", "interpretativo"))
+    except ValueError:
+        natureza = NaturezaDireito.INTERPRETATIVO
+    return Direito(id=d.get("id", ""), rotulo=d.get("rotulo", ""),
+                   natureza=natureza,
+                   interpretativo=bool(d.get("interpretativo", True)),
+                   renunciavel=bool(d.get("renunciavel", True)),
+                   fundamento=d.get("fundamento", ""), fonte=d.get("fonte", ""))
+
+
 def listar_casos() -> list[dict]:
-    return [{"id": p.stem, "nome": c["nome"], "sub": c.get("sub", "")}
-            for p in sorted(CASOS_DIR.glob("*.json"))
-            for c in [json.loads(p.read_text("utf-8"))]]
+    out = []
+    for p in sorted(CASOS_DIR.glob("*.json")):
+        c = json.loads(p.read_text("utf-8"))
+        d = c.get("direito") or {}
+        out.append({"id": p.stem, "nome": c["nome"], "sub": c.get("sub", ""),
+                    "direito": ({"rotulo": d.get("rotulo", ""),
+                                 "natureza": d.get("natureza", ""),
+                                 "solido": bool(d.get("natureza") == "subsistencial"
+                                                and not d.get("interpretativo", True)
+                                                and not d.get("renunciavel", True))}
+                                if d else None)})
+    return out
 
 
 def carregar_caso(case_id: str) -> dict:
@@ -226,7 +250,9 @@ def rodar(case_id: str, params: dict) -> dict:
             "orgaos": [{"id": o["id"], "nome": o["nome"], "visao": o.get("visao", [])}
                        for o in case["orgaos"]],
             "eventos": eventos,
-            "metricas": json.loads(json.dumps(relatorio(log), default=list))}
+            "metricas": json.loads(json.dumps(
+                relatorio(log, direito=_direito(case),
+                          dano_politico=case.get("dano_politico")), default=list))}
 
 
 if __name__ == "__main__":
