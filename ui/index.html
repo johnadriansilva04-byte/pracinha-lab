@@ -116,6 +116,9 @@ border-radius:7px;padding:6px 10px;color:var(--dm)}
 .fact::before{content:"A·";color:var(--cy);font-weight:700}
 
 /* modal */
+#guide{position:fixed;inset:0;background:rgba(4,6,10,.9);display:none;z-index:50;
+overflow:auto;padding:24px}
+#guide.on{display:block}
 #modal{position:fixed;inset:0;background:rgba(4,6,10,.85);display:none;z-index:50;
 overflow-y:auto;backdrop-filter:blur(5px)}
 #modal.on{display:block}
@@ -134,6 +137,24 @@ padding:12px 14px;margin:12px 0;font-family:Consolas,monospace;line-height:1.7;w
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--gn);
 color:#03222a;padding:12px 22px;border-radius:10px;font-weight:700;font-size:13px;
 display:none;z-index:60}
+
+/* campo + esteira */
+.campo{position:relative;height:370px;border:1px solid var(--ln);border-radius:14px;
+overflow:hidden;background:#151810;margin-bottom:12px}
+.campo canvas{width:100%;height:100%;display:block}
+.legenda{position:absolute;left:12px;bottom:7px;font:10px Consolas,monospace;color:#7c8070;letter-spacing:.02em}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.kpi .n{font:800 25px/1 Consolas,monospace;color:var(--cy)}
+.kpi .l{font-size:10px;color:var(--dm);margin-top:5px;letter-spacing:.05em;text-transform:uppercase}
+.kpi.rd .n{color:var(--rd)}.kpi.gn .n{color:var(--gn)}
+.barra{height:6px;border-radius:3px;background:var(--ln);margin-top:9px;overflow:hidden}
+.barra i{display:block;height:100%}
+details.mais{margin-top:12px;border:1px solid var(--ln);border-radius:12px;background:var(--p1)}
+details.mais summary{padding:12px 14px;cursor:pointer;font-size:12px;color:var(--dm);
+font-family:Consolas,monospace;letter-spacing:.08em}
+details.mais .in{padding:0 14px 14px}
+@media(max-width:720px){.campo{height:300px}.strip{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -152,14 +173,14 @@ display:none;z-index:60}
 
   <!-- PASSO 1: escolher/criar caso -->
   <div class="passo on" id="p1">
-    <p class="explain"><b>Passo 1 — Escolha o caso.</b> Cada cartão é um dossiê real documentado. Ou crie um <b>caso novo do zero</b>: basta preencher o template — fatos do cidadão, órgãos que ele enfrenta e a trajetória datada.</p>
+    <p class="explain">Escolha o caso. Cada cartão é um dossiê real.</p>
     <div class="casos" id="casos"></div>
     <div class="nav"><span></span><button class="btn pri" onclick="goto(2)">continuar →</button></div>
   </div>
 
   <!-- PASSO 2: fontes reais + contrafactual -->
   <div class="passo" id="p2">
-    <p class="explain"><b>Passo 2 — De onde vêm os números.</b> Na aba <b>REALIDADE</b> não há controle: população, deficiência, renda e região vêm do IBGE, com tabela e período de referência. O que não existe aparece como <b>SEM DADO</b>. A aba <b>E SE...?</b> é um experimento contrafactual: você escolhe hipóteses de falha — e o resultado é rotulado como cenário, nunca como descrição do mundo.</p>
+    <p class="explain">Os números vêm do IBGE. O que não tem fonte aparece como <b>SEM DADO</b>. Em <b>E SE...?</b> você escolhe as falhas — e o resultado é cenário, não medição.</p>
     <div class="tabs">
       <button class="tab on" id="tabReal" onclick="modoReal()">REALIDADE</button>
       <button class="tab" id="tabEse" onclick="modoEse()">E SE...?</button>
@@ -178,20 +199,16 @@ display:none;z-index:60}
 
   <!-- PASSO 3: resultado -->
   <div class="passo" id="p3">
-    <p class="explain"><b>Passo 3 — Leia o resultado.</b> As métricas medem o desvio entre a <b>realidade A</b> (fatos comprovados) e o que as instituições produziram. Quanto <b>menor</b> o desvio e as omissões, melhor o cidadão foi atendido. Se o resultado vier do modo <b>E SE...?</b>, ele é um cenário hipotético — não uma medição.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" id="gridRes">
-      <div>
-        <div id="metrics"></div>
-        <div style="margin-top:14px" class="ptitle" id="ptF">REALIDADE A</div>
-        <div class="facts" id="facts"></div>
-      </div>
-      <div>
-        <div class="ptitle">TRAJETÓRIA</div>
-        <div class="tl" id="timeline"></div>
-      </div>
+    <div class="campo">
+      <canvas id="cvRes"></canvas>
+      <div class="legenda">✓ deferido · ✗ negado · ∅ omissão · ▢ resposta vazia · ⏳ esperando · ? sem dado</div>
     </div>
+    <div class="strip" id="strip"></div>
+    <div class="facts" id="facts"></div>
+    <details class="mais" id="mais"><summary>O RESTO — trajetória, direito, dano político, autos</summary>
+      <div class="in" id="maisBox"></div></details>
     <div class="nav">
-      <button class="btn" onclick="goto(2)">← ajustar e rodar de novo</button>
+      <button class="btn" onclick="goto(2)">← ajustar</button>
       <button class="btn pri" onclick="goto(1)">novo experimento</button>
     </div>
   </div>
@@ -211,15 +228,15 @@ display:none;z-index:60}
 </div></div>
 
 <!-- GUIA -->
-<div id="guide"><div class="mbox" style="max-width:680px;margin:60px auto">
+<div id="guide"><div class="mbox" style="max-width:560px;margin:60px auto">
   <button class="x" onclick="document.getElementById('guide').classList.remove('on')">✕</button>
-  <h2>Como o laboratório funciona</h2>
-  <p style="font-size:13.5px;line-height:1.7;color:var(--tx)">
-  O Pracinha Lab simula <b>trajetórias de cidadãos por dentro das instituições</b>. Você escolhe um caso real, ajusta "o quanto as instituições falham" e roda — o motor gera a linha do tempo e mede o desvio entre a verdade e o que o Estado respondeu.
-  </p>
-  <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Passo a passo:</b> ① escolha/crie o caso → ② veja as fontes reais (ou monte um cenário em <b>E SE...?</b>) → ③ rode e leia métricas + trajetória. O modo REALIDADE só roda quando todos os parâmetros têm fonte; o modo E SE...? é sempre rotulado como hipótese.</p>
-  <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Cores da trajetória:</b> <span style="color:var(--gn)">verde</span>=comprovante · <span style="color:var(--rd)">vermelho</span>=omissão/sem recibo · <span style="color:var(--yl)">amarelo</span>=promessa vazia · <span style="color:var(--vi)">roxo</span>=registro seletivo · <span style="color:var(--or)">laranja</span>=dado errado · <span style="color:var(--cy)">ciano</span>=decisão.</p>
-  <p style="font-size:13.5px;line-height:1.7;margin-top:10px"><b>Desvio (δ):</b> 0 = órgão respondeu todos os fatos; 1 = ignorou tudo. É a régua do Método Pracinha.</p>
+  <h2>Como funciona</h2>
+  <p style="font-size:13px;line-height:1.8;margin-top:8px">
+  <b>1.</b> escolha o caso &nbsp;·&nbsp; <b>2.</b> veja de onde vêm os números &nbsp;·&nbsp; <b>3.</b> rode e leia a esteira.</p>
+  <p style="font-size:13px;line-height:1.8;margin-top:8px">
+  <b>Desvio:</b> 0 = o Estado respondeu tudo; 1 = ignorou tudo.<br>
+  <b>Cores:</b> <span style="color:#8fae6a">verde</span> comprovante · <span style="color:#c2452e">vermelho</span> omissão · <span style="color:#d8b25a">amarelo</span> resposta vazia · <span style="color:#9a86c9">roxo</span> espera · cinza ato.</p>
+  <p style="font-size:12px;line-height:1.7;margin-top:8px;color:#9a9a86">O que não tem fonte aparece como SEM DADO. E SE...? é cenário, não medição.</p>
 </div></div>
 <div id="toast"></div>
 
@@ -328,11 +345,11 @@ async function irResultado(){
     return;
   }
   goto(3);
-  document.getElementById('timeline').innerHTML='<p style="color:var(--dm);font-size:12px">rodando…</p>';
+  document.getElementById('strip').innerHTML='<p class="note">rodando…</p>';
   const r=await fetch('/api/sim',{method:'POST',body:JSON.stringify({case:CUR,params:params()})});
   DATA=await r.json();
   if(!r.ok){
-    document.getElementById('timeline').innerHTML=
+    document.getElementById('strip').innerHTML=
       `<p style="color:var(--yl);font-size:12px">${DATA.erro||'erro na simulação'}</p>`;
     return;
   }
@@ -345,7 +362,7 @@ async function datajudBox(autos){
   box.id='dj';
   box.innerHTML=`<div class="ptitle" style="margin-top:16px">AUTOS ${autos}</div>
     <p class="note">consultando o Datajud/CNJ…</p>`;
-  document.getElementById('facts').appendChild(box);
+  document.getElementById('maisBox').appendChild(box);
   try{
     const r=await fetch('/api/datajud',{method:'POST',body:JSON.stringify({numero:autos})});
     const d=await r.json();
@@ -369,38 +386,121 @@ function controleBox(c){
     <p class="note">Formuladas à Corregedoria. Protocolo respondido não é pergunta respondida.</p>
     <div class="tl">${itens}</div>`;
 }
+
+const cvR=document.getElementById('cvRes'),cxR=cvR.getContext('2d');
+const SELOS={decisao:['✓','#8fae6a'],omissao:['∅','#c2452e'],resposta_vazia:['▢','#d8b25a'],
+ peticao_pendente:['⏳','#9a86c9'],sem_recibo:['✗','#c2452e'],recibo:['✓','#8fae6a'],
+ compromisso:['!','#c98a3c'],registro_seletivo:['◐','#9a86c9'],inconsistencia:['≠','#c98a3c'],
+ ato:['·','#6a7050'],manifestacao:['~','#9a9a86']};
+function seloDe(e){let c=SELOS[e.tipo]||['·','#6a7050'];
+ if(e.tipo==='decisao'&&/indefer|negad/i.test(e.detalhe||''))c=['✗','#c2452e'];
+ return c;}
+function rrect(x,y,w,h,r){cxR.beginPath();cxR.moveTo(x+r,y);cxR.arcTo(x+w,y,x+w,y+h,r);
+ cxR.arcTo(x+w,y+h,x,y+h,r);cxR.arcTo(x,y+h,x,y,r);cxR.arcTo(x,y,x+w,y,r);cxR.closePath();}
+function corta(t,n){return t.length>n?t.slice(0,n-1)+'…':t}
+
+function drawRes(){
+  if(!DATA)return;
+  const r=cvR.parentElement.getBoundingClientRect();
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const W=Math.max(320,r.width),H=Math.max(240,r.height);
+  cvR.width=W*dpr;cvR.height=H*dpr;cxR.setTransform(dpr,0,0,dpr,0,0);
+  cxR.clearRect(0,0,W,H);
+  cxR.strokeStyle='rgba(46,50,37,.45)';cxR.lineWidth=1;
+  for(let x=0;x<W;x+=44){cxR.beginPath();cxR.moveTo(x,0);cxR.lineTo(x,H);cxR.stroke();}
+  for(let y=0;y<H;y+=44){cxR.beginPath();cxR.moveTo(0,y);cxR.lineTo(W,y);cxR.stroke();}
+
+  const orgaos=(DATA.orgaos||[]).slice(0,5), n=Math.max(1,orgaos.length);
+  const beltY=Math.round(H*0.70), x0=Math.round(W*0.08), x1=Math.round(W*0.95);
+  cxR.fillStyle='#1b2016';cxR.strokeStyle='#3a3f30';cxR.lineWidth=2;
+  rrect(x0,beltY,x1-x0,38,8);cxR.fill();cxR.stroke();
+  cxR.save();rrect(x0+5,beltY+5,x1-x0-10,28,5);cxR.clip();
+  cxR.strokeStyle='rgba(216,178,90,.20)';cxR.lineWidth=2;
+  for(let x=x0;x<x1;x+=26){cxR.beginPath();cxR.moveTo(x,beltY+7);cxR.lineTo(x+9,beltY+19);cxR.lineTo(x,beltY+31);cxR.stroke();}
+  cxR.restore();
+
+  // motor
+  const mx=x0+6,my=beltY-26;
+  cxR.strokeStyle='#4a4f3c';cxR.lineWidth=4;
+  cxR.beginPath();cxR.moveTo(mx,my+16);cxR.lineTo(mx,beltY);cxR.stroke();
+  cxR.save();cxR.translate(mx,my);
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+    cxR.fillStyle='#7d8262';cxR.fillRect(Math.cos(a)*13-2.5,Math.sin(a)*13-2.5,5,5);}
+  cxR.fillStyle='#6a7050';cxR.beginPath();cxR.arc(0,0,13,0,7);cxR.fill();
+  cxR.fillStyle='#232819';cxR.beginPath();cxR.arc(0,0,5,0,7);cxR.fill();cxR.restore();
+
+  const xs=orgaos.map((o,i)=>x0+(x1-x0)*((i+0.6)/(n+0.2)));
+  const PRIO=['decisao','omissao','resposta_vazia','peticao_pendente','compromisso',
+              'registro_seletivo','inconsistencia','sem_recibo','recibo','ato','manifestacao'];
+  const porEst={};
+  (DATA.eventos||[]).forEach(e=>{const i=orgaos.findIndex(o=>o.nome===e.orgao);
+    if(i>=0)(porEst[i]=porEst[i]||[]).push(e);});
+  const ultimo={};
+  Object.entries(porEst).forEach(([i,lista])=>{
+    ultimo[i]=lista.slice().sort((a,b)=>PRIO.indexOf(a.tipo)-PRIO.indexOf(b.tipo))[0];});
+
+  xs.forEach((x,i)=>{
+    const o=orgaos[i],e=ultimo[i],s=e?seloDe(e):['?','#5d6152'];
+    const py=beltY-74;
+    cxR.strokeStyle='#3a3f30';cxR.lineWidth=3;
+    cxR.beginPath();cxR.moveTo(x,py+26);cxR.lineTo(x,beltY);cxR.stroke();
+    cxR.fillStyle='rgba(20,24,16,.97)';cxR.strokeStyle=e?'#5a5f4a':'#33382a';cxR.lineWidth=1.4;
+    rrect(x-52,py-10,104,34,4);cxR.fill();cxR.stroke();
+    cxR.fillStyle=e?'#ece6d6':'#7c8070';
+    cxR.font='bold 9.5px Consolas, monospace';cxR.textAlign='center';
+    cxR.fillText(corta((o.nome||'').toUpperCase(),15),x,py+2);
+    cxR.font='8px Consolas, monospace';cxR.fillStyle='#7c8070';
+    cxR.fillText(e?fmt(e.t):'sem evento',x,py+16);
+    // selo
+    cxR.beginPath();cxR.arc(x,py-30,15,0,7);
+    cxR.fillStyle='rgba(20,24,16,.97)';cxR.fill();
+    cxR.strokeStyle=s[1];cxR.lineWidth=1.8;cxR.stroke();
+    cxR.fillStyle=s[1];cxR.font='bold 14px Consolas, monospace';
+    cxR.fillText(s[0],x,py-25);
+  });
+
+  // boneco do cidadão no último ponto alcançado
+  const idx=Object.keys(ultimo).map(Number).sort((a,b)=>a-b).pop();
+  const cx0=idx==null?x0+8:xs[idx];
+  cxR.fillStyle='#d8b25a';cxR.beginPath();cxR.arc(cx0,beltY-9,6,0,7);cxR.fill();
+  cxR.fillStyle='#12140f';cxR.beginPath();cxR.arc(cx0,beltY-11,2,0,7);cxR.fill();
+  cxR.fillStyle='#d8b25a';cxR.font='9px Consolas, monospace';cxR.textAlign='center';
+  cxR.fillText('cidadão',cx0,beltY+52);
+  cxR.fillStyle='#7c8070';cxR.textAlign='left';
+  cxR.font='9px Consolas, monospace';cxR.fillText('MOTOR · A + B¹/B₂ = D',x0+22,beltY+52);
+}
+
 function render(){
-  const m=DATA.metricas||{},f=m.fragmentacao||{};
-  const aviso=DATA.hipotese
-    ? `<div class="warn" style="margin-bottom:12px"><b>CENÁRIO HIPOTÉTICO.</b> ${(DATA.avisos||[]).join(' ')}</div>` : '';
-  const avisoDir=m.negacao_de_direito_solido
-    ? `<div class="warn" style="margin-bottom:12px"><b>DIREITO SUBSISTENCIAL NÃO ENDEREÇADO.</b> ${m.direito.rotulo}: se o fato é verdadeiro não há o que ponderar — a negativa não é discricionariedade.</div>` : '';
-  const cards=[
-   ['b',m.n_omissoes,'omissões do Estado'],
-   ['w',f.perda_visao_media!=null?Math.round(f.perda_visao_media*100)+'%':'—','da história invisível aos órgãos'],
-   ['v',f.n_orgaos!=null?f.n_orgaos:'—','órgãos no percurso'],
-   ['o',m.duracao_dias?Math.round(m.duracao_dias/30)+'m':'—','de trajetória'],
-   ['g',m.desvio_medio!=null?m.desvio_medio:'sem decisão','desvio médio (0=perfeito · 1=ignorou tudo)'],
-  ];
-  if(m.n_respostas_vazias)cards.push(['rd',m.n_respostas_vazias,'respostas que não endereçaram nada']);
-  if(m.taxa_enderecamento!=null)cards.push(['w',Math.round(m.taxa_enderecamento*100)+'%','dos fatos de A endereçados nas respostas']);
-  if(m.n_pendencias)cards.push(['o',m.n_pendencias,'petições aguardando decisão']);
-  document.getElementById('metrics').innerHTML=aviso+avisoDir+cards.map(c=>
-   `<div class="metric ${c[0]}"><div class="h">medição</div><div class="n">${c[1]}</div><div class="l">${c[2]}</div></div>`).join('');
-  document.getElementById('timeline').innerHTML=(DATA.eventos||[]).map(e=>
+  const m=DATA.metricas||{},f=m.fragmentacao||{},d=m.desvio_medio;
+  const meses=m.duracao_dias?Math.round(m.duracao_dias/30)+'m':'—';
+  document.getElementById('strip').innerHTML=
+   `<div class="kpi ${d>=0.99?'rd':''}"><div class="n">${d==null?'—':d.toFixed(2)}</div>
+      <div class="l">desvio</div><div class="barra"><i style="width:${Math.round((d||0)*100)}%;background:${d>=0.99?'#c2452e':'#8fae6a'}"></i></div></div>
+    <div class="kpi ${m.n_omissoes?'rd':''}"><div class="n">${m.n_omissoes??0}</div><div class="l">omissões</div></div>
+    <div class="kpi"><div class="n">${meses}</div><div class="l">trajetória</div></div>
+    <div class="kpi"><div class="n">${f.n_orgaos??'—'}</div><div class="l">órgãos</div></div>`;
+
+  document.getElementById('facts').innerHTML=(DATA.fatos||[]).map(x=>
+   `<span class="fact">${x.rotulo}</span>`).join('');
+
+  const dir=m.direito,dp=m.dano_politico;
+  let extra='';
+  if(DATA.hipotese)extra+=`<div class="warn" style="margin-bottom:10px">CENÁRIO HIPOTÉTICO — não é medição.</div>`;
+  if(m.negacao_de_direito_solido)extra+=`<div class="warn" style="margin-bottom:10px"><b>DIREITO SUBSISTENCIAL NÃO ENDEREÇADO.</b> ${dir.rotulo}</div>`;
+  if(dir)extra+=`<p class="note"><b>Direito:</b> ${dir.rotulo} — ${dir.natureza}${dir.solido?' · sólido':''} · ${dir.enderecado?'endereçado':'NÃO endereçado'} <span class="og">(${dir.fonte})</span></p>`;
+  if(dp&&dp.presente)extra+=`<p class="note"><b>Dano político:</b> ${dp.enderecado?'endereçado':'não enfrentado'} — ${dp.descricao} <span class="og">(${dp.fonte})</span></p>`;
+  extra+=`<div class="tl">${(DATA.eventos||[]).map(e=>
    `<div class="ev ${'c-'+e.tipo}"><span class="nd"></span>
     <span class="dt">${e.sem_data?'s/d':fmt(e.t)}</span>
     <div><div class="tp">${LABELS[e.tipo]||e.tipo}</div>
-    <div class="dt2">${e.detalhe}</div><div class="og">${e.orgao}</div></div></div>`).join('');
-  const dir=m.direito,dp=m.dano_politico;
-  let bloco='';
-  if(dir)bloco+=`<div class="note" style="margin-top:10px"><b>Direito reivindicado:</b> ${dir.rotulo} — ${dir.natureza}${dir.solido?' · sólido (não interpretativo, não renunciável)':''} · ${dir.enderecado?'endereçado pela decisão':'NÃO endereçado pela decisão'} <span class="og">(${dir.fonte})</span></div>`;
-  if(dp&&dp.presente)bloco+=`<div class="note"><b>Dano político:</b> ${dp.descricao} ${dp.enderecado?'— endereçado':'— não enfrentado'} <span class="og">(${dp.fonte})</span></div>`;
-  document.getElementById('facts').innerHTML=(DATA.fatos||[]).map(x=>
-   `<span class="fact">${x.rotulo}</span>`).join('')
-   +bloco+controleBox(DATA.controle);
+    <div class="dt2">${e.detalhe}</div><div class="og">${e.orgao}</div></div></div>`).join('')}</div>`;
+  extra+=controleBox(DATA.controle);
+  document.getElementById('maisBox').innerHTML=extra;
+  drawRes();
   datajudBox(DATA.autos);
 }
+window.addEventListener('resize',()=>{if(DATA)drawRes()});
+
 init();
 </script>
 </body>
