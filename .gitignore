@@ -9,3 +9,5 @@ notebooks/
 __pycache__/
 *.pyc
 ui/dados/jn-dea.zip
+.vercel
+.env*

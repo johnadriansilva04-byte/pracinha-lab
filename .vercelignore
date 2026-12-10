@@ -1,0 +1,10 @@
+.git
+.openhands
+__pycache__
+*.pyc
+*.pdf
+ui/dados/jn-dea.zip
+runs
+data
+BRASMOD
+euromod
