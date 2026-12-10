@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(RAIZ / "src"))
 import sim_service
 from pracinha import populacao
+from pracinha.sources import datajud
 from pracinha.sources import coletar
 
 BASE = Path(__file__).resolve().parent
@@ -77,6 +78,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps({"ok": True, "id": caso["id"]}))
             except Exception as e:
                 self._send(400, json.dumps({"erro": str(e)}))
+        elif self.path == "/api/datajud":
+            n = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(n) or b"{}")
+            try:
+                out = datajud.processo(body.get("numero", ""))
+                self._send(200, json.dumps(out, ensure_ascii=False, default=list))
+            except Exception as e:
+                self._send(400, json.dumps({"erro": str(e)}, ensure_ascii=False))
         elif self.path == "/api/populacao":
             n = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(n) or b"{}")

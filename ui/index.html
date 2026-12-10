@@ -234,7 +234,8 @@ const SLIDERS=[
 ];
 const LABELS={sem_recibo:"sem comprovante",omissao:"omissão",compromisso:"promessa vazia",
 registro_seletivo:"registro seletivo",inconsistencia:"dado errado",decisao:"decisão",recibo:"comprovante",
-resposta_vazia:"respondeu sem endereçar",peticao_pendente:"petição aguardando decisão"};
+resposta_vazia:"respondeu sem endereçar",peticao_pendente:"petição aguardando decisão",
+ato:"ato ordinatório",manifestacao:"manifestação do órgão"};
 const TEMPLATE={id:"meu_caso",nome:"Meu caso",sub:"descrição curta",
 fatos:[{id:"fato1",rotulo:"Descrição do fato comprovado",fonte:"documento",dominio:"geral",sensivel:false}],
 orgaos:[{id:"org1",nome:"Nome do órgão",papel:"orgao",visao:["geral"],docs:["doc"],prazo:6}],
@@ -336,6 +337,27 @@ async function irResultado(){
   }
   render();
 }
+async function datajudBox(autos){
+  const el=document.getElementById('dj');
+  if(!autos){if(el)el.remove();return}
+  const box=el||document.createElement('div');
+  box.id='dj';
+  box.innerHTML=`<div class="ptitle" style="margin-top:16px">AUTOS ${autos}</div>
+    <p class="note">consultando o Datajud/CNJ…</p>`;
+  document.getElementById('facts').appendChild(box);
+  try{
+    const r=await fetch('/api/datajud',{method:'POST',body:JSON.stringify({numero:autos})});
+    const d=await r.json();
+    box.innerHTML=`<div class="ptitle" style="margin-top:16px">AUTOS ${autos}</div>`+
+      (d.status==='ok'
+        ? `<p class="note">${d.classe||''} · ${d.orgao||''} · ${d.n_movimentos} movimentos ·
+           ${d.valor} dias entre o ajuizamento (${d.ajuizamento||'—'}) e o último movimento (${d.ultimo_movimento||'—'}).</p>`
+        : `<p class="note">SEM DADO — ${d.motivo||d.erro||'consulta indisponível'}</p>`);
+  }catch(e){
+    box.innerHTML=`<div class="ptitle" style="margin-top:16px">AUTOS ${autos}</div>
+      <p class="note">SEM DADO — falha de rede: ${e.message}</p>`;
+  }
+}
 function controleBox(c){
   if(!c||!c.perguntas)return '';
   const itens=c.perguntas.map(q=>
@@ -370,6 +392,7 @@ function render(){
   document.getElementById('facts').innerHTML=(DATA.fatos||[]).map(x=>
    `<span class="fact">${x.rotulo}</span>`).join('')
    +controleBox(DATA.controle);
+  datajudBox(DATA.autos);
 }
 init();
 </script>

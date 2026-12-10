@@ -1,7 +1,7 @@
 {
  "id": "civil_tjsc",
  "nome": "Espécime 01 — Retificação de registro civil",
- "sub": "TJSC · nome e data de nascimento",
+ "sub": "TJSC · autos 5010494-03.2026.8.24.0091 · Vara de Sucessões e Registros Públicos da Capital",
  "fatos": [
   {
    "id": "nome",
@@ -104,75 +104,85 @@
  "roteiro": [
   {
    "orgao": "dpe",
-   "tipo": "Atendimento inicial",
-   "data": "2026-06-01",
-   "detalhe": "cidadão entrega tudo; órgão não emite comprovante",
-   "confronto": 1
-  },
-  {
-   "orgao": "dpe",
-   "tipo": "Petição inicial",
+   "tipo": "Distribuição da inicial — restauração de registro civil",
    "data": "2026-06-02",
-   "detalhe": "inicial sai sem deficiência, sem trajetória, data errada",
-   "confronto": 1
+   "aguardando": true,
+   "confronto": 1,
+   "detalhe": "pede alvará para certidão de nascimento e documento de identidade · Evento 1, INIC1"
   },
   {
    "orgao": "vara",
-   "tipo": "Decisão de urgência",
+   "tipo": "Decisão: gratuidade deferida, tutela indeferida",
    "data": "2026-06-11",
-   "detalhe": "indeferida: peça não carregava o contexto",
    "confronto": 1,
-   "procedente": false
+   "detalhe": "indeferiu a urgência como satisfativa (art. 300, §3º, CPC) e exigiu certidões negativas sob pena de indeferimento · Evento 7",
+   "decisao": {
+    "resultado": "indeferido",
+    "cobre": []
+   }
   },
   {
    "orgao": "dpe",
-   "tipo": "Retorno com petição completa",
-   "data": "2026-06-22",
-   "detalhe": "recibo emitido; realidade entregue por escrito",
-   "confronto": 3
+   "tipo": "Juntada parcial e pedido de prorrogação",
+   "data": "2026-08-03",
+   "aguardando": true,
+   "confronto": 2,
+   "detalhe": "Evento 11, PET1"
   },
   {
    "orgao": "vara",
-   "tipo": "Juntada de certidões",
-   "data": "2026-08-03",
-   "detalhe": "prova-troco chega por exigência do MP",
-   "confronto": 3
+   "tipo": "Ato ordinatório: dilação de 30 dias",
+   "data": "2026-08-13",
+   "evento": "ato",
+   "confronto": 2,
+   "detalhe": "Evento 13, ATOORD1"
+  },
+  {
+   "orgao": "dpe",
+   "tipo": "Juntada das certidões de protesto",
+   "data": "2026-09-29",
+   "aguardando": true,
+   "confronto": 3,
+   "detalhe": "Evento 16, PET1"
   },
   {
    "orgao": "mp",
-   "tipo": "Manifestação MP",
+   "tipo": "Promoção do MP: exige certidões de Guarapuava/PR",
    "data": "2026-10-23",
-   "detalhe": "MP exige certidão que faltava desde o início",
-   "confronto": 5
+   "confronto": 4,
+   "detalhe": "afastar dúvida sobre identificação e duplicidade registral · Evento 19",
+   "evento": "manifestacao"
   },
   {
    "orgao": "dpe",
-   "tipo": "Cobrança por WhatsApp",
-   "data": "2026-12-04",
-   "detalhe": "\"será alterado\" — promessa sem cumprimento",
-   "confronto": 5
-  },
-  {
-   "orgao": "dpe",
-   "tipo": "Juntada de certidões negativas",
+   "tipo": "Juntada das certidões de Guarapuava e pedido de ofícios",
    "data": "2026-12-03",
-   "detalhe": "cumpre a exigência do MP feita em 23/10",
-   "confronto": 5
+   "aguardando": true,
+   "confronto": 5,
+   "detalhe": "CNS 082131 e 082495 · Evento 25"
+  },
+  {
+   "orgao": "vara",
+   "tipo": "Autos conclusos",
+   "data": "2026-12-04",
+   "evento": "ato",
+   "confronto": 5,
+   "detalhe": "Evento 26"
   },
   {
    "orgao": "dpe",
-   "tipo": "Petição 09/12 — impugna o indeferimento",
+   "tipo": "Emenda da inicial e renovação da tutela de urgência",
    "data": "2026-12-09",
    "aguardando": true,
-   "confronto": 7,
-   "detalhe": "enfrenta a decisão anterior, pede prioridade PCD (Lei 14.126/2021), alvará para o documento de identidade e ofícios às serventias · D ainda não emitido"
+   "confronto": 6,
+   "detalhe": "enfrenta a decisão de 11/06, pede prioridade PCD (Lei 14.126/2021) e alvará · D ainda não emitido"
   },
   {
    "orgao": "corregedoria",
    "tipo": "Resposta ao e-mail da Corregedoria",
    "data": null,
    "evento": "resposta_vazia",
-   "confronto": 6,
+   "confronto": 7,
    "detalhe": "protocolo respondido; nenhuma das perguntas foi endereçada"
   }
  ],
@@ -196,5 +206,10 @@
     "respondida": false
    }
   ]
- }
+ },
+ "autos": "5010494-03.2026.8.24.0091",
+ "documentos": [
+  "inicial joao.pdf",
+  "nova_peti_dpu0912.pdf"
+ ]
 }

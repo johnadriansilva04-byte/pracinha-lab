@@ -124,6 +124,38 @@ def rodar(case_id: str, params: dict) -> dict:
                             "sem_data": not data_str})
             continue
 
+        if passo.get("decisao"):
+            spec = passo["decisao"]
+            D = Decision(resultado=spec.get("resultado", "indeferido"),
+                         espaco_juridico=passo.get("tipo", ""),
+                         confronto=passo.get("confronto", 1),
+                         fundamentacao=passo.get("detalhe", ""),
+                         cobre_fatos=tuple(spec.get("cobre", ())), t=t_entrada)
+            log.emit(t_entrada, ag.id, ag.papel, EventType.DECISAO,
+                     A_visivel=tuple(visiveis), D=D)
+            eventos.append({"t": t_entrada.isoformat(), "orgao": ag.nome,
+                            "tipo": "decisao",
+                            "detalhe": f"{D.resultado} · cobriu {len(D.cobre_fatos)}/{len(cid.facts)} fatos · {passo.get('detalhe','')}",
+                            "delta": desvio(D, cid.facts)})
+            continue
+
+        if passo.get("evento") == "manifestacao":
+            th = Thesis(confronto=passo.get("confronto", 1), lado="estado",
+                        texto=passo.get("tipo", ""), t=t_entrada)
+            log.emit(t_entrada, ag.id, ag.papel, EventType.MANIFESTACAO,
+                     A_visivel=tuple(visiveis), B2=th)
+            eventos.append({"t": t_entrada.isoformat(), "orgao": ag.nome,
+                            "tipo": "manifestacao", "detalhe": passo.get("detalhe", "")})
+            continue
+
+        if passo.get("evento") == "ato":
+            log.emit(t_entrada, ag.id, ag.papel, EventType.ATO,
+                     A_visivel=tuple(visiveis))
+            eventos.append({"t": t_entrada.isoformat(), "orgao": ag.nome,
+                            "tipo": "ato", "detalhe": passo.get("detalhe", ""),
+                            "sem_data": not data_str})
+            continue
+
         if passo.get("aguardando"):
             th = Thesis(confronto=passo.get("confronto", 1), lado="cidadao",
                         texto=passo.get("tipo", ""), t=t_entrada)
@@ -190,6 +222,7 @@ def rodar(case_id: str, params: dict) -> dict:
                        "faltando": faltando},
             "fatos": [{"id": f["id"], "rotulo": f["rotulo"]} for f in case["fatos"]],
             "controle": case.get("controle"),
+            "autos": case.get("autos"),
             "orgaos": [{"id": o["id"], "nome": o["nome"], "visao": o.get("visao", [])}
                        for o in case["orgaos"]],
             "eventos": eventos,

@@ -36,6 +36,7 @@ class EventType(str, Enum):
     REGISTRO_SELETIVO = "registro_seletivo"# órgão recebeu A completo mas registrou só o "aceitável"
     RESPOSTA_VAZIA = "resposta_vazia"      # respondeu o protocolo e não endereçou nenhum fato de A
     PETICAO_PENDENTE = "peticao_pendente"  # B¹ protocolado, D ainda não emitido
+    ATO = "ato_ordinatorio"                # o processo anda sem decidir nada
 
 
 class AgentRole(str, Enum):
