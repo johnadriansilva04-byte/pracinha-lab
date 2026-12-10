@@ -9,7 +9,7 @@
       "variavel": "93",
       "periodo": "2022",
       "url": "https://sidra.ibge.gov.br/tabela/4714",
-      "coletado_em": "2026-12-10T00:19:52Z"
+      "coletado_em": "2026-12-10T00:50:29Z"
     },
     "por_regiao": {
       "valor": {
@@ -26,7 +26,7 @@
       "variavel": "93",
       "periodo": "2022",
       "url": "https://sidra.ibge.gov.br/tabela/4714",
-      "coletado_em": "2026-12-10T00:19:52Z"
+      "coletado_em": "2026-12-10T00:50:29Z"
     }
   },
   "pcd": {
@@ -39,7 +39,7 @@
       "variavel": "13403",
       "periodo": "2022",
       "url": "https://sidra.ibge.gov.br/tabela/10128",
-      "coletado_em": "2026-12-10T00:19:53Z"
+      "coletado_em": "2026-12-10T00:50:29Z"
     },
     "censo_pessoas": {
       "valor": 14400869.0,
@@ -50,7 +50,7 @@
       "variavel": "11852",
       "periodo": "2022",
       "url": "https://sidra.ibge.gov.br/tabela/10130",
-      "coletado_em": "2026-12-10T00:19:53Z"
+      "coletado_em": "2026-12-10T00:50:29Z"
     },
     "pnadc": {
       "valor": 18580.0,
@@ -61,7 +61,7 @@
       "variavel": "11852",
       "periodo": "2022",
       "url": "https://sidra.ibge.gov.br/tabela/9299",
-      "coletado_em": "2026-12-10T00:19:54Z",
+      "coletado_em": "2026-12-10T00:50:30Z",
       "populacao_2mais_mil": 209036.0,
       "percentual": 8.89
     },
@@ -102,7 +102,7 @@
       "variavel": "13403",
       "periodo": "2022",
       "url": "https://sidra.ibge.gov.br/tabela/10125",
-      "coletado_em": "2026-12-10T00:19:55Z"
+      "coletado_em": "2026-12-10T00:50:30Z"
     },
     "por_regiao_pnadc": {
       "valor": {
@@ -119,7 +119,7 @@
       "variavel": "11852",
       "periodo": "2022",
       "url": "https://sidra.ibge.gov.br/tabela/9299",
-      "coletado_em": "2026-12-10T00:19:55Z"
+      "coletado_em": "2026-12-10T00:50:30Z"
     },
     "nota": "18,6 é o número de PESSOAS (milhões), não de percentual: PNAD Contínua 2022 estima 18,6 milhões de PCD (8,9% de 2+ anos). O Censo 2022, com outro critério, estima 14,4 milhões (7,3%)."
   },
@@ -132,11 +132,11 @@
     "variavel": "5933",
     "periodo": "2022",
     "url": "https://sidra.ibge.gov.br/tabela/9374",
-    "coletado_em": "2026-12-10T00:19:56Z",
+    "coletado_em": "2026-12-10T00:50:30Z",
     "sem_deficiencia": 2777.0,
     "razao": 0.689
   },
-  "gerado_em": "2026-12-10T00:19:56Z",
+  "gerado_em": "2026-12-10T00:50:30Z",
   "metodo": "Coleta automática na API de Agregados v3 do IBGE; snapshot gravado para reprodução e auditoria.",
   "tramitacao": {
     "valor": null,
@@ -145,8 +145,48 @@
     "motivo": "Chave pública recusada pela API (HTTP 401). Atualizar a chave em datajud-wiki.cnj.jus.br/api-publica/acesso ou definir DATAJUD_API_KEY.",
     "fonte": "CNJ — Datajud (API Pública)",
     "url": "https://datajud-wiki.cnj.jus.br/api-publica/acesso/",
-    "coletado_em": "2026-12-10T00:19:57Z",
+    "coletado_em": "2026-12-10T00:50:31Z",
     "http": 401
+  },
+  "tempo_jn": {
+    "valor": 968,
+    "unidade": "dias",
+    "status": "ok",
+    "tribunal": "TJSC",
+    "ano": 2025,
+    "indicadores": {
+      "baixa": {
+        "rotulo": "até a baixa (todos)",
+        "dias": 968,
+        "n": 1847263.0
+      },
+      "baixa_ncrim": {
+        "rotulo": "até a baixa, não criminais",
+        "dias": 1049,
+        "n": 1386686.0
+      },
+      "sentenca_1g": {
+        "rotulo": "até a sentença, 1º grau",
+        "dias": 1494,
+        "n": 1896126.0
+      },
+      "sentenca_civel_1g": {
+        "rotulo": "até a sentença, cíveis 1º grau",
+        "dias": 608,
+        "n": 468354.0
+      },
+      "decisao": {
+        "rotulo": "até a decisão",
+        "dias": 138,
+        "n": 271768.0
+      }
+    },
+    "metodo": "tempo médio até a baixa, todos os processos do tribunal",
+    "ressalva": "média do tribunal, não da classe nem da comarca",
+    "fonte": "CNJ — Justiça em Números 2026 (DEA)",
+    "url": "https://www.cnj.jus.br/pesquisas-judiciarias/justica-em-numeros/",
+    "arquivo": "https://www.cnj.jus.br/wp-content/uploads/2026/09/17-set-2026.zip",
+    "coletado_em": "2026-12-10T00:50:32Z"
   },
   "omissao": {
     "valor": null,
@@ -154,7 +194,7 @@
     "status": "sem_dado",
     "motivo": "Sem fonte oficial: medir na amostra documental de processos (Datajud + dossiês) antes de qualquer afirmação.",
     "fonte": "Amostra documental",
-    "coletado_em": "2026-12-10T00:19:57Z"
+    "coletado_em": "2026-12-10T00:50:32Z"
   },
   "ui": [
     {
@@ -227,6 +267,16 @@
       "fonte": "CNJ — Datajud (API Pública)",
       "url": "https://datajud-wiki.cnj.jus.br/api-publica/acesso/",
       "status": "sem_dado"
+    },
+    {
+      "id": "tempo_jn",
+      "rotulo": "Tempo até a baixa (média do tribunal)",
+      "valor": "968 dias",
+      "unidade": "dias",
+      "detalhe": "1049 dias até a baixa, não criminais · 1494 dias até a sentença, 1º grau · 608 dias até a sentença, cíveis 1º grau · 138 dias até a decisão · TJSC 2025 · média do tribunal, não da classe nem da comarca",
+      "fonte": "CNJ — Justiça em Números 2026 (DEA)",
+      "url": "https://www.cnj.jus.br/pesquisas-judiciarias/justica-em-numeros/",
+      "status": "ok"
     },
     {
       "id": "omissao",

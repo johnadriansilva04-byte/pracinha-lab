@@ -18,7 +18,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import datajud, ibge
+from . import datajud, ibge, jn
 
 SNAPSHOT = Path(os.environ.get(
     "PRACINHA_FONTES",
@@ -70,6 +70,7 @@ def _montar(fontes: dict) -> dict:
     fontes["metodo"] = ("Coleta automática na API de Agregados v3 do IBGE; "
                         "snapshot gravado para reprodução e auditoria.")
     fontes["tramitacao"] = datajud.tempo_tramitacao()
+    fontes["tempo_jn"] = jn.tempo_tramitacao()
     fontes["omissao"] = _sem_dado(
         "Sem fonte oficial: medir na amostra documental de processos "
         "(Datajud + dossiês) antes de qualquer afirmação.",
@@ -192,6 +193,23 @@ def _linhas_ui(fontes: dict) -> list[dict]:
                    "unidade": tram.get("unidade"), "detalhe": tram.get("motivo", ""),
                    "fonte": tram.get("fonte", ""), "url": tram.get("url", ""),
                    "status": tram.get("status", "sem_dado")})
+
+    tj = fontes["tempo_jn"]
+    if tj.get("status") == "ok":
+        ind = tj["indicadores"]
+        partes = [f"{v['dias']} dias {v['rotulo']}"
+                  for k, v in ind.items() if k != "baixa"]
+        linhas.append({
+            "id": "tempo_jn", "rotulo": "Tempo até a baixa (média do tribunal)",
+            "valor": f"{tj['valor']} dias", "unidade": "dias",
+            "detalhe": " · ".join(partes) + f" · TJSC {tj['ano']} · " + tj["ressalva"],
+            "fonte": tj["fonte"], "url": tj["url"], "status": "ok",
+        })
+    else:
+        linhas.append({"id": "tempo_jn", "rotulo": "Tempo até a baixa (média do tribunal)",
+                       "valor": "SEM DADO", "unidade": None,
+                       "detalhe": tj.get("motivo", ""), "fonte": tj.get("fonte", ""),
+                       "status": "sem_dado"})
 
     omi = fontes["omissao"]
     linhas.append({"id": "omissao", "rotulo": "Taxa de omissão / indeferimento",
