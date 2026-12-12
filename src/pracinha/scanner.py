@@ -431,6 +431,11 @@ class Esteira:
             if t and t not in metodo:
                 metodo.append(t)
         acordo = not achados
+        if acordo and not real:
+            metodo = ["o documento não declara resultado; A está no texto e "
+                      "não há divergência a apontar."]
+            return {"real": real, "metodo": metodo, "acordo": True,
+                    "divergencia": False, "sem_resultado": True}
         if acordo:
             principal = (dz.get("resumo") or {}).get("principal")
             metodo = ([principal] if principal else

@@ -23,7 +23,7 @@ _D = re.compile(
     r"determina|homologo|homologa|condeno|condena|absolvo|absolve|arquivo|"
     r"arquiva|mando|manda|recomenda-se|recomendo|recomenda|deve-se|"
     r"é preciso|faz-se necessário|encaminhe-se|intime-se|cite-se|"
-    r"resta indeferido|resta deferido)\b")
+    r"resta indeferido|resta deferido|condenad\w*|absolvid\w*)\b")
 
 # conclusão que declara o resultado (não a tese causal, que fica em B)
 _CONCLUSAO = re.compile(r"\b(conclui-se|concluo|conclui|resulta|resta)\b")
@@ -40,7 +40,7 @@ _B1 = re.compile(
     r"\b(requer|requeiro|requer-se|solicito|solicita|peço|pede|pretendo|"
     r"pretende|entendo|entende|sustento|sustenta|alego|alega|argumenta|"
     r"defendo|defende|a causa foi|a causa é|"
-    r"trata-se de|foi o|foi a|em razão de|por causa de|devido a)\b")
+    r"trata-se de|em razão de|por causa de|devido a)\b")
 
 # fato narrado: estado ou acontecimento, com âncora concreta
 _A = re.compile(
@@ -50,15 +50,19 @@ _A = re.compile(
     r"protocolado|protocolada|juntado|juntada|nasceu|faleceu|residente)\b")
 
 _FONTE = re.compile(
-    r"conforme|consta|registro|certid|boletim|protocolo|publicad|di[áa]rio|"
+    r"conforme|segundo\s+(?:o|a|os|as)\s|de acordo com|consta|registro|certid|"
+    r"boletim|protocolo|"
+    r"publicad|di[áa]rio|n[úu]meros oficiais|dados oficiais|"
     r"revista|laudo|auto|ata|of[íi]cio|processo|inqu[ée]rito|matr[íi]cula|"
     r"documento|anexo|print|e-mail|mensagem")
 
 _CAUSAL = re.compile(
-    r"causou|causaram|por causa|em razão|devido a|foi o|foi a|trata-se de|"
+    r"causou|causaram|por causa|em razão|devido a|trata-se de|"
     r"em decorrência|por conta de")
 
 _DATA = re.compile(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b|\b\d{4}\b|\b\d+[.,]?\d*\b")
+
+_DATA_COMPLETA = re.compile(r"\b\d{1,2} de \w+ de \d{4}\b|\b\d{1,2}/\d{1,2}/\d{4}\b")
 
 _MODAL = re.compile(r"\b(deve|deveria|poderia|talvez|acho|acredito|"
                     r"possivelmente|provavelmente|seria|parece)\b")
@@ -109,7 +113,9 @@ def destrinchar(texto: str, voz: Optional[str] = None) -> dict:
     sem_doc = [i for i in saida["A"] if not i["documentado"]]
     causais = [i for i in saida["B1"] if i.get("causal")]
     if saida["A"]:
-        saida["A"][0]["principal"] = True
+        idx = next((i for i, item in enumerate(saida["A"])
+                    if _DATA_COMPLETA.search(item["texto"])), 0)
+        saida["A"][idx]["principal"] = True
     resumo = {
         "principal": saida["A"][0]["texto"] if saida["A"] else None,
         "A": len(saida["A"]),

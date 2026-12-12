@@ -23,6 +23,20 @@ from pracinha.extrair import normalizar
 from pracinha.scanner import Documento, Esteira, texto_final
 
 BASE = Path(__file__).resolve().parent
+
+
+def _carregar_env(caminho: Path) -> None:
+    if not caminho.exists():
+        return
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        linha = linha.strip()
+        if not linha or linha.startswith("#") or "=" not in linha:
+            continue
+        chave, valor = linha.split("=", 1)
+        os.environ.setdefault(chave.strip(), valor.strip().strip('"').strip("'"))
+
+
+_carregar_env(BASE / ".env")
 EST_DIR = BASE / "esteira"
 EXEMPLOS = BASE / "exemplos" / "esteira_exemplos.json"
 ESTEIRAS: dict[str, Esteira] = {}
