@@ -31,7 +31,11 @@ from pracinha.relatorio import rascunho as rascunho_relatorio
 from pracinha.scanner import PADROES, Documento, Esteira, texto_final
 
 BASE = Path(__file__).resolve().parent
-CONTAS = Contas(BASE / "contas.db")
+# O código mora em BASE (somente leitura em hospedagem serverless); o que a
+# aplicação escreve (contas, estante, casos) mora em DADOS.
+DADOS = Path(os.environ.get("PRACINHA_DADOS", str(BASE)))
+DADOS.mkdir(parents=True, exist_ok=True)
+CONTAS = Contas(DADOS / "contas.db")
 COOKIE = "pracinha"
 
 
@@ -47,12 +51,14 @@ def _carregar_env(caminho: Path) -> None:
 
 
 _carregar_env(BASE / ".env")
-EST_DIR = BASE / "esteira"
+EST_DIR = DADOS / "esteira"
 EXEMPLOS = BASE / "exemplos" / "esteira_exemplos.json"
 ESTEIRAS: dict[str, Esteira] = {}
-PESQUISA = BASE / "pesquisa.json"
+PESQUISA = DADOS / "pesquisa.json"
 CATALOGO = None
-LIMITE_UPLOAD = 25 * 1024 * 1024
+# função serverless do Vercel corta o corpo do pedido em 4,5 MB
+LIMITE_UPLOAD = (4 * 1024 * 1024 if os.environ.get("VERCEL")
+                 else 25 * 1024 * 1024)
 
 
 def _slug(valor: str) -> str:
@@ -63,7 +69,7 @@ def _slug(valor: str) -> str:
 def _cat():
     global CATALOGO
     if CATALOGO is None:
-        CATALOGO = abrir_catalogo(BASE / "catalogo.db")
+        CATALOGO = abrir_catalogo(DADOS / "catalogo.db")
         try:
             garantir_biblioteca(CATALOGO, BASE / "acervo" / "acervo_real.json")
         except Exception as e:
@@ -337,6 +343,19 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("catalogo.html")
         elif url.path == "/entrar":
             self._pagina("entrar.html")
+        elif url.path == "/api/saude":
+            self._json(200, {
+                "estante": _cat().backend,
+                "storage": armazenamento.configurado(),
+                "bucket": armazenamento.BUCKET,
+                "ocr": bool(__import__("pracinha.ocr", fromlist=["x"]).tesseract()),
+                "dados": str(DADOS),
+                "limite_upload": LIMITE_UPLOAD,
+                "vercel": bool(os.environ.get("VERCEL")),
+                "supabase_url": bool(os.environ.get("SUPABASE_URL")),
+                "supabase_key": bool(os.environ.get("SUPABASE_KEY")
+                                     or os.environ.get("SUPABASE_SERVICE_KEY")),
+            })
         elif url.path == "/api/orcid":
             self._json(200, {"registro": cracha.REGISTRO,
                              "explicacao": cracha.EXPLICACAO,
@@ -715,7 +734,8 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError(f"campo obrigatório ausente: {k}")
                 caso["id"] = "".join(c for c in caso["id"].lower()
                                      if c.isalnum() or c == "_")
-                path = BASE / "casos" / f"{caso['id']}.json"
+                (DADOS / "casos").mkdir(parents=True, exist_ok=True)
+                path = DADOS / "casos" / f"{caso['id']}.json"
                 path.write_text(json.dumps(caso, ensure_ascii=False, indent=2),
                                 encoding="utf-8")
                 self._json(200, {"ok": True, "id": caso["id"]})
