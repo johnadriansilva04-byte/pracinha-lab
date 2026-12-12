@@ -22,6 +22,12 @@ button:hover{border-color:var(--cy)}
 button.pri{background:linear-gradient(90deg,var(--cy),var(--vi));border:none;color:#03222a}
 button:disabled{opacity:.45;cursor:not-allowed}
 a{color:var(--cy);text-decoration:none;font-size:12px}
+.macrobox{background:var(--p1);border:1px solid var(--ln);border-radius:12px;
+padding:12px 14px;margin-bottom:14px}
+.macrobox textarea{width:100%;background:var(--p2);border:1px solid var(--ln);
+border-radius:9px;color:var(--tx);font-family:inherit;font-size:12.5px;padding:8px 9px;
+resize:vertical;line-height:1.5}
+.macrobox textarea:focus{outline:none;border-color:var(--cy)}
 table.fatos{width:100%;border-collapse:collapse;font-size:12px}
 table.fatos th{text-align:left;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
 color:var(--dm);padding:6px 8px;border-bottom:1px solid var(--ln)}
@@ -177,7 +183,8 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const caso = () => ($("#caso").value.trim() || "acervo");
-let pessoais = [], curados = [], fatos = [], macroFatos = [], aba = "recepcao", atual = null;
+let pessoais = [], curados = [], fatos = [], macroFatos = [], pesquisa = {pergunta: "", fatos: []},
+    aba = "recepcao", atual = null;
 
 function toast(msg, erro) {
   const t = $("#toast");
@@ -214,8 +221,11 @@ async function carregar() {
     pessoais = p.documentos || [];
     curados = c.documentos || [];
     fatos = f.documentos || [];
+    pesquisa = await api("/api/pesquisa");
+    macroFatos = pesquisa.fatos || [];
+    const perg = $("#pergunta");
+    if (perg && document.activeElement !== perg) perg.value = pesquisa.pergunta || "";
     const est = await api("/api/esteira?caso=" + encodeURIComponent(caso()));
-    macroFatos = (est.estado || {}).fatos_macro || [];
     const caixa = $("#tese");
     if (caixa && document.activeElement !== caixa) caixa.value = (est.estado || {}).tese || "";
   } catch(e) { toast(e.message, true); pessoais = []; curados = []; fatos = []; }
@@ -321,7 +331,16 @@ function render() {
       ligarSelecao();
     }, pessoais);
   } else if (aba === "fatos") {
-    corpo.innerHTML = `<div class="ptitle" style="margin-top:0">fatos · registros primários</div>
+    corpo.innerHTML = `<div class="macrobox">
+        <div class="ptitle" style="margin-top:0">pesquisa · camada macro (B¹)</div>
+        <textarea id="pergunta" rows="3" placeholder="a pergunta que você quer responder — ex.: provar que tal órgão fazia parte do esquema eugênico"></textarea>
+        <div class="acoes" style="margin-top:6px">
+          <button class="pri" id="btnPergunta">salvar e distribuir aos casos</button>
+          <span style="font-size:11px;color:var(--dm)">a pergunta desce para cada caso
+            e diz o que procurar em cada documento</span>
+        </div>
+      </div>
+      <div class="ptitle">fatos · registros primários</div>
       <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
         Só o que o documento declara como fato: leis, decretos, portarias, tratados,
         certidões. Aqui você <b>declara os fatos da camada macro</b>: eles descem para
@@ -395,10 +414,20 @@ function ligarFatos() {
     const juntos = [...macroFatos, ...novos.filter(n => !macroFatos.some(m => m.id === n.id))];
     b.disabled = true;
     try {
-      await api("/api/esteira/fatos", {caso: caso(), fatos: juntos});
-      toast(`${novos.length} fato(s) declarados na camada macro`);
+      const j = await api("/api/pesquisa", {pergunta: $("#pergunta").value, fatos: juntos});
+      toast(`${novos.length} fato(s) na pesquisa · ${(j.casos || []).length} caso(s) atualizados`);
       await carregar();
     } catch(e) { toast(e.message, true); b.disabled = false; }
+  };
+  const bp = $("#btnPergunta");
+  if (bp) bp.onclick = async () => {
+    bp.disabled = true;
+    try {
+      const j = await api("/api/pesquisa", {pergunta: $("#pergunta").value, fatos: macroFatos});
+      toast(`pergunta distribuída a ${(j.casos || []).length} caso(s)`);
+      await carregar();
+    } catch(e) { toast(e.message, true); }
+    bp.disabled = false;
   };
 }
 

@@ -40,6 +40,7 @@ _carregar_env(BASE / ".env")
 EST_DIR = BASE / "esteira"
 EXEMPLOS = BASE / "exemplos" / "esteira_exemplos.json"
 ESTEIRAS: dict[str, Esteira] = {}
+PESQUISA = BASE / "pesquisa.json"
 CATALOGO = None
 LIMITE_UPLOAD = 25 * 1024 * 1024
 
@@ -60,6 +61,40 @@ def _cat():
     return CATALOGO
 
 
+def _pesquisa() -> dict:
+    if PESQUISA.exists():
+        try:
+            dados = json.loads(PESQUISA.read_text("utf-8"))
+        except Exception:
+            dados = {}
+    else:
+        dados = {}
+    dados.setdefault("pergunta", "")
+    dados.setdefault("fatos", [])
+    return dados
+
+
+def _salvar_pesquisa(pergunta: str, fatos: list[dict]) -> dict:
+    dados = {"pergunta": pergunta, "fatos": fatos}
+    PESQUISA.write_text(json.dumps(dados, ensure_ascii=False, indent=1),
+                        encoding="utf-8")
+    return dados
+
+
+def _distribuir(dados: dict) -> list[str]:
+    """Leva a declaração macro a todos os casos: fato e pergunta descem."""
+    tocados = []
+    for est in _todos_casos():
+        nova = Esteira(est.caso_id, est.tese or dados["pergunta"])
+        nova.fatos_macro = list(dados["fatos"])
+        for doc in est.docs:
+            nova.processar(Documento.from_dict(doc.to_dict()))
+        ESTEIRAS[est.caso_id] = nova
+        _salvar(nova)
+        tocados.append(est.caso_id)
+    return tocados
+
+
 def _esteira(caso: str) -> Esteira:
     caso = _slug(caso)
     if caso not in ESTEIRAS:
@@ -67,7 +102,10 @@ def _esteira(caso: str) -> Esteira:
         if path.exists():
             ESTEIRAS[caso] = Esteira.from_dict(json.loads(path.read_text("utf-8")))
         else:
-            ESTEIRAS[caso] = Esteira(caso)
+            macro = _pesquisa()
+            est = Esteira(caso, macro["pergunta"])
+            est.fatos_macro = list(macro["fatos"])
+            ESTEIRAS[caso] = est
     return ESTEIRAS[caso]
 
 
@@ -209,6 +247,8 @@ class Handler(BaseHTTPRequestHandler):
                                  "documentos": docs})
             except Exception as e:
                 self._json(500, {"erro": str(e)})
+        elif url.path == "/api/pesquisa":
+            self._json(200, _pesquisa())
         elif url.path == "/api/macro":
             try:
                 casos = _todos_casos()
@@ -319,6 +359,21 @@ class Handler(BaseHTTPRequestHandler):
                 _salvar(est)
                 self._json(200, {"ok": True,
                                  "direcao": est.resumo_final().get("direcao")})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+        elif url.path == "/api/pesquisa":
+            try:
+                pergunta = str(body.get("pergunta") or "").strip()
+                fatos = [{"id": str(f.get("id", "")),
+                          "titulo": str(f.get("titulo", "")),
+                          "data": f.get("data"),
+                          "fonte": str(f.get("fonte", "")),
+                          "url": str(f.get("url", ""))}
+                         for f in (body.get("fatos") or [])]
+                dados = _salvar_pesquisa(pergunta, fatos)
+                tocados = _distribuir(dados)
+                self._json(200, {"ok": True, "pesquisa": dados,
+                                 "casos": tocados})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
         elif url.path == "/api/esteira/fatos":
