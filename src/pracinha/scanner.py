@@ -377,8 +377,7 @@ class Esteira:
         self._resolver(doc)
         self._atualizar(doc)
 
-        voz = ("estado" if doc.papel in ESTADO or doc.papel == "D"
-               else "cidadao" if doc.papel in CIDADAO else None)
+        voz = "cidadao" if doc.papel in CIDADAO else "relator"
         dz = destrinchar(doc.texto, voz=voz)
         rel = RelatorioDoc(
             documento=doc,
@@ -389,9 +388,49 @@ class Esteira:
             estado=self.estado(),
             mudancas=self._mudancas(doc, achados),
             destrinchamento=dz,
+            b1_sugerido=self._b1_sugerido(doc, achados, dz),
         )
         self.docs.append(doc)
         return rel
+
+    _REPLICA = {
+        "CRO": lambda a: ("O documento narra fato posterior à própria assinatura ou "
+                          f"protocolo ({a.diz}); logo, não pode ser lido como registro "
+                          "do que ocorreu — a cronologia declarada invalida a narrativa."),
+        "CTR": lambda a: ("O mesmo dado aparece com valores incompatíveis "
+                          f"({a.diz}); sem retificação formal, o registro não prova "
+                          "o fato que afirma."),
+        "OMS": lambda a: (f"O ponto não foi enfrentado ({a.diz}); a decisão que o "
+                          "ignora decide sem contraditório sobre ele."),
+        "GEN": lambda a: (f"A imputação \"{a.diz}\" não descreve ato, data nem "
+                          "prova; etiqueta não substitui fato."),
+        "DES": lambda a: (f"A resposta desloca o objeto ({a.diz}); o pedido central "
+                          "segue sem enfrentamento."),
+        "ARI": lambda a: f"A conta não fecha ({a.diz}); {a.porque}",
+    }
+
+    def _b1_sugerido(self, doc: Documento, achados: list[Achado],
+                     dz: dict) -> list[dict]:
+        """Rascunha a réplica do cidadão a partir do que a auditoria encontrou."""
+        out: list[dict] = []
+        for a in achados:
+            if a.severidade not in ("alta", "media"):
+                continue
+            modelo = self._REPLICA.get(a.padrao)
+            if not modelo:
+                continue
+            out.append({"texto": modelo(a), "de": a.id, "codigo": a.codigo,
+                        "local": a.local.to_dict()})
+        for i in dz.get("B2", []):
+            if not i.get("causal"):
+                continue
+            out.append({
+                "texto": (f"A peça afirma causalidade (\"{i['texto'][:140]}\") sem "
+                          "documento que a comprove: a causa é tese, não fato."),
+                "de": "destrinchamento", "codigo": "B1-CAU",
+                "local": {"documento": doc.id, "secao": i.get("secao", ""),
+                          "linha": i.get("linha"), "trecho": i["texto"][:160]}})
+        return out[:8]
 
     # -- preparação do documento ----------------------------------------
     def _preparar(self, doc: Documento) -> Documento:
@@ -1213,11 +1252,13 @@ class RelatorioDoc:
     estado: dict
     mudancas: dict
     destrinchamento: dict = field(default_factory=dict)
+    b1_sugerido: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {"documento": self.documento.to_dict(), "resumo": self.resumo,
                 "formula": self.formula,
                 "destrinchamento": self.destrinchamento,
+                "b1_sugerido": self.b1_sugerido,
                 "achados": [a.to_dict() for a in self.achados],
                 "ausentes": self.ausentes, "estado": self.estado,
                 "mudancas": self.mudancas}
@@ -1253,6 +1294,11 @@ class RelatorioDoc:
                       "B3": "B³", "B4": "B₄", "D": "D "}[chave]
             L.append(f"  {rotulo} ({len(itens)})")
             L.extend(f"     · {i[:150]}" for i in itens)
+        if self.b1_sugerido:
+            L.append("")
+            L.append("B¹ SUGERIDO PELA AUDITORIA (réplica do cidadão)")
+            for i in self.b1_sugerido:
+                L.append(f"  · {i['texto'][:200]}")
         dz = self.destrinchamento.get("resumo") if self.destrinchamento else None
         if dz:
             L.append("")

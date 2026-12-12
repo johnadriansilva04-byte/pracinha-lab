@@ -87,7 +87,7 @@ def destrinchar(texto: str, voz: Optional[str] = None) -> dict:
         elif _A.search(n) or (_DATA.search(t) and not _MODAL.search(n)):
             saida["A"].append(_item(
                 tr, documentado=bool(_DATA.search(t)) and bool(_FONTE.search(n))))
-    if voz == "estado":
+    if voz in ("estado", "relator"):
         saida["B2"] = saida["B2"] + saida["B1"]
         saida["B1"] = []
     elif voz == "cidadao":
@@ -96,7 +96,10 @@ def destrinchar(texto: str, voz: Optional[str] = None) -> dict:
 
     sem_doc = [i for i in saida["A"] if not i["documentado"]]
     causais = [i for i in saida["B1"] if i.get("causal")]
+    if saida["A"]:
+        saida["A"][0]["principal"] = True
     resumo = {
+        "principal": saida["A"][0]["texto"] if saida["A"] else None,
         "A": len(saida["A"]),
         "A_documentado": sum(1 for i in saida["A"] if i["documentado"]),
         "A_sem_documento": len(sem_doc),

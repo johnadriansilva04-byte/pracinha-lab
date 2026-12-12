@@ -1,6 +1,7 @@
 import unittest
 
 from pracinha.destrinchar import destrinchar
+from pracinha.scanner import Documento, Esteira
 
 
 ET = """RELATÓRIO DE OCORRÊNCIA
@@ -37,6 +38,27 @@ class DestrincharTest(unittest.TestCase):
         leitura = d["resumo"]["leitura"]
         self.assertIn("B₂ ausente", leitura)
         self.assertNotIn("%", leitura)
+
+
+    def test_voz_do_relator_poe_a_tese_em_b2(self):
+        d = destrinchar(ET, voz="relator")
+        self.assertEqual(d["B1"], [])
+        self.assertTrue(any("ET causou" in i["texto"] for i in d["B2"]))
+
+    def test_primeiro_fato_e_o_assunto_principal(self):
+        d = destrinchar(ET)
+        self.assertTrue(d["A"][0].get("principal"))
+        self.assertIn("queimaram o mato", d["resumo"]["principal"])
+
+    def test_auditoria_formula_b1_a_partir_do_achado(self):
+        est = Esteira("et")
+        rel = est.processar(Documento.from_dict({
+            "id": "doc_01", "tipo": "relatório", "papel": "A",
+            "titulo": "Relato de aparição", "texto": ET}))
+        codigos = [i["codigo"] for i in rel.b1_sugerido]
+        self.assertIn("B1-CAU", codigos)
+        self.assertTrue(all(i["local"]["documento"] == "doc_01"
+                            for i in rel.b1_sugerido))
 
 
 if __name__ == "__main__":

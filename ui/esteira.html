@@ -444,12 +444,20 @@ function renderRelatorio(rel) {
     <h3>fórmula aplicada — A + B¹/B₂ = D</h3>
     ${formulaHtml(rel.formula)}
     ${destrinchamentoHtml(rel.destrinchamento)}
+    ${b1SugeridoHtml(rel.b1_sugerido)}
     ${contextoHtml(r.contexto)}
     <h3>fragilidades e contradições (${(rel.achados || []).length})</h3>${achados}
     ${ausentes ? `<h3>ausente no texto — não é contradição</h3><ul class="lista">${ausentes}</ul>` : ""}
     ${bloco("entrou", mud.entrou)}${bloco("continua pendente", mud.continua_pendente)}
     ${bloco("novo conflito", mud.novo_conflito)}${bloco("resolvido por retificação", mud.resolvido)}
   </div>`;
+}
+
+function b1SugeridoHtml(itens) {
+  if (!itens || !itens.length) return "";
+  return `<h3>B¹ sugerido pela auditoria — réplica do cidadão</h3>
+    <ul class="lista">${itens.map(i =>
+      `<li>${esc(i.texto)} <span class="loc">— ${esc(i.de)}</span></li>`).join("")}</ul>`;
 }
 
 function destrinchamentoHtml(dz) {
