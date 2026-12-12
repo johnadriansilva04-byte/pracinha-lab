@@ -748,30 +748,67 @@ class Esteira:
                    "pelos", "pelas", "como", "onde", "ainda", "mesmo", "todos",
                    "todas", "outros", "outras", "federal", "estadual", "brasil"}
 
+    _NORMA = {"lei", "decreto", "decreto-lei", "decretolei", "portaria",
+              "resolucao", "constituicao", "tratado", "regimento", "alvara",
+              "instrucao", "medida-provisoria"}
+
+    _NEGA = re.compile(
+        r"\bnao (?:se aplica|se aplicam|compete|ha previsao|ha|existe|"
+        r"prev[eê]|cabe|incide|se submete|obedec|observ)|\binexiste\b|"
+        r"\bdispensad[oa]s?\b|\bisent[oa]s?\b|\bdesobrigad[oa]s?\b")
+
     def _fato_macro(self, doc: Documento) -> list[Achado]:
-        """Fato declarado no topo do caso (camada macro) e silenciado no documento."""
+        """Confere o documento contra o fato declarado no topo do caso.
+
+        Duas falhas distintas, ambas comprováveis no texto:
+        MAC-01 — o documento silencia sobre o fato;
+        MAC-02 — o documento cita o fato e afasta a obrigação que ele impõe.
+        """
         if not self.fatos_macro:
             return []
         texto = normalizar(doc.texto)
+        frases = [(normalizar(t.texto), t) for t in sentencas(doc.texto)]
         out: list[Achado] = []
         for fato in self.fatos_macro:
             titulo = str(fato.get("titulo") or "").strip()
-            termos = {t for t in re.findall(r"[a-z0-9]{5,}", normalizar(titulo))
-                      if t not in self._STOP_MACRO}
+            termos = {t.strip(".") for t in re.findall(r"[a-z0-9.]{4,}", normalizar(titulo))}
+            termos = {t for t in termos if t and t not in self._STOP_MACRO}
             if not termos:
                 continue
             presentes = sum(1 for t in termos if t in texto)
-            if presentes / len(termos) >= 0.4:
-                continue
-            out.append(Achado(
-                0, "MAC-01", "MAC", "media",
-                Local(doc.id, "", 1, titulo), titulo,
-                "o fato declarado no topo do caso não é enfrentado pelo "
-                "documento: ele silencia sobre o registro que deveria conter.",
-                metadados={"fato_id": fato.get("id", ""),
-                           "fonte": fato.get("fonte", ""),
-                           "termos_presentes": presentes,
-                           "termos": len(termos)}))
+            razao = presentes / len(termos)
+            norma = normalizar(str(fato.get("tipo") or "")) in self._NORMA
+            gravidade = "alta" if norma else "media"
+            base = {"fato_id": fato.get("id", ""),
+                    "fato_titulo": titulo,
+                    "fonte": fato.get("fonte", ""),
+                    "termos_presentes": presentes,
+                    "termos": len(termos),
+                    "norma": norma}
+
+            afastou = None
+            if razao >= 0.25:
+                for norm_frase, tr in frases:
+                    if (any(t in norm_frase for t in termos)
+                            and self._NEGA.search(norm_frase)):
+                        afastou = tr
+                        break
+
+            if afastou is not None:
+                out.append(Achado(
+                    0, "MAC-02", "MAC", "alta",
+                    Local(doc.id, afastou.secao, afastou.linha, afastou.texto),
+                    afastou.texto,
+                    "o documento cita o fato macro e afasta a obrigação que ele "
+                    "impõe: o registro diverge do parâmetro que deveria observar.",
+                    metadados=dict(base, divergencia=True)))
+            elif razao < 0.4:
+                out.append(Achado(
+                    0, "MAC-01", "MAC", gravidade,
+                    Local(doc.id, "", 1, titulo), titulo,
+                    "o fato declarado no topo do caso não é enfrentado pelo "
+                    "documento: ele silencia sobre o registro que deveria conter.",
+                    metadados=dict(base, divergencia=False)))
         return out
 
     def _generico(self, doc: Documento) -> list[Achado]:

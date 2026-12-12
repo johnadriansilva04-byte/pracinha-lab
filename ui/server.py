@@ -366,6 +366,8 @@ class Handler(BaseHTTPRequestHandler):
                 pergunta = str(body.get("pergunta") or "").strip()
                 fatos = [{"id": str(f.get("id", "")),
                           "titulo": str(f.get("titulo", "")),
+                          "tipo": str(f.get("tipo", "")),
+                          "tema": str(f.get("tema", "")),
                           "data": f.get("data"),
                           "fonte": str(f.get("fonte", "")),
                           "url": str(f.get("url", ""))}
@@ -381,6 +383,8 @@ class Handler(BaseHTTPRequestHandler):
                 caso = _slug(body.get("caso", "caso"))
                 fatos = [{"id": str(f.get("id", "")),
                           "titulo": str(f.get("titulo", "")),
+                          "tipo": str(f.get("tipo", "")),
+                          "tema": str(f.get("tema", "")),
                           "data": f.get("data"),
                           "fonte": str(f.get("fonte", "")),
                           "url": str(f.get("url", ""))}

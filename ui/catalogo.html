@@ -410,6 +410,7 @@ function ligarFatos() {
     if (!ids.length) return;
     const novos = fatos.filter(d => ids.includes(d.id)).map(d => ({
       id: d.id, titulo: d.titulo || d.nome_arquivo, data: d.data_documento,
+      tipo: d.tipo || "", tema: (d.triagem || {}).tema || "",
       fonte: (d.triagem || {}).fonte || "", url: (d.triagem || {}).url || ""}));
     const juntos = [...macroFatos, ...novos.filter(n => !macroFatos.some(m => m.id === n.id))];
     b.disabled = true;

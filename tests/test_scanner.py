@@ -403,3 +403,38 @@ class FatoMacroTest(unittest.TestCase):
                           titulo="Ofício", texto="OFÍCIO\nNada a informar."))
         volta = Esteira.from_dict(est.to_dict())
         self.assertEqual(volta.fatos_macro, [self.FATO])
+
+
+class DivergenciaMacroTest(unittest.TestCase):
+    """O fato macro é parâmetro: o documento que o afasta diverge da realidade."""
+
+    FATO = {"id": "f1", "tipo": "lei",
+            "titulo": "Lei 8.080 de 1990 assistencia a saude", "fonte": "Wikisource"}
+
+    def _roda(self, texto, tipo="lei"):
+        est = Esteira("caso")
+        est.fatos_macro = [dict(self.FATO, tipo=tipo)]
+        rel = est.processar(doc(id="doc_01", tipo="ofício", papel="B2",
+                                titulo="Ofício", texto=texto))
+        return [a for a in rel.achados if a.padrao == "MAC"]
+
+    def test_documento_que_afasta_a_obrigacao(self):
+        achados = self._roda("OFÍCIO\nA Lei 8.080 de 1990 não se aplica a este "
+                             "caso, pois o atendimento compete ao município.")
+        self.assertEqual([a.codigo for a in achados], ["MAC-02"])
+        self.assertEqual(achados[0].severidade, "alta")
+        self.assertIn("não se aplica", achados[0].diz)
+
+    def test_documento_convergente_nao_gera_achado(self):
+        self.assertEqual(self._roda(
+            "PARECER\nA Lei 8.080 de 1990, que trata da assistência à saúde, "
+            "foi observada no atendimento."), [])
+
+    def test_silencio_sobre_norma_e_grave(self):
+        achados = self._roda("OFÍCIO\nNada a informar sobre o pedido.")
+        self.assertEqual([a.codigo for a in achados], ["MAC-01"])
+        self.assertEqual(achados[0].severidade, "alta")
+
+    def test_silencio_sobre_fato_nao_normativo_e_medio(self):
+        achados = self._roda("OFÍCIO\nNada a informar.", tipo="verbete")
+        self.assertEqual(achados[0].severidade, "media")
