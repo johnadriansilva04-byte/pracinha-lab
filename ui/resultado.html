@@ -61,6 +61,11 @@ background:rgba(6,9,15,.8);border-radius:9px}
 .mini{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.16);
 transition:background .35s,transform .35s}
 .mini.feito{transform:scale(1.12)}
+.canto{position:absolute;left:14px;bottom:10px;display:flex;gap:7px;align-items:center;
+max-width:70%;flex-wrap:wrap}
+.caseball{width:16px;height:16px;border-radius:50%;box-shadow:0 0 10px currentColor;
+animation:chega .4s ease}
+@keyframes chega{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 .atual{font-family:Consolas,monospace;font-size:11px;color:var(--dm);letter-spacing:.04em;
 white-space:nowrap;text-align:center}
 .rodape{position:absolute;right:16px;bottom:13px;font-family:Consolas,monospace;
@@ -71,6 +76,12 @@ font-family:Consolas,monospace;font-size:10px;color:#4b5a75}
 .escala i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .pular{position:absolute;right:12px;top:10px;font-size:10.5px;padding:4px 10px;
 background:transparent;border:1px solid var(--ln);color:var(--dm);border-radius:8px}
+.casos{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.caso{display:flex;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:11px;
+color:var(--dm);border:1px solid var(--ln);border-radius:9px;padding:6px 11px;
+background:#0a101b;animation:chega .45s ease}
+.caso i{width:9px;height:9px;border-radius:50%;flex:none}
+.caso b{color:var(--tx);font-weight:600}
 .depois{opacity:0;transform:translateY(8px);transition:opacity .6s,transform .6s}
 .pronto .depois{opacity:1;transform:none}
 
@@ -135,7 +146,7 @@ input.nota:focus{outline:none;border-color:var(--cy)}
     <div class="trilho"></div>
     <div class="frases" id="frases"></div>
     <div class="palco">
-      <div class="conjunto">
+      <div class="conjunto" id="conjunto">
         <div class="orbita">
           <div class="anel" id="anel"></div>
           <div class="bolao" id="bolao"><div class="minis" id="minis"></div></div>
@@ -149,9 +160,12 @@ input.nota:focus{outline:none;border-color:var(--cy)}
       <span><i style="background:#fb923c"></i>atenção</span>
       <span><i style="background:#f87171"></i>grave</span>
     </div>
+    <div class="canto" id="canto"></div>
     <div class="rodape" id="rodape"></div>
     <button class="pular" id="pular">pular</button>
   </div>
+
+  <div class="casos" id="casos"></div>
 
   <div class="depois nums" id="nums"></div>
   <div class="depois veredito" id="veredito">—</div>
@@ -233,61 +247,121 @@ const ORDEM = {verde: 0, amarela: 1, laranja: 2, vermelha: 3};
 const CORES = {verde: "#34d399", amarela: "#fbbf24", laranja: "#fb923c", vermelha: "#f87171"};
 
 async function rodarLinha() {
-  const j = await api("/api/esteira/linha?caso=" + encodeURIComponent(caso));
-  const docs = j.docs || [];
-  const N = docs.length;
-  const frases = $("#frases"), bolao = $("#bolao"), minis = $("#minis");
+  const conj = $("#conjunto"), bolao = $("#bolao"), minis = $("#minis");
   const anel = $("#anel"), atual = $("#atual"), rodape = $("#rodape");
+  const canto = $("#canto"), frases = $("#frases");
 
-  minis.innerHTML = docs.map(() => '<span class="mini"></span>').join("");
-  minis.style.gridTemplateColumns = `repeat(${Math.min(N, 5)}, 8px)`;
-  const pontos = [...minis.children];
-  rodape.textContent = `caso ${j.caso}`;
-  anel.style.setProperty("--p", 0);
-  atual.textContent = `${N} documento(s) no caso`;
+  const pedido = new URLSearchParams(location.search).get("casos");
+  let fila;
+  if (pedido) {
+    fila = pedido.split(",").map(x => ({caso: x.trim()})).filter(x => x.caso);
+  } else {
+    fila = (await api("/api/esteira/fila?caso=" + encodeURIComponent(caso))).casos || [];
+  }
+  if (!fila.length) fila = [{caso: caso}];
 
-  let comAchado = 0;
-  for (let i = 0; i < N; i++) {
-    const d = docs[i];
-    frases.innerHTML = "";
-    atual.textContent = `${i + 1} de ${N} · ${d.titulo}`;
+  let casosFeitos = 0, docsLidos = 0;
+  for (let k = 0; k < fila.length; k++) {
+    const id = fila[k].caso;
+    const j = await api("/api/esteira/linha?caso=" + encodeURIComponent(id));
+    const docs = j.docs || [];
+    const N = docs.length;
+    if (!N) continue;
+
+    rodape.textContent = `caso ${k + 1} de ${fila.length} · ${id}`;
+    $("#pergunta").innerHTML = j.tese
+      ? `<b>caso ${esc(id)}</b> — ${esc(j.tese)}`
+      : `<b>caso ${esc(id)}</b> — sem pergunta declarada`;
+    minis.innerHTML = docs.map(() => '<span class="mini"></span>').join("");
+    minis.style.gridTemplateColumns = `repeat(${Math.min(N, 5)}, 8px)`;
+    const pontos = [...minis.children];
+    anel.style.setProperty("--p", 0);
     bolao.className = "bolao branca";
-    await esperar(260);
+    atual.textContent = `${N} documento(s) no caso`;
 
-    for (const f of d.frases) {
-      bolao.className = "bolao " + (f.nivel || "branca");
-      bolao.animate([{filter: "brightness(1.35)"}, {filter: "brightness(1)"}],
-                    {duration: 320});
-      const el = document.createElement("div");
-      el.className = "frase";
-      el.style.color = f.nivel ? "var(--tx)" : "var(--dm)";
-      frases.appendChild(el);
-      [...frases.children].slice(0, -3).forEach(x => x.remove());
-      await digitar(el, f.t);
-      await esperar(110);
-      const b = bolao.getBoundingClientRect(), l = el.getBoundingClientRect();
-      el.style.transform = `translate(${b.left + b.width / 2 - (l.left + l.width / 2)}px,`
-        + ` ${b.top + b.height / 2 - l.top}px) scale(.12)`;
-      el.style.opacity = "0";
-      await esperar(320);
-      el.remove();
+    conj.style.transition = "none";
+    conj.style.transform = "translateX(520px) scale(.5)";
+    conj.style.opacity = "0";
+    void conj.offsetWidth;
+    conj.style.transition = "transform .65s cubic-bezier(.2,.8,.2,1), opacity .65s";
+    conj.style.transform = "none";
+    conj.style.opacity = "1";
+    await esperar(680);
+
+    let comAchado = 0;
+    for (let i = 0; i < N; i++) {
+      const d = docs[i];
+      frases.innerHTML = "";
+      atual.textContent = `${i + 1} de ${N} · ${d.titulo}`;
+      bolao.className = "bolao branca";
+      await esperar(240);
+
+      for (const f of d.frases) {
+        bolao.className = "bolao " + (f.nivel || "branca");
+        bolao.animate([{filter: "brightness(1.35)"}, {filter: "brightness(1)"}],
+                      {duration: 320});
+        const el = document.createElement("div");
+        el.className = "frase";
+        el.style.color = f.nivel ? "var(--tx)" : "var(--dm)";
+        frases.appendChild(el);
+        [...frases.children].slice(0, -3).forEach(x => x.remove());
+        await digitar(el, f.t);
+        await esperar(110);
+        const b = bolao.getBoundingClientRect(), l = el.getBoundingClientRect();
+        el.style.transform = `translate(${b.left + b.width / 2 - (l.left + l.width / 2)}px,`
+          + ` ${b.top + b.height / 2 - l.top}px) scale(.12)`;
+        el.style.opacity = "0";
+        await esperar(320);
+        el.remove();
+      }
+
+      bolao.className = "bolao " + d.nivel;
+      pontos[i].style.background = CORES[d.nivel];
+      pontos[i].classList.add("feito");
+      anel.style.setProperty("--p", Math.round((i + 1) / N * 100));
+      if (d.nivel !== "verde") comAchado++;
+      docsLidos++;
+      await esperar(360);
     }
 
-    bolao.className = "bolao " + d.nivel;
-    pontos[i].style.background = CORES[d.nivel];
-    pontos[i].classList.add("feito");
-    anel.style.setProperty("--p", Math.round((i + 1) / N * 100));
-    if (d.nivel !== "verde") comAchado++;
-    await esperar(380);
+    frases.innerHTML = "";
+    const pior = docs.reduce((p, d) => (ORDEM[d.nivel] > ORDEM[p] ? d.nivel : p), "verde");
+    bolao.className = "bolao " + pior;
+    const r = j.resumo || {};
+    atual.textContent = `${N} documento(s) · ${comAchado} com achado · `
+      + (r.padrao || "sem padrão");
+    const chip = document.createElement("div");
+    chip.className = "caso";
+    chip.innerHTML = `<i style="background:${CORES[pior]}"></i>`
+      + `<b>${esc(id)}</b> ${N} doc · ${comAchado} com achado · ${esc(r.padrao || "")}`;
+    $("#casos").appendChild(chip);
+    await esperar(1100);
+
+    const rb = conj.getBoundingClientRect(), rc = canto.getBoundingClientRect();
+    conj.style.transition = "transform .7s cubic-bezier(.4,0,.2,1), opacity .7s";
+    conj.style.transform = `translate(${rc.left + 8 - rb.left}px,`
+      + ` ${rc.top + 4 - rb.top}px) scale(.16)`;
+    conj.style.opacity = "0";
+    await esperar(720);
+
+    const ponto = document.createElement("div");
+    ponto.className = "caseball";
+    ponto.style.background = CORES[pior];
+    ponto.style.color = CORES[pior];
+    ponto.title = `${id} · ${N} documento(s)`;
+    canto.appendChild(ponto);
+    casosFeitos++;
+
+    conj.style.transition = "none";
+    conj.style.transform = "translateX(520px) scale(.5)";
+    conj.style.opacity = "0";
   }
 
-  frases.innerHTML = "";
   $("#pular").style.display = "none";
   $("#linha").classList.add("fim");
-  const pior = docs.reduce((p, d) => (ORDEM[d.nivel] > ORDEM[p] ? d.nivel : p), "verde");
-  bolao.className = "bolao " + pior;
-  atual.textContent = `${N} documento(s) · ${comAchado} com achado`;
   $("#linha").querySelector(".aviso").textContent = "método aplicado";
+  atual.textContent = `${casosFeitos} caso(s) · ${docsLidos} documento(s)`;
+  rodape.textContent = "casos na esteira";
 }
 
 async function carregar() {

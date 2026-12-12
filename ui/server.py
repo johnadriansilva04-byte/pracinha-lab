@@ -184,9 +184,7 @@ def linha_producao(est: Esteira) -> dict:
         tese = est.tese if est.tese else "sem tese declarada"
         frases = [
             _fala("A", _primeiro(f.get("A"), "sem fato registrado"), rel.achados),
-            _fala("B¹", pergunta_do_documento(doc, est.tese,
-                                              _primeiro(f.get("A"), "")), rel.achados,
-                  casar=False, limite=76),
+            _fala("B¹", _primeiro(f.get("B1"), tese), rel.achados),
             _fala("B₂", _primeiro(f.get("B2"), "sem manifestação do órgão até aqui"),
                   rel.achados, casar=False),
             _fala("D", _primeiro(f.get("D"), "sem decisão até aqui"), rel.achados,
@@ -205,8 +203,19 @@ def linha_producao(est: Esteira) -> dict:
                      if rel.achados else "limpo")
         frases.append({"t": "resultado: " + resultado, "nivel": nivel})
         docs.append({"id": doc.id, "titulo": doc.titulo or doc.tipo,
-                     "papel": doc.papel, "nivel": nivel, "frases": frases})
-    return {"caso": est.caso_id, "total": len(docs), "docs": docs}
+                     "papel": doc.papel, "nivel": nivel, "frases": frases,
+                     "pergunta": pergunta_do_documento(
+                         doc, est.tese, _primeiro(f.get("A"), ""))})
+    com_achado = [d for d in docs if d["nivel"] != "verde"]
+    padroes = {}
+    for d in docs:
+        ultimo = d["frases"][-1]["t"].replace("resultado: ", "")
+        if d["nivel"] != "verde":
+            padroes[ultimo] = padroes.get(ultimo, 0) + 1
+    dominante = max(padroes, key=padroes.get) if padroes else "nada"
+    return {"caso": est.caso_id, "tese": est.tese,
+            "total": len(docs), "docs": docs,
+            "resumo": {"com_achado": len(com_achado), "padrao": dominante}}
 
 
 def _esteira(caso: str) -> Esteira:
@@ -298,6 +307,24 @@ class Handler(BaseHTTPRequestHandler):
                              "final": est.resumo_final(),
                              "formulas": formulas,
                              "texto_final": texto_final(est)})
+        elif url.path == "/api/esteira/fila":
+            pedido = (qs.get("caso") or [""])[0]
+            ordem = {"verde": 0, "amarela": 1, "laranja": 2, "vermelha": 3}
+            casos = []
+            for est in _todos_casos():
+                if not est.docs:
+                    continue
+                linha = linha_producao(est)
+                pior = "verde"
+                for d in linha["docs"]:
+                    if ordem[d["nivel"]] > ordem[pior]:
+                        pior = d["nivel"]
+                casos.append({"caso": est.caso_id, "tese": est.tese,
+                              "total": linha["total"], "nivel": pior})
+            casos.sort(key=lambda c: c["caso"])
+            if pedido:
+                casos.sort(key=lambda c: c["caso"] != pedido)
+            self._json(200, {"casos": casos, "total": len(casos)})
         elif url.path == "/api/esteira/linha":
             caso = (qs.get("caso") or ["caso"])[0]
             self._json(200, linha_producao(_esteira(caso)))
