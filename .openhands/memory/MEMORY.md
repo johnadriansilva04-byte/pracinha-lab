@@ -51,7 +51,7 @@
 
 ## UI — regra do dono
 - **Proibido rolar a página.** Todas as páginas usam `html,body{height:100dvh;overflow:hidden}` e o painel rola por dentro (`.wrap/main{overflow:auto}`). Home em `100dvh` com cartões clicáveis; texto longo abre em gaveta (`#veu`).
-- **Nunca inventar citação de exemplo** (`doc_01, linha 6` etc.). O dono rejeitou explicitamente. Mostrar o formato (documento · página · linha), não dado falso.
+- **Nunca inventar citação de exemplo** (`doc_01, linha 6`) **nem data ilustrativa** (`11/06 narra ato de 12/06`). O dono rejeitou as duas. Nos cartões dos seis vícios fica só a definição, sem frase de exemplo. Também não usar 'clique num código…' como texto de apoio.
 
 ## Credenciais e APIs (o que cada chave pode)
 - Vercel: token `vcp_...` **funciona** em `api.vercel.com` (`/v9/projects`, `/v10/projects/{id}/env`) mas dá 404 em `/v2/user` — normal para token de time. Projeto `pracinha-lab` = `prj_7CPSjbzziBd3EYjoMdM6KGrXOynk`, time `team_uCst7CAEh18U0FR1kPrEcDHJ`.
