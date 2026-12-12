@@ -60,3 +60,5 @@
 - Variáveis `SUPABASE_URL`/`SUPABASE_KEY` já criadas no Vercel (production/preview/development) e redeploy feito.
 - Com token `sbp_...` (account token do Supabase) o DDL roda por `POST api.supabase.com/v1/projects/{ref}/database/query` com `{"query": "..."}` → 201. Foi assim que `contas`/`sessoes` nasceram.
 - Teste de ponta a ponta em produção (12/12): conta criada via `/api/entrar` aparece em `contas`; upload via `POST /api/catalogo/upload?caso=..&nome=..&auto=1` grava linha em `documentos` e objeto em `storage/v1/object/docs/...`.
+- **Play da esteira** (`#scan` em `ui/esteira.html`): tela cheia com a fórmula no centro — slots A, B¹/B₂ (coluna com barra que acende quando os dois lados existem), D e δ ("sobra de A"). Cada documento entra no slot do seu papel; contador e item com nº de vícios. `MOTOR.parar` interrompe a leitura; Esc e "sair" fecham. `zerarMotor()` ao trocar de caso/exemplo.
+- Armadilha: `.leitura` já existia como estilo do relatório (caixa verde à esquerda). O palco usa `.leitura-motor` — não reutilizar nomes de classe genéricos nesse arquivo.
