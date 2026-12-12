@@ -57,57 +57,88 @@ border:1px solid var(--ln);background:var(--bg);margin:0 5px 5px 0}
 .chip.ent{color:var(--vi);border-color:rgba(167,139,250,.4)}
 .chip.num{color:var(--yl);border-color:rgba(251,191,36,.4)}
 .chip.per{color:var(--gn);border-color:rgba(52,211,153,.4)}
-/* scanner animado — fila, palco e prateleira */
-.scan{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#0a1424,#04070c 70%);
-z-index:90;display:none;flex-direction:column;justify-content:space-between;padding:22px 26px}
+/* motor — tela cheia; a fórmula ocupa o centro */
+.scan{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;gap:8px;
+background:radial-gradient(circle at 50% 18%,#0a1424,#04070c 72%);padding:14px 22px 10px}
 .scan.on{display:flex}
-.scan-top{display:flex;flex-direction:column;gap:10px}
+.scan-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .scan-title{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dm);
 font-family:Consolas,monospace}
-.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:44px}
-.mini{width:52px;height:66px;border-radius:7px;border:1px solid var(--ln);background:var(--p1);
-position:relative;transition:.35s;opacity:.45;transform:scale(.86)}
-.mini::before{content:"";position:absolute;inset:8px 7px;border-radius:3px;
-background:repeating-linear-gradient(180deg,rgba(219,228,245,.22) 0 2px,transparent 2px 6px)}
-.mini span{position:absolute;bottom:-15px;left:0;right:0;text-align:center;font-size:8.5px;
-font-family:Consolas,monospace;color:var(--dm)}
-.mini.A{border-color:rgba(52,211,153,.6)}.mini.B1{border-color:rgba(34,211,238,.6)}
-.mini.B2{border-color:rgba(167,139,250,.6)}.mini.D{border-color:rgba(251,146,60,.6)}
-.mini.done{opacity:.22;transform:scale(.8)}
-.mini.atual{opacity:1;transform:scale(1.06);box-shadow:0 0 22px rgba(34,211,238,.35)}
-.palco{display:flex;flex-direction:column;align-items:center;gap:20px;flex:1;
-justify-content:center;position:relative}
-.doc-centro{width:150px;height:196px;border-radius:10px;border:1px solid var(--cy);
-background:linear-gradient(160deg,#12233a,#0a1220);position:relative;
-animation:pulsar 2.2s ease-in-out infinite;
-box-shadow:0 0 46px rgba(34,211,238,.3), inset 0 0 26px rgba(34,211,238,.07);
-transition:transform .45s cubic-bezier(.4,0,.2,1), opacity .45s}
-.doc-centro::before{content:"";position:absolute;inset:15px;border-radius:4px;
-background:repeating-linear-gradient(180deg,rgba(219,228,245,.3) 0 2px,transparent 2px 8px)}
-.doc-centro::after{content:"";position:absolute;left:0;right:0;height:2px;top:0;
-background:linear-gradient(90deg,transparent,var(--cy),transparent);animation:varrer 1.5s ease-in-out infinite}
-@keyframes pulsar{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
-@keyframes varrer{0%{top:6%}50%{top:92%}100%{top:6%}}
-.doc-centro.saiu{transform:scale(.18) translateY(220px);opacity:0}
-.doc-nome{position:absolute;left:-70px;right:-70px;bottom:-30px;text-align:center;
-font-family:Consolas,monospace;font-size:10.5px;color:var(--cy);line-height:1.4}
-.legendas{min-height:96px;width:100%;max-width:640px;display:flex;flex-direction:column;
-gap:6px;align-items:center;justify-content:flex-end}
-.legenda{font-family:Consolas,monospace;font-size:12.5px;color:var(--tx);line-height:1.5;
+.scan-meta{font-family:Consolas,monospace;font-size:11px;color:var(--cy)}
+#scanSair{margin-left:auto;border:1px solid var(--ln);background:transparent;color:var(--dm);
+border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700}
+#scanSair:hover{color:var(--tx);border-color:var(--cy)}
+.fila{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:0 0 100%;
+margin-top:14px;padding-left:2px}
+.mini{width:32px;height:42px;border-radius:5px;border:1px solid var(--ln);background:var(--p1);
+position:relative;transition:.3s;opacity:.4;margin-bottom:12px}
+.mini::before{content:"";position:absolute;inset:5px 4px;border-radius:2px;
+background:repeating-linear-gradient(180deg,rgba(219,228,245,.2) 0 2px,transparent 2px 5px)}
+.mini span{position:absolute;bottom:-12px;left:-5px;right:-5px;text-align:center;
+font-size:7.5px;font-family:Consolas,monospace;color:var(--dm)}
+.mini.A{border-color:rgba(52,211,153,.55)}.mini.B1{border-color:rgba(34,211,238,.55)}
+.mini.B2{border-color:rgba(167,139,250,.55)}.mini.D{border-color:rgba(251,146,60,.55)}
+.mini.done{opacity:.15}
+.mini.atual{opacity:1;box-shadow:0 0 16px rgba(34,211,238,.4);transform:scale(1.08)}
+.motor{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+min-height:0;gap:clamp(10px,2.2vh,26px)}
+.motor-cap{font-family:Consolas,monospace;font-size:10px;letter-spacing:.22em;
+text-transform:uppercase;color:var(--dm)}
+.fx-linha{display:flex;align-items:center;justify-content:center;
+gap:clamp(10px,1.8vw,32px);width:100%}
+.op{font-family:Consolas,monospace;font-size:clamp(18px,2.2vw,32px);color:var(--dm)}
+.slot{border:1px solid var(--ln);border-radius:16px;background:rgba(13,18,32,.82);
+padding:clamp(13px,2.2vh,26px) clamp(14px,1.5vw,24px);display:flex;flex-direction:column;
+gap:8px;min-width:0;flex:1 1 0;max-width:340px;transition:.28s;overflow:hidden}
+.slot .topo{display:flex;align-items:baseline;gap:6px}
+.slot b{font-family:Consolas,monospace;font-size:clamp(22px,2.9vw,44px);line-height:1}
+.slot .n{font-family:Consolas,monospace;font-size:10.5px;color:var(--dm);margin-left:auto}
+.slot .itens{display:flex;flex-direction:column;gap:3px;max-height:clamp(56px,17vh,170px);
+overflow:hidden}
+.slot .itens div{font-size:11.5px;color:var(--dm);white-space:nowrap;overflow:hidden;
+text-overflow:ellipsis;animation:entrar .3s ease}
+.slot.A{border-color:rgba(52,211,153,.35)}.slot.A b{color:var(--gn)}
+.slot.B1{border-color:rgba(34,211,238,.35)}.slot.B1 b{color:var(--cy)}
+.slot.B2{border-color:rgba(167,139,250,.35)}.slot.B2 b{color:var(--vi)}
+.slot.D{border-color:rgba(251,146,60,.35)}.slot.D b{color:var(--or)}
+.slot.aceso{box-shadow:0 0 36px rgba(34,211,238,.26);transform:translateY(-3px)}
+.fracao{display:flex;flex-direction:column;gap:5px;flex:1 1 0;max-width:260px;min-width:0}
+.fracao .slot{max-width:none;flex:0 0 auto}
+.fracao .barra{height:2px;background:var(--ln);border-radius:2px;transition:.45s;margin:1px 6px}
+.fracao .barra.acesa{background:linear-gradient(90deg,var(--cy),var(--vi));
+box-shadow:0 0 14px rgba(34,211,238,.55)}
+.delta{border:1px dashed var(--ln);border-radius:16px;padding:clamp(12px,2vh,22px) 16px;
+text-align:center;flex:0 0 auto;min-width:clamp(84px,8vw,130px)}
+.delta span{display:block;font-family:Consolas,monospace;font-size:10px;color:var(--dm);
+letter-spacing:.1em}
+.delta b{font-family:Consolas,monospace;font-size:clamp(20px,2.4vw,34px);color:var(--rd);
+display:block;margin-top:4px}
+.leitura-motor{display:flex;flex-direction:column;gap:7px;align-items:center;min-height:0}
+.doc-atual{display:flex;align-items:center;gap:9px;font-family:Consolas,monospace;
+font-size:11.5px;color:var(--cy)}
+.pilha{width:18px;height:24px;border-radius:3px;border:1px solid var(--cy);
+background:repeating-linear-gradient(180deg,rgba(34,211,238,.35) 0 2px,transparent 2px 5px);
+animation:pulsar 1.6s ease-in-out infinite}
+@keyframes pulsar{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.legendas{min-height:64px;width:100%;max-width:min(100%,900px);display:flex;
+flex-direction:column;gap:4px;align-items:center;justify-content:flex-end}
+.legenda{font-family:Consolas,monospace;font-size:11.5px;color:var(--tx);line-height:1.45;
 background:rgba(13,18,32,.85);border:1px solid var(--ln);border-left:2px solid var(--cy);
-border-radius:7px;padding:6px 11px;max-width:100%;animation:entrar .2s ease}
-.legenda::after{content:"▌";color:var(--cy);animation:pisca .8s steps(1) infinite}
-.legenda.saindo{opacity:0;transform:translateY(-8px);transition:.25s}
-@keyframes entrar{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+border-radius:6px;padding:5px 10px;max-width:100%;width:fit-content;min-height:26px;
+animation:entrar .2s ease}
+.legenda::after{content:"\25AE";color:var(--cy);animation:pisca .8s steps(1) infinite}
+.legenda.saindo{opacity:0;transform:translateY(-6px);transition:.25s}
+@keyframes entrar{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes pisca{0%,50%{opacity:1}51%,100%{opacity:0}}
-.prateleira{border-top:1px solid var(--ln);padding-top:12px;min-height:74px}
-.pilulas{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.pilula{font-family:Consolas,monospace;font-size:10.5px;padding:6px 11px;border-radius:20px;
-border:1px solid var(--ln);background:var(--p1);color:var(--dm);animation:pop .35s ease}
+.prateleira{border-top:1px solid var(--ln);padding-top:7px;display:flex;align-items:center;
+gap:10px;flex-wrap:wrap}
+.pilulas{display:flex;gap:6px;flex-wrap:wrap}
+.pilula{font-family:Consolas,monospace;font-size:10px;padding:4px 9px;border-radius:20px;
+border:1px solid var(--ln);background:var(--p1);color:var(--dm);animation:pop .3s ease}
 .pilula b{color:var(--tx)}
 .pilula.achou{border-color:rgba(248,113,113,.5);color:#ffd9d9}
 .pilula.ok{border-color:rgba(52,211,153,.5);color:#c9f7e5}
-@keyframes pop{from{opacity:0;transform:translateY(9px) scale(.8)}to{opacity:1;transform:none}}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(7px) scale(.85)}to{opacity:1;transform:none}}
 /* formulário */
 .form{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-top:12px}
 .form .row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
@@ -185,11 +216,11 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
 <div class="wrap">
   <div class="top">
     <div class="logo">◈ PRACINHA<b>LAB</b> · ESTEIRA</div>
-    <input id="caso" value="civil_tjsc" style="width:130px" title="nome do caso">
-    <input id="tese" placeholder="tese prévia do caso" style="width:250px"
+    <input id="caso" value="civil_tjsc" style="width:110px" title="nome do caso">
+    <input id="tese" placeholder="tese prévia do caso" style="width:200px"
            title="o que você quer provar com este conjunto de documentos">
     <button id="btnNovo">novo caso</button>
-    <select id="exemplo" style="width:260px"></select>
+    <select id="exemplo" style="width:210px"></select>
     <button id="btnExemplo">▶ rodar exemplo</button>
     <div class="spacer"></div>
     <button id="btnFinal">resumo final</button>
@@ -237,18 +268,51 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
 </div>
 <div id="scan" class="scan">
   <div class="scan-top">
-    <div class="scan-title">esteira · documento por documento</div>
+    <span class="scan-title">motor · documento por documento</span>
+    <span class="scan-meta" id="scanMeta">0 documento(s)</span>
     <div class="fila" id="fila"></div>
+    <button id="scanSair">sair · esc</button>
   </div>
-  <div class="palco">
-    <div class="doc-centro" id="docCentro"><div class="doc-nome" id="docNome"></div></div>
+
+  <div class="motor">
+    <div class="motor-cap">a fórmula do caso · cada documento entra no seu lugar</div>
+    <div class="fx-linha">
+      <div class="slot A" id="slotA">
+        <div class="topo"><b>A</b><span class="n">0</span></div>
+        <div class="itens"></div>
+      </div>
+      <div class="op">+</div>
+      <div class="fracao">
+        <div class="slot B1" id="slotB1">
+          <div class="topo"><b>B¹</b><span class="n">0</span></div>
+          <div class="itens"></div>
+        </div>
+        <div class="barra" id="barra"></div>
+        <div class="slot B2" id="slotB2">
+          <div class="topo"><b>B₂</b><span class="n">0</span></div>
+          <div class="itens"></div>
+        </div>
+      </div>
+      <div class="op">=</div>
+      <div class="slot D" id="slotD">
+        <div class="topo"><b>D</b><span class="n">0</span></div>
+        <div class="itens"></div>
+      </div>
+      <div class="delta"><span>δ · sobra de A</span><b id="deltaVal">—</b></div>
+    </div>
+  </div>
+
+  <div class="leitura-motor">
+    <div class="doc-atual"><span class="pilha"></span><span id="docNome"></span></div>
     <div class="legendas" id="legendas"></div>
   </div>
+
   <div class="prateleira">
-    <div class="scan-title">revisados</div>
+    <span class="scan-title">o que já apareceu</span>
     <div class="pilulas" id="pilulas"></div>
   </div>
 </div>
+
 <div class="painel" id="painelCasos"><div class="painel-box" id="painelCorpo"></div></div>
 <div id="toast"></div>
 
@@ -342,6 +406,67 @@ async function carregar(selecionarUltimo = true) {
   renderFinal(j.final);
 }
 
+let MOTOR = {aberto: false, parar: false, conta: 0};
+
+function abrirMotor() {
+  if (MOTOR.aberto) return;
+  MOTOR.aberto = true; MOTOR.parar = false;
+  $("#scan").classList.add("on");
+  document.body.style.overflow = "hidden";
+}
+
+function fecharMotor() {
+  MOTOR.aberto = false; MOTOR.parar = true;
+  $("#scan").classList.remove("on");
+  document.body.style.overflow = "";
+}
+
+function fimDoMotor(total) {
+  const div = document.createElement("div");
+  div.className = "legenda";
+  div.textContent = `fim · ${total} documento(s) lido(s) — esc para sair`;
+  $("#legendas").appendChild(div);
+}
+
+function zerarMotor() {
+  MOTOR.conta = 0;
+  ["A", "B1", "B2", "D"].forEach(k => {
+    $("#slot" + k + " .n").textContent = "0";
+    $("#slot" + k + " .itens").innerHTML = "";
+  });
+  $("#barra").classList.remove("acesa");
+  $("#deltaVal").textContent = "—";
+  $("#pilulas").innerHTML = "";
+  $("#scanMeta").textContent = "0 documento(s)";
+}
+
+function slotDe(papel) {
+  return ({A: "A", B1: "B1", B3: "B1", B2: "B2", B4: "B2", D: "D"})[papel] || null;
+}
+
+function entrarNoSlot(doc, rel) {
+  const n = (rel.achados || []).length;
+  const alvo = slotDe(doc.papel);
+  if (alvo) {
+    const slot = $("#slot" + alvo);
+    const contador = slot.querySelector(".n");
+    contador.textContent = String(Number(contador.textContent) + 1);
+    const item = document.createElement("div");
+    item.textContent = `${rotuloPapel(doc.papel)} ${doc.id}` +
+      (n ? ` · ${n} vício${n > 1 ? "s" : ""}` : "");
+    slot.querySelector(".itens").appendChild(item);
+    slot.classList.add("aceso");
+    setTimeout(() => slot.classList.remove("aceso"), 850);
+  }
+  const temB1 = Number($("#slotB1 .n").textContent) > 0;
+  const temB2 = Number($("#slotB2 .n").textContent) > 0;
+  $("#barra").classList.toggle("acesa", temB1 && temB2);
+  const delta = rel.formula ? rel.formula.delta : null;
+  if (delta != null) $("#deltaVal").textContent = Number(delta).toFixed(2);
+  MOTOR.conta += 1;
+  $("#scanMeta").textContent = `${MOTOR.conta} documento(s) · ${caso()}`;
+}
+
 function renderFila() {
   $("#fila").innerHTML = FILA.map((d, i) => {
     const cls = i < FILA_I ? "done" : (i === FILA_I ? "atual" : "");
@@ -370,40 +495,36 @@ async function digitar(el, texto) {
 async function playScan(doc, rel, indice) {
   if (indice === undefined) { FILA = [{id: doc.id, papel: doc.papel}]; FILA_I = 0; }
   else FILA_I = indice;
-  const el = $("#scan"), centro = $("#docCentro"), box = $("#legendas");
-  $("#docNome").textContent = `${doc.id} · ${doc.titulo || doc.tipo || "documento"}`;
-  centro.className = "doc-centro";
-  box.innerHTML = "";
+  abrirMotor();
   renderFila();
-  el.classList.add("on");
+  $("#docNome").textContent = `${doc.id} · ${doc.titulo || doc.tipo || "documento"}`;
+  const box = $("#legendas");
+  box.innerHTML = "";
+  await sleep(160);
+  entrarNoSlot(doc, rel);
   await sleep(220);
 
   for (const linha of legendas(rel)) {
+    if (MOTOR.parar) return;
     const div = document.createElement("div");
     div.className = "legenda";
     box.appendChild(div);
     await digitar(div, linha);
-    await sleep(200);
+    await sleep(170);
     [...box.children].slice(0, -1).forEach(x => {
       if (!x.classList.contains("saindo")) {
         x.classList.add("saindo");
-        setTimeout(() => x.remove(), 260);
+        setTimeout(() => x.remove(), 240);
       }
     });
   }
-  await sleep(220);
 
   const n = (rel.achados || []).length;
   const pilula = document.createElement("div");
   pilula.className = "pilula " + (n ? "achou" : "ok");
   pilula.innerHTML = `<b>${esc(doc.id)}</b> · ${n ? n + " achado(s)" : "limpo"}`;
   $("#pilulas").appendChild(pilula);
-  centro.classList.add("saiu");
-  await sleep(430);
-  el.classList.remove("on");
-  centro.classList.remove("saiu");
-  box.innerHTML = "";
-  if (indice === undefined) { FILA = []; FILA_I = 0; $("#fila").innerHTML = ""; }
+  await sleep(180);
 }
 
 function contextoHtml(c) {
@@ -584,8 +705,9 @@ async function rodarExemplo() {
   await carregar(false);
   FILA = ex.documentos.map(d => ({id: d.id, papel: d.papel || ""}));
   FILA_I = 0;
-  $("#pilulas").innerHTML = "";
+  zerarMotor();
   for (const [i, doc] of ex.documentos.entries()) {
+    if (MOTOR.parar) break;
     try {
       const j = await api("/api/esteira/doc", {caso: caso(), documento: doc});
       await playScan(j.relatorio.documento, j.relatorio, i);
@@ -598,13 +720,19 @@ async function rodarExemplo() {
     } catch(e) { toast(`${doc.id}: ${e.message}`, true); }
     await sleep(400);
   }
+  fimDoMotor(ex.documentos.length);
 }
 
 $("#btnRodar").onclick = rodar;
 $("#btnExemplo").onclick = rodarExemplo;
+$("#scanSair").onclick = fecharMotor;
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && MOTOR.aberto) fecharMotor();
+});
 $("#btnNovo").onclick = async () => {
   if (!confirm("zerar a esteira do caso atual?")) return;
   await api("/api/esteira/reset", {caso: caso()});
+  zerarMotor();
   await carregar(false);
   toast("esteira zerada");
 };;
@@ -637,7 +765,7 @@ $("#btnCasos").onclick = async () => {
 $("#painelCasos").onclick = e => {
   if (e.target.id === "painelCasos") $("#painelCasos").classList.remove("on");
 };
-$("#caso").onchange = () => carregar();
+$("#caso").onchange = () => { zerarMotor(); carregar(); };
 $("#tese").onchange = async () => {
   try {
     const j = await api("/api/esteira/tese", {caso: caso(), tese: $("#tese").value});
