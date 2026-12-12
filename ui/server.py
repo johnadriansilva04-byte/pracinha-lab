@@ -54,7 +54,7 @@ def _cat():
     if CATALOGO is None:
         CATALOGO = abrir_catalogo(BASE / "catalogo.db")
         try:
-            garantir_biblioteca(CATALOGO, BASE / "exemplos" / "biblioteca_pracinha.json")
+            garantir_biblioteca(CATALOGO, BASE / "acervo" / "acervo_real.json")
         except Exception as e:
             print(f"biblioteca: {e}")
     return CATALOGO
@@ -119,6 +119,8 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("esteira.html")
         elif url.path == "/catalogo":
             self._pagina("catalogo.html")
+        elif url.path == "/macro":
+            self._pagina("macro.html")
         elif url.path == "/calibracao":
             self._pagina("calibracao.html")
         elif url.path == "/api/calibracao":
@@ -207,11 +209,22 @@ class Handler(BaseHTTPRequestHandler):
                                  "documentos": docs})
             except Exception as e:
                 self._json(500, {"erro": str(e)})
+        elif url.path == "/api/macro":
+            try:
+                casos = _todos_casos()
+                comp = comparar(casos)
+                teses = {c.caso_id: c.tese for c in casos}
+                for cid, dados in comp["casos"].items():
+                    dados["tese"] = teses.get(cid, "")
+                self._json(200, comp)
+            except Exception as e:
+                self._json(500, {"erro": str(e)})
         elif url.path == "/api/catalogo":
             caso = (qs.get("caso") or [None])[0]
+            acervo = (qs.get("acervo") or [None])[0]
             try:
                 self._json(200, {"backend": _cat().backend,
-                                 "documentos": _cat().listar(caso)})
+                                 "documentos": _cat().listar(caso, acervo)})
             except Exception as e:
                 self._json(500, {"erro": str(e)})
         elif url.path == "/api/catalogo/doc":

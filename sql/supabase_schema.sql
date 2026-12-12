@@ -14,6 +14,7 @@ create table if not exists public.documentos (
   data_documento text,
   data_fato     text,
   texto         text,
+  trecho        text,
   triagem       jsonb,
   temas         jsonb,
   acervo        text not null default 'pessoal',
@@ -23,6 +24,10 @@ create table if not exists public.documentos (
   criado_em     timestamptz not null default now(),
   analisado_em  timestamptz
 );
+
+-- texto completo só é lido no detalhe; a lista usa o trecho
+alter table public.documentos add column if not exists trecho text;
+update public.documentos set trecho = left(texto, 400) where trecho is null;
 
 create index if not exists documentos_caso_idx on public.documentos (caso);
 create index if not exists documentos_status_idx on public.documentos (status);

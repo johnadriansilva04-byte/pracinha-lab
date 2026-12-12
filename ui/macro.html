@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pracinha Lab — fórmula macro</title>
+<style>
+:root{--bg:#07090f;--p1:#0d1220;--p2:#111a2e;--ln:#1c2740;--tx:#dbe4f5;--dm:#7d8aa8;
+--cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa;--or:#fb923c}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.logo{font-family:Consolas,monospace;font-weight:800;font-size:18px;letter-spacing:.12em}
+.logo b{color:var(--cy)}
+.spacer{flex:1}
+a{color:var(--cy);text-decoration:none;font-size:12px}
+.ptitle{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dm);
+margin:18px 0 8px}
+.leitura{font-size:13px;line-height:1.6;background:var(--p1);border:1px solid var(--ln);
+border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.leitura b{color:var(--gn)}
+.casos{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.caso{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.caso .nome{font-family:Consolas,monospace;font-weight:700;font-size:13px;color:var(--cy)}
+.caso .tese{font-size:12px;color:var(--tx);margin:6px 0 8px;line-height:1.5}
+.caso .tese.vazia{color:var(--dm);font-style:italic}
+.nums{display:flex;gap:14px;font-size:11px;color:var(--dm);margin-bottom:8px}
+.nums b{color:var(--tx);font-family:Consolas,monospace}
+.pad{display:flex;align-items:center;gap:8px;font-size:11.5px;margin-top:4px}
+.pad .cod{font-family:Consolas,monospace;color:var(--or);min-width:64px}
+.bar{height:6px;border-radius:6px;background:var(--p2);flex:1;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--rd))}
+.rec{background:var(--p1);border:1px solid rgba(251,191,36,.35);border-radius:12px;
+padding:10px 14px;margin-bottom:8px}
+.rec .p{font-family:Consolas,monospace;color:var(--yl);font-weight:700;font-size:12.5px}
+.rec .d{font-size:11.5px;color:var(--dm);margin-top:3px}
+.vazio{font-size:12px;color:var(--dm);padding:14px;border:1px dashed var(--ln);border-radius:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">◈ PRACINHA<b>LAB</b> · FÓRMULA MACRO</div>
+    <div class="spacer"></div>
+    <a href="/catalogo">catálogo →</a>
+    <a href="/esteira">esteira →</a>
+  </div>
+
+  <div class="leitura" id="leitura">carregando…</div>
+
+  <div class="ptitle">casos na esteira · A + B¹/B₂ = D</div>
+  <div class="casos" id="casos"></div>
+
+  <div class="ptitle">padrões que se repetem entre casos</div>
+  <div id="recorrentes"></div>
+
+  <div class="ptitle">só daquele caso</div>
+  <div id="exclusivos"></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function carregar() {
+  const r = await fetch("/api/macro");
+  const j = await r.json();
+  if (j.erro) { $("#leitura").textContent = j.erro; return; }
+  $("#leitura").innerHTML = esc(j.leitura || "");
+
+  const ids = Object.keys(j.casos || {});
+  $("#casos").innerHTML = ids.length ? ids.map(id => {
+    const c = j.casos[id];
+    const pads = Object.entries(c.padroes || {}).sort((a, b) => b[1] - a[1]);
+    const max = Math.max(1, ...pads.map(p => p[1]));
+    return `<div class="caso">
+      <div class="nome">${esc(id)}</div>
+      <div class="tese ${c.tese ? "" : "vazia"}">${c.tese ? esc(c.tese) : "sem tese declarada (B¹)"}</div>
+      <div class="nums">
+        <span>documentos <b>${c.documentos || 0}</b></span>
+        <span>achados <b>${c.achados || 0}</b></span>
+      </div>
+      ${pads.length ? pads.map(([cod, n]) => `<div class="pad">
+        <span class="cod">${esc(cod)}</span>
+        <span class="bar"><i style="width:${Math.round(100 * n / max)}%"></i></span>
+        <span>${n}</span></div>`).join("")
+        : '<div style="font-size:11px;color:var(--dm)">nenhum achado ainda</div>'}
+    </div>`;
+  }).join("") : '<div class="vazio">nenhum caso na esteira ainda.</div>';
+
+  $("#recorrentes").innerHTML = (j.recorrentes || []).length
+    ? j.recorrentes.map(r => `<div class="rec">
+        <div class="p">${esc(r.padrao)}</div>
+        <div class="d">aparece em ${r.casos.length} casos (${r.casos.map(esc).join(", ")}) ·
+          ${r.ocorrencias} ocorrência(s) somadas</div></div>`).join("")
+    : '<div class="vazio">nenhum padrão repetido entre casos até agora.</div>';
+
+  const ex = j.exclusivos || {};
+  $("#exclusivos").innerHTML = Object.keys(ex).length
+    ? Object.keys(ex).map(c => `<div class="rec" style="border-color:var(--ln)">
+        <div class="p" style="color:var(--cy)">${esc(c)}</div>
+        <div class="d">${ex[c].length ? ex[c].map(esc).join(" · ") : "sem padrão exclusivo"}</div>
+      </div>`).join("")
+    : '<div class="vazio">—</div>';
+}
+carregar();
+</script>
+</body>
+</html>

@@ -22,10 +22,22 @@ button:hover{border-color:var(--cy)}
 button.pri{background:linear-gradient(90deg,var(--cy),var(--vi));border:none;color:#03222a}
 button:disabled{opacity:.45;cursor:not-allowed}
 a{color:var(--cy);text-decoration:none;font-size:12px}
+table.fatos{width:100%;border-collapse:collapse;font-size:12px}
+table.fatos th{text-align:left;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+color:var(--dm);padding:6px 8px;border-bottom:1px solid var(--ln)}
+table.fatos td{padding:7px 8px;border-bottom:1px solid rgba(28,39,64,.6);vertical-align:top}
+table.fatos tr.linhaFato{cursor:pointer}
+table.fatos tr.linhaFato:hover{background:var(--p1)}
+table.fatos td.data{font-family:Consolas,monospace;color:var(--cy);white-space:nowrap}
+table.fatos td.tit{max-width:640px}
+table.fatos td.chk{width:26px}
 .badge{font-family:Consolas,monospace;font-size:10px;padding:3px 8px;border-radius:20px;
 border:1px solid var(--ln);color:var(--dm)}
 .badge.ok{color:var(--gn);border-color:var(--gn)}
 .badge.warn{color:var(--yl);border-color:var(--yl)}
+textarea#tese{width:100%;background:var(--p2);border:1px solid var(--ln);border-radius:9px;
+color:var(--tx);font-family:inherit;font-size:12px;padding:8px 9px;resize:vertical;line-height:1.5}
+textarea#tese:focus{outline:none;border-color:var(--cy)}
 .tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--ln);padding-bottom:10px;flex-wrap:wrap}
 .tab{background:none;border:1px solid transparent;color:var(--dm);padding:7px 13px;
 border-radius:9px;font-size:12px;font-weight:700}
@@ -113,6 +125,7 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
     <span id="backend" class="badge">…</span>
     <div class="spacer"></div>
     <a href="/esteira">esteira de análise →</a>
+    <a href="/macro">fórmula macro →</a>
   </div>
 
   <div class="tabs">
@@ -120,6 +133,7 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
     <button class="tab" data-aba="triagem">triagem <span class="n" id="nTriagem"></span></button>
     <button class="tab" data-aba="pessoal">biblioteca pessoal <span class="n" id="nPessoal"></span></button>
     <button class="tab" data-aba="pracinha">biblioteca pracinha <span class="n" id="nPracinha"></span></button>
+    <button class="tab" data-aba="fatos">fatos <span class="n" id="nFatos"></span></button>
   </div>
 
   <div class="layout">
@@ -132,6 +146,12 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
         <div class="stat"><div class="n" id="sSel">0</div><div class="l">selecionados</div></div>
         <div class="stat"><div class="n" id="sAna">0</div><div class="l">analisados</div></div>
         <div class="stat"><div class="n" id="sAch">0</div><div class="l">achados</div></div>
+        <div class="stat"><div class="n" id="sFat">0</div><div class="l">fatos (A)</div></div>
+      </div>
+      <div class="ptitle">tese do caso (B¹)</div>
+      <textarea id="tese" rows="4" placeholder="o que você quer provar com este caso — o fato que a auditoria vai confrontar"></textarea>
+      <div class="acoes" style="margin-top:6px">
+        <button id="btnTese">salvar tese</button>
       </div>
       <div class="acoes">
         <button id="btnSelTodos">selecionar todos</button>
@@ -156,7 +176,7 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const caso = () => ($("#caso").value.trim() || "acervo");
-let pessoais = [], curados = [], aba = "recepcao", atual = null;
+let pessoais = [], curados = [], fatos = [], aba = "recepcao", atual = null;
 
 function toast(msg, erro) {
   const t = $("#toast");
@@ -185,13 +205,18 @@ async function status() {
 async function carregar() {
   $("#casoAtual").textContent = caso();
   try {
-    const [p, c] = await Promise.all([
+    const [p, c, f] = await Promise.all([
       api("/api/biblioteca?acervo=pessoal&caso=" + encodeURIComponent(caso())),
       api("/api/biblioteca?acervo=pracinha"),
+      api("/api/biblioteca?acervo=fatos"),
     ]);
     pessoais = p.documentos || [];
     curados = c.documentos || [];
-  } catch(e) { toast(e.message, true); pessoais = []; curados = []; }
+    fatos = f.documentos || [];
+    const est = await api("/api/esteira?caso=" + encodeURIComponent(caso()));
+    const caixa = $("#tese");
+    if (caixa && document.activeElement !== caixa) caixa.value = (est.estado || {}).tese || "";
+  } catch(e) { toast(e.message, true); pessoais = []; curados = []; fatos = []; }
   render();
 }
 
@@ -244,10 +269,12 @@ function render() {
   $("#nTriagem").textContent = pessoais.length ? `(${pessoais.length})` : "";
   $("#nPessoal").textContent = pessoais.length ? `(${pessoais.length})` : "";
   $("#nPracinha").textContent = curados.length ? `(${curados.length})` : "";
+  $("#nFatos").textContent = fatos.length ? `(${fatos.length})` : "";
   $("#sTotal").textContent = pessoais.length;
   $("#sSel").textContent = sel.length;
   $("#sAna").textContent = pessoais.filter(d => d.status === "analisado").length;
   $("#sAch").textContent = pessoais.reduce((s, d) => s + (d.achados || 0), 0);
+  $("#sFat").textContent = pessoais.filter(d => d.papel === "A").length;
   $("#btnAnalisar").textContent = `▶ analisar (${sel.length})`;
   $("#btnAnalisar").disabled = !sel.length;
   $("#listaSel").innerHTML = sel.length
@@ -290,6 +317,20 @@ function render() {
       $("#gradePessoal").innerHTML = grade(list, {selecionavel: true}, "Nenhum documento com esse filtro.");
       ligarSelecao();
     }, pessoais);
+  } else if (aba === "fatos") {
+    corpo.innerHTML = `<div class="ptitle" style="margin-top:0">fatos · registros primários</div>
+      <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
+        Só o que o documento declara como fato: leis, decretos, portarias, tratados,
+        certidões. Sem inferência, sem tese, sem achado — é o A da fórmula.</div>
+      <div class="acoes" style="margin-bottom:10px">
+        <button class="pri" id="btnFatosA" disabled>usar como A do caso (0)</button>
+        <span style="font-size:11px;color:var(--dm)">o fato entra na biblioteca do caso
+          como <b>A</b> — é o que a esteira vai comparar com a tese e com os documentos</span>
+      </div>
+      ${filtros("buscaF")}
+      <div id="gradeFatos">${gradeFatos(fatos)}</div>`;
+    ligarFiltro("buscaF", list => { $("#gradeFatos").innerHTML = gradeFatos(list); }, fatos);
+    ligarFatos();
   } else {
     corpo.innerHTML = `<div class="ptitle" style="margin-top:0">biblioteca pracinha · acervo do laboratório</div>
       <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
@@ -307,6 +348,49 @@ function render() {
   ligarSelecao();
   ligarBotoes();
   renderDetalhe();
+}
+
+function gradeFatos(list) {
+  if (!list.length) return `<div class="vazio">nenhum fato no acervo — rode o coletor.</div>`;
+  const linhas = list.map(d => {
+    const url = (d.triagem || {}).url || "";
+    const noCaso = pessoais.some(p => p.origem_id === d.id);
+    return `<tr class="linhaFato" data-id="${esc(d.id)}">
+      <td class="chk"><input type="checkbox" data-fato="${esc(d.id)}" ${noCaso ? "disabled" : ""}></td>
+      <td class="data">${esc(d.data_documento || "—")}</td>
+      <td class="tit">${esc(d.titulo || d.nome_arquivo)}</td>
+      <td><span class="badge">${esc(d.tipo || "?")}</span></td>
+      <td>${noCaso ? '<span class="badge ok">no caso</span>'
+                   : (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">fonte ↗</a>` : "—")}</td>
+    </tr>`;
+  }).join("");
+  return `<table class="fatos">
+    <thead><tr><th></th><th>data</th><th>fato registrado</th><th>tipo</th><th>fonte</th></tr></thead>
+    <tbody>${linhas}</tbody></table>`;
+}
+
+function ligarFatos() {
+  const marcar = () => {
+    const n = document.querySelectorAll("[data-fato]:checked").length;
+    const b = $("#btnFatosA");
+    if (b) { b.textContent = `usar como A do caso (${n})`; b.disabled = !n; }
+  };
+  document.querySelectorAll("[data-fato]").forEach(c => c.onchange = marcar);
+  document.querySelectorAll(".linhaFato").forEach(tr => tr.onclick = e => {
+    if (e.target.tagName === "A" || e.target.tagName === "INPUT") return;
+    abrir(tr.dataset.id, true);
+  });
+  const b = $("#btnFatosA");
+  if (b) b.onclick = async () => {
+    const ids = [...document.querySelectorAll("[data-fato]:checked")].map(c => c.dataset.fato);
+    if (!ids.length) return;
+    b.disabled = true;
+    try {
+      for (const id of ids) await api("/api/biblioteca/copiar", {id, caso: caso()});
+      toast(`${ids.length} fato(s) entram no caso como A`);
+      await carregar();
+    } catch(e) { toast(e.message, true); b.disabled = false; }
+  };
 }
 
 function ligarCards() {
@@ -349,7 +433,7 @@ function ligarFiltro(id, aplicar, base) {
     const q = (inp.value || "").toLowerCase().trim();
     const tipo = sel.value;
     aplicar(lista.filter(d => {
-      const alvo = `${d.titulo || ""} ${d.nome_arquivo || ""} ${d.tipo || ""} ${d.texto || ""}`.toLowerCase();
+      const alvo = `${d.titulo || ""} ${d.nome_arquivo || ""} ${d.tipo || ""} ${d.trecho || ""}`.toLowerCase();
       return (!q || alvo.includes(q)) && (!tipo || d.tipo === tipo);
     }));
   };
@@ -453,6 +537,14 @@ async function subir(files) {
   }
   await carregar();
 }
+
+$("#btnTese").onclick = async () => {
+  try {
+    await api("/api/esteira/tese", {caso: caso(), tese: $("#tese").value});
+    toast("tese do caso salva");
+    await carregar();
+  } catch(e) { toast(e.message, true); }
+};
 
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
