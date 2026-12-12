@@ -23,6 +23,7 @@ from datetime import date
 from pathlib import Path
 from typing import Iterable, Optional
 
+from .destrinchar import destrinchar
 from .extrair import (CONCLUSAO, CONDICAO, IMPUTACAO, PEDIDO, RETIFICACAO,
                       Trecho, contem, datas, duracoes, entidades, idades,
                       normalizar, numeros, parse_data, dispositivos, rotulos,
@@ -376,14 +377,18 @@ class Esteira:
         self._resolver(doc)
         self._atualizar(doc)
 
+        voz = ("estado" if doc.papel in ESTADO or doc.papel == "D"
+               else "cidadao" if doc.papel in CIDADAO else None)
+        dz = destrinchar(doc.texto, voz=voz)
         rel = RelatorioDoc(
             documento=doc,
             resumo=self._resumo(doc),
-            formula=self._formula(doc),
+            formula=self._formula(doc, dz),
             achados=achados,
             ausentes=self._ausentes(doc),
             estado=self.estado(),
             mudancas=self._mudancas(doc, achados),
+            destrinchamento=dz,
         )
         self.docs.append(doc)
         return rel
@@ -1040,7 +1045,7 @@ class Esteira:
         return inferir_papel(doc.tipo, doc.titulo, doc.autor, doc.texto)
 
     # -- resumo / fórmula / mudanças -----------------------------------------
-    def _formula(self, doc: Documento) -> dict:
+    def _formula(self, doc: Documento, dz: Optional[dict] = None) -> dict:
         """A fórmula do método aplicada a este documento, com o δ do papel D."""
         def textos(papel, tipos):
             return [a.texto for d in self.docs + [doc] if d.papel == papel
@@ -1070,13 +1075,18 @@ class Esteira:
                  for a in d.alegacoes if a.tipo in ("fato", "conclusao", "imputacao")]
             if c or e:
                 pares.append({"par": par, "cidadao": c[-4:], "estado": e[-4:]})
-        return {"A": [f.descricao for f in self.fatos.values()][:8],
-                "B1": textos("B1", ("pedido", "fato", "condicao"))[-6:],
-                "B2": textos("B2", ("fato", "conclusao", "imputacao"))[-6:],
-                "B3": textos("B3", ("pedido", "fato", "condicao"))[-4:],
-                "B4": textos("B4", ("fato", "conclusao", "imputacao"))[-4:],
-                "D": d_txt[:4], "delta": delta, "pares": pares,
-                "A_admissivel": admissivel}
+        out = {"A": [f.descricao for f in self.fatos.values()][:8],
+               "B1": textos("B1", ("pedido", "fato", "condicao"))[-6:],
+               "B2": textos("B2", ("fato", "conclusao", "imputacao"))[-6:],
+               "B3": textos("B3", ("pedido", "fato", "condicao"))[-4:],
+               "B4": textos("B4", ("fato", "conclusao", "imputacao"))[-4:],
+               "D": d_txt[:4], "delta": delta, "pares": pares,
+               "A_admissivel": admissivel}
+        if dz:
+            for chave in ("A", "B1", "B2", "D"):
+                extras = [i["texto"] for i in dz.get(chave, [])]
+                out[chave] = list(dict.fromkeys(extras + out[chave]))[:8]
+        return out
 
     def _resumo(self, doc: Documento) -> dict:
         pedidos = [a.texto for a in doc.alegacoes if a.tipo == "pedido"]
@@ -1202,10 +1212,12 @@ class RelatorioDoc:
     ausentes: list[dict]
     estado: dict
     mudancas: dict
+    destrinchamento: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {"documento": self.documento.to_dict(), "resumo": self.resumo,
                 "formula": self.formula,
+                "destrinchamento": self.destrinchamento,
                 "achados": [a.to_dict() for a in self.achados],
                 "ausentes": self.ausentes, "estado": self.estado,
                 "mudancas": self.mudancas}
@@ -1241,6 +1253,11 @@ class RelatorioDoc:
                       "B3": "B³", "B4": "B₄", "D": "D "}[chave]
             L.append(f"  {rotulo} ({len(itens)})")
             L.extend(f"     · {i[:150]}" for i in itens)
+        dz = self.destrinchamento.get("resumo") if self.destrinchamento else None
+        if dz:
+            L.append("")
+            L.append("DESTRINCHAMENTO AUTOMÁTICO")
+            L.append(f"  {dz['leitura']}")
         if f.get("delta") is not None:
             L.append(f"  δ = {f['delta']:.2f} — desvio: fração de A não endereçada por D")
         elif f.get("A_admissivel") is False:

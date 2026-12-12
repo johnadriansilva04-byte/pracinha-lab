@@ -1,0 +1,43 @@
+import unittest
+
+from pracinha.destrinchar import destrinchar
+
+
+ET = """RELATÓRIO DE OCORRÊNCIA
+Em 12 de março de 2026, por volta das 23h, luzes desceram sobre o campo na zona leste de São Paulo e queimaram o mato.
+O mato encontra-se queimado até a presente data.
+Três famílias relataram prejuízos materiais.
+A aparição foi registrada na Revista X em 15 de março de 2026.
+Conclui-se que o ET causou o incêndio e prejudicou a população.
+Recomenda-se que a população corra do ET, pois os ETs são muito perigosos."""
+
+
+class DestrincharTest(unittest.TestCase):
+    def test_separa_fato_tese_e_encaminhamento(self):
+        d = destrinchar(ET)
+        a = " ".join(i["texto"] for i in d["A"])
+        self.assertIn("queimaram o mato", a)
+        self.assertIn("famílias relataram", a)
+        self.assertIn("Revista X", a)
+        self.assertTrue(any(i["causal"] for i in d["B1"]))
+        self.assertEqual(d["B2"], [])
+        self.assertTrue(any("Recomenda-se" in i["texto"] for i in d["D"]))
+
+    def test_marca_fato_sem_documento_citado(self):
+        d = destrinchar(ET)
+        por_trecho = {i["texto"][:20]: i for i in d["A"]}
+        queimado = next(i for i in d["A"] if "encontra-se queimado" in i["texto"])
+        self.assertFalse(queimado["documentado"])
+        revista = next(i for i in d["A"] if "Revista X" in i["texto"])
+        self.assertTrue(revista["documentado"])
+        self.assertGreaterEqual(d["resumo"]["A_sem_documento"], 1)
+
+    def test_leitura_conta_sem_percentual(self):
+        d = destrinchar(ET)
+        leitura = d["resumo"]["leitura"]
+        self.assertIn("B₂ ausente", leitura)
+        self.assertNotIn("%", leitura)
+
+
+if __name__ == "__main__":
+    unittest.main()

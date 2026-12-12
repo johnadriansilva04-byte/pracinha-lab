@@ -443,12 +443,30 @@ function renderRelatorio(rel) {
     </div>
     <h3>fórmula aplicada — A + B¹/B₂ = D</h3>
     ${formulaHtml(rel.formula)}
+    ${destrinchamentoHtml(rel.destrinchamento)}
     ${contextoHtml(r.contexto)}
     <h3>fragilidades e contradições (${(rel.achados || []).length})</h3>${achados}
     ${ausentes ? `<h3>ausente no texto — não é contradição</h3><ul class="lista">${ausentes}</ul>` : ""}
     ${bloco("entrou", mud.entrou)}${bloco("continua pendente", mud.continua_pendente)}
     ${bloco("novo conflito", mud.novo_conflito)}${bloco("resolvido por retificação", mud.resolvido)}
   </div>`;
+}
+
+function destrinchamentoHtml(dz) {
+  if (!dz || !dz.resumo) return "";
+  const col = (k, rot) => {
+    const itens = dz[k] || [];
+    const li = itens.slice(0, 5).map(i =>
+      `<li>${esc(i.texto)}${i.documentado === false
+        ? ' <span style="color:var(--or)">sem documento citado</span>' : ""}${i.causal
+        ? ' <span style="color:var(--vi)">tese causal</span>' : ""}</li>`).join("");
+    return `<div class="fx ${k}"><div class="t">${rot} (${itens.length})</div>
+      <ul>${li || '<li style="color:var(--dm)">—</li>'}</ul></div>`;
+  };
+  return `<h3>destrinchamento automático — o que a peça trata como fato, tese e decisão</h3>
+    <div class="formula">${col("A","A · fato narrado")}${col("B1","B¹ · tese da parte")}
+    ${col("B2","B₂ · tese institucional")}${col("D","D · decisão/encaminhamento")}</div>
+    <div class="delta">${esc(dz.resumo.leitura)}</div>`;
 }
 
 function renderFinal(f) {
