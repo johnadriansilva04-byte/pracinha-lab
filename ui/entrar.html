@@ -37,6 +37,15 @@ button.enviar:disabled{opacity:.5;cursor:not-allowed}
 .nota b{color:var(--tx);font-weight:600}
 .voltar{display:inline-block;margin-top:16px;color:var(--cy);font-size:12px;text-decoration:none}
 .quem{font-family:Consolas,monospace;font-size:12px;color:var(--tx);margin-bottom:4px}
+.orcid{display:inline-flex;align-items:center;gap:6px;font-family:Consolas,monospace;
+font-size:11px;color:#c9e78a;text-decoration:none}
+.orcid svg{flex:none}
+.bloco{border-top:1px solid var(--ln);margin-top:14px;padding-top:14px}
+.bloco h4{font-family:Consolas,monospace;font-size:9.5px;letter-spacing:.16em;
+text-transform:uppercase;color:var(--dm);margin-bottom:8px}
+.passos{margin:8px 0 0 16px;font-size:11.5px;color:var(--dm);line-height:1.7}
+.passos li{margin-bottom:2px}
+.link{color:var(--cy);font-size:11.5px}
 </style>
 </head>
 <body>
@@ -75,6 +84,10 @@ button.enviar:disabled{opacity:.5;cursor:not-allowed}
 
 <script>
 const $ = s => document.querySelector(s);
+const ID_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">`
+  + `<rect width="24" height="24" rx="6" fill="#a6ce39"/>`
+  + `<text x="12" y="17" font-size="12" font-family="Arial,Helvetica,sans-serif"`
+  + ` font-weight="700" text-anchor="middle" fill="#fff">iD</text></svg>`;
 let acao = "entrar";
 
 async function api(url, corpo) {
@@ -134,12 +147,49 @@ $("#senha").addEventListener("keydown", e => { if (e.key === "Enter") $("#enviar
     if (eu.conta) {
       $("#sub").innerHTML = `<span class="quem">${eu.conta.email}</span>`
         + ` · ${eu.documentos} documento(s) no seu acervo`;
-      $("#cartao").innerHTML = `<div style="font-size:12px;color:var(--dm);line-height:1.6">`
-        + `você está dentro como <b style="color:var(--tx)">${eu.conta.nome}</b>.</div>`
-        + `<button class="enviar" id="sair">sair da conta</button>`;
+      const marca = eu.orcid
+        ? `<a class="orcid" href="https://orcid.org/${eu.orcid}" target="_blank"
+             title="seu identificador de pesquisador">${ID_SVG} ${eu.orcid}</a>`
+        : `<div style="font-size:11.5px;color:var(--dm);line-height:1.6">
+             sem ORCID ainda — o fato histórico exige autor identificado.</div>`;
+      $("#cartao").innerHTML = `<div style="font-size:12px;color:var(--dm);line-height:1.6">
+          você está dentro como <b style="color:var(--tx)">${eu.conta.nome}</b>.</div>
+        <div class="bloco"><h4>ORCID · identificador de pesquisador</h4>
+          ${marca}
+          <label>${eu.orcid ? "trocar o número" : "colar o número"}</label>
+          <input id="orcid" placeholder="0000-0000-0000-0000">
+          <button class="enviar" id="salvarOrcid">salvar ORCID</button>
+          <div class="recado" id="recadoOrcid"></div>
+          <div class="bloco" style="border:none;margin-top:10px;padding-top:0">
+            <h4>não tem? como tirar o seu</h4>
+            <ol class="passos" id="passos"></ol>
+            <a class="link" href="https://orcid.org/register" target="_blank">
+              abrir o cadastro gratuito do ORCID →</a>
+          </div>
+        </div>
+        <button class="enviar" id="sair" style="background:none;border:1px solid var(--ln);
+          color:var(--dm);margin-top:14px">sair da conta</button>`;
       $("#sair").onclick = async () => {
         await api("/api/entrar", {acao: "sair"});
         location.href = "/catalogo";
+      };
+      try {
+        const ajuda = await api("/api/orcid");
+        $("#passos").innerHTML = ajuda.passos.map(p => `<li>${p}</li>`).join("");
+      } catch (e) { /* segue sem os passos */ }
+      $("#salvarOrcid").onclick = async () => {
+        const el = $("#recadoOrcid");
+        el.textContent = "conferindo o dígito…";
+        el.className = "recado";
+        try {
+          await api("/api/entrar", {acao: "orcid", orcid: $("#orcid").value});
+          el.textContent = "ORCID conferido e guardado";
+          el.className = "recado bom";
+          setTimeout(() => location.reload(), 800);
+        } catch (e) {
+          el.textContent = e.message;
+          el.className = "recado erro";
+        }
       };
     }
   } catch (e) { /* segue como visitante */ }

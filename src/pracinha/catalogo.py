@@ -657,13 +657,19 @@ def _data_ok(texto: str) -> bool:
                 or re.fullmatch(r"\d{4}", texto))
 
 
-def propor_fato(cat: Catalogo, dados: dict, dono: str) -> dict:
+def propor_fato(cat: Catalogo, dados: dict, dono: str,
+                orcid: str = "") -> dict:
     """Fato histórico com fonte e citação. Sem os dois, não entra.
 
     A citação precisa existir no documento citado — é o que separa fato de
     opinião. Fonte em documento da estante verifica na hora; fonte externa
     entra como proposta e espera conferência.
     """
+    from . import orcid as cracha
+
+    if not cracha.valido(orcid):
+        raise ValueError("fato exige autor identificado: informe seu ORCID "
+                         "(16 dígitos, o último é conferido)")
     titulo = " ".join((dados.get("titulo") or "").split())
     fonte = (dados.get("fonte") or "").strip()
     citacao = " ".join((dados.get("citacao") or "").split())
@@ -696,7 +702,7 @@ def propor_fato(cat: Catalogo, dados: dict, dono: str) -> dict:
 
     tri = {"dono": dono, "publico": True, "fonte": fonte, "citacao": citacao,
            "status_fato": "verificado" if verificado else "proposto",
-           "proposto_em": _agora()}
+           "orcid": cracha.normalizar(orcid), "proposto_em": _agora()}
     if citado:
         tri["documento_id"] = doc_id
     return cat.inserir({

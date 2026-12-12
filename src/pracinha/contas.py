@@ -49,7 +49,8 @@ class Contas:
           nome      text,
           sal       text not null,
           senha     text not null,
-          criado_em text not null
+          criado_em text not null,
+          orcid     text
         );
         create table if not exists sessoes (
           token     text primary key,
@@ -61,6 +62,10 @@ class Contas:
         create index if not exists sessoes_conta_idx on sessoes (conta_id);
         create index if not exists sessoes_anon_idx on sessoes (anon_id);
         """)
+        colunas = {r["name"] for r in
+                   self.conn.execute("pragma table_info(contas)").fetchall()}
+        if "orcid" not in colunas:
+            self.conn.execute("alter table contas add column orcid text")
         self.conn.commit()
 
     # ------------------------------------------------------------ conta
@@ -102,7 +107,25 @@ class Contas:
     @staticmethod
     def _conta(linha) -> dict:
         return {"id": linha["id"], "email": linha["email"],
-                "nome": linha["nome"], "criado_em": linha["criado_em"]}
+                "nome": linha["nome"], "criado_em": linha["criado_em"],
+                "orcid": linha["orcid"] or ""}
+
+    def definir_orcid(self, conta_id: str, numero: str) -> dict:
+        from . import orcid
+
+        if not orcid.valido(numero):
+            raise ValueError("ORCID inválido — são 16 dígitos e o último é "
+                             "conferido; copie do seu perfil em orcid.org")
+        limpo = orcid.normalizar(numero)
+        repetido = self.conn.execute(
+            "select id from contas where orcid = ? and id != ?",
+            (limpo, conta_id)).fetchone()
+        if repetido:
+            raise ValueError("este ORCID já está em outra conta")
+        self.conn.execute("update contas set orcid = ? where id = ?",
+                          (limpo, conta_id))
+        self.conn.commit()
+        return self.obter(conta_id)
 
     def trocar_senha(self, conta_id: str, atual: str, nova: str) -> bool:
         linha = self.conn.execute("select * from contas where id = ?",

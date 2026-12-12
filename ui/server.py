@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import sim_service
 from pracinha import armazenamento, calibracao, catalogo as estante
+from pracinha import orcid as cracha
 from pracinha.contas import Contas
 from pracinha.catalogo import (abrir_catalogo, analisar_selecionados, catalogar,
                                copiar_para_caso, garantir_biblioteca)
@@ -336,6 +337,10 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("catalogo.html")
         elif url.path == "/entrar":
             self._pagina("entrar.html")
+        elif url.path == "/api/orcid":
+            self._json(200, {"registro": cracha.REGISTRO,
+                             "explicacao": cracha.EXPLICACAO,
+                             "passos": cracha.como_tirar()})
         elif url.path == "/api/catalogo/arquivo":
             doc_id = (qs.get("id") or [""])[0]
             eu = self._eu()
@@ -357,6 +362,7 @@ class Handler(BaseHTTPRequestHandler):
                     if estante.dono_de(d) == eu["meu"]]
             self._json(200, {
                 "conta": eu["conta"],
+                "orcid": (eu["conta"] or {}).get("orcid", ""),
                 "anonimo": eu["conta"] is None,
                 "meu": eu["meu"],
                 "documentos": len(meus),
@@ -607,6 +613,16 @@ class Handler(BaseHTTPRequestHandler):
                     conta = CONTAS.criar(corpo.get("email", ""),
                                          corpo.get("senha", ""),
                                          corpo.get("nome", ""))
+                elif acao == "orcid":
+                    eu = self._eu()
+                    if not eu["conta"]:
+                        self._json(401, {"erro": "entre na conta para cadastrar "
+                                                 "o ORCID"})
+                        return
+                    conta = CONTAS.definir_orcid(eu["conta"]["id"],
+                                                 corpo.get("orcid", ""))
+                    self._json(200, {"conta": conta})
+                    return
                 elif acao == "sair":
                     atual = self._eu()
                     CONTAS.encerrar(atual["token"])
@@ -630,10 +646,20 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/fatos/propor":
             corpo = self._corpo()
             eu = self._eu()
+            if not eu["conta"]:
+                self._json(401, {"erro": "fato exige autor identificado: crie "
+                                         "conta e informe seu ORCID"})
+                return
+            if not cracha.valido(eu["conta"].get("orcid", "")):
+                self._json(400, {"erro": "cadastre seu ORCID antes de propor um "
+                                         "fato", "falta_orcid": True,
+                                 "registro": cracha.REGISTRO})
+                return
             try:
                 antes = [d for d in _cat().listar(acervo="fatos")
                          if estante.dono_de(d) == eu["meu"]]
-                fato = estante.propor_fato(_cat(), corpo, eu["meu"])
+                fato = estante.propor_fato(_cat(), corpo, eu["meu"],
+                                           eu["conta"]["orcid"])
                 conquista = None
                 if not antes:
                     conquista = "primeiro fato no acervo"

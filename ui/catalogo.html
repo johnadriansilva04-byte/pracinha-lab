@@ -37,6 +37,8 @@ table.fatos tr.linhaFato:hover{background:var(--p1)}
 table.fatos td.data{font-family:Consolas,monospace;color:var(--cy);white-space:nowrap}
 table.fatos td.tit{max-width:640px}
 table.fatos td.chk{width:26px}
+.orcid{display:inline-flex;align-items:center;vertical-align:middle;margin-left:6px}
+.orcid svg{display:block}
 .formfato{background:var(--p1);border:1px solid var(--ln);border-radius:11px;
 padding:12px;margin-bottom:12px}
 .formfato label{display:block;font-family:Consolas,monospace;font-size:9.5px;
@@ -201,7 +203,11 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
 
 <script>
 const $ = s => document.querySelector(s);
-let eu = {meu: "", conta: null, anonimo: true};
+let eu = {meu: "", conta: null, anonimo: true, orcid: ""};
+const ID_SVG = `<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">`
+  + `<rect width="24" height="24" rx="6" fill="#a6ce39"/>`
+  + `<text x="12" y="17" font-size="12" font-family="Arial,Helvetica,sans-serif"`
+  + ` font-weight="700" text-anchor="middle" fill="#fff">iD</text></svg>`;
 
 async function carregarEu() {
   try {
@@ -419,6 +425,20 @@ e diz o que procurar em cada documento</span>
           citação — o resto é opinião</span>
       </div>
       <div id="formFato" class="formfato" style="display:none">
+        <div id="fOrcid" style="display:none">
+          <div style="font-size:11.5px;color:var(--yl);line-height:1.6">
+            fato exige autor identificado. cole seu ORCID — 16 dígitos, o último
+            é conferido na hora.</div>
+          <label>ORCID</label>
+          <input id="fOrcidNum" placeholder="0000-0000-0000-0000">
+          <div class="acoes" style="margin-top:8px">
+            <button class="pri" id="fSalvarOrcid">salvar ORCID</button>
+            <a href="https://orcid.org/register" target="_blank"
+               style="font-size:11px">não tem? tira o seu em 2 minutos →</a>
+          </div>
+          <div id="fRecadoOrcid" style="font-size:11px;color:var(--dm);margin-top:6px"></div>
+        </div>
+        <div id="fCampos">
         <label>data do fato</label>
         <input id="fData" placeholder="dd/mm/aaaa ou aaaa">
         <label>o que aconteceu</label>
@@ -432,14 +452,34 @@ e diz o que procurar em cada documento</span>
           <button id="fCancelar">cancelar</button>
           <span id="fRecado" style="font-size:11px;color:var(--dm)"></span>
         </div>
+        </div>
       </div>
       ${filtros("buscaF")}
       <div id="gradeFatos">${gradeFatos(fatos)}</div>`;
     ligarFiltro("buscaF", list => { $("#gradeFatos").innerHTML = gradeFatos(list); }, fatos);
     ligarFatos();
     $("#btnPropor").onclick = () => {
+      if (!eu.conta) {
+        toast("fato exige autor identificado — crie conta e informe seu ORCID", true);
+        setTimeout(() => location.href = "/entrar", 900);
+        return;
+      }
+      const falta = !eu.orcid;
+      $("#fOrcid").style.display = falta ? "block" : "none";
+      $("#fCampos").style.display = falta ? "none" : "block";
       const f = $("#formFato");
       f.style.display = f.style.display === "none" ? "block" : "none";
+    };
+    $("#fSalvarOrcid").onclick = async () => {
+      const el = $("#fRecadoOrcid");
+      el.textContent = "conferindo o dígito…";
+      try {
+        await api("/api/entrar", {acao: "orcid", orcid: $("#fOrcidNum").value});
+        await carregarEu();
+        el.textContent = "ORCID conferido — agora dá para propor o fato";
+        $("#fOrcid").style.display = "none";
+        $("#fCampos").style.display = "block";
+      } catch (e) { el.textContent = e.message; }
     };
     $("#fCancelar").onclick = () => { $("#formFato").style.display = "none"; };
     $("#fEnviar").onclick = async () => {
@@ -476,10 +516,26 @@ e diz o que procurar em cada documento</span>
   renderDetalhe();
 }
 
+function seloOrcid(d) {
+  const numero = (d.triagem || {}).orcid || "";
+  if (!numero) return "";
+  return `<a class="orcid" href="https://orcid.org/${encodeURIComponent(numero)}"
+    target="_blank" rel="noopener" title="autor identificado por ORCID ${esc(numero)}"
+    onclick="event.stopPropagation()">${ID_SVG}</a>`;
+}
+
 function gradeFatos(list) {
   if (!list.length) return `<div class="vazio">nenhum fato no acervo — rode o coletor.</div>`;
   const linhas = list.map(d => {
-    const url = (d.triagem || {}).url || "";
+    const tri = d.triagem || {};
+    const url = tri.url || "";
+    const docId = tri.documento_id || "";
+    const nexo = url
+      ? `<a href="${esc(url)}" target="_blank" rel="noopener">fonte ↗</a>`
+      : docId
+        ? `<a href="/api/catalogo/arquivo?id=${encodeURIComponent(docId)}"
+             target="_blank" rel="noopener" title="abrir o documento citado">documento ↗</a>`
+        : "—";
     const macro = macroFatos.some(m => m.id === d.id);
     return `<tr class="linhaFato" data-id="${esc(d.id)}">
       <td class="chk"><input type="checkbox" data-fato="${esc(d.id)}" ${macro ? "disabled" : ""}></td>
@@ -490,8 +546,7 @@ function gradeFatos(list) {
           ? '<span class="badge ok">verificado</span>'
           : (d.triagem || {}).status_fato === "proposto"
             ? '<span class="badge warn">proposto</span>' : ""}</td>
-      <td>${macro ? '<span class="badge ok">declarado</span>'
-                  : (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">fonte ↗</a>` : "—")}</td>
+      <td>${macro ? '<span class="badge ok">declarado</span>' : nexo}${seloOrcid(d)}</td>
     </tr>`;
   }).join("");
   return `<table class="fatos">
