@@ -20,6 +20,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+
+from . import nuvem
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -644,6 +646,10 @@ def analisar_selecionados(cat: Catalogo, est: Esteira,
         })
         rel = est.processar(doc)
         cat.marcar_analisado(linha["id"], len(rel.achados))
+        nuvem.registrar_leitura(
+            linha["id"], est.caso_id, doc_id,
+            categoria=(linha.get("triagem") or {}).get("tipo") or linha.get("tipo"),
+            papel=linha.get("papel"), achados=len(rel.achados))
         saida.append({"catalogo_id": linha["id"], "doc": doc_id,
                       "achados": len(rel.achados)})
     return saida

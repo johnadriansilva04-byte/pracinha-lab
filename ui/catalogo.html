@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pracinha Lab — biblioteca e catalogador</title>
 <style>
+.leit{display:flex;gap:10px;align-items:baseline;font-size:12px;padding:6px 0;
+border-bottom:1px solid rgba(28,39,64,.5)}
+.leit b{font-family:Consolas,monospace;font-size:11.5px;color:var(--cy);font-weight:600;
+min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leit span{color:var(--dm);font-size:11px}
+.leit .ach{margin-left:auto;white-space:nowrap}
 :root{--bg:#07090f;--p1:#0d1220;--p2:#111a2e;--ln:#1c2740;--tx:#dbe4f5;--dm:#7d8aa8;
 --cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa;--or:#fb923c}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -167,6 +173,7 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
   <div class="tabs">
     <button class="tab on" data-aba="recepcao">recepção</button>
     <button class="tab" data-aba="triagem">triagem <span class="n" id="nTriagem"></span></button>
+    <button class="tab" data-aba="leitura">leitura <span class="n" id="nLeitura"></span></button>
     <button class="tab" data-aba="pessoal">biblioteca pessoal <span class="n" id="nPessoal"></span></button>
     <button class="tab" data-aba="pracinha">biblioteca pracinha <span class="n" id="nPracinha"></span></button>
     <button class="tab" data-aba="fatos">fatos <span class="n" id="nFatos"></span></button>
@@ -397,6 +404,31 @@ function render() {
         O que cada documento é, de que trata e qual seu papel no método — com o sinal
         e a linha que sustentaram a classificação. Clique para conferir e corrigir.</div>
       ${grade(pessoais, {}, "Nada triado neste caso. Suba arquivos na recepção.")}`;
+  } else if (aba === "leitura") {
+    corpo.innerHTML = `<div class="ptitle" style="margin-top:0">leitura · o que já passou pelo motor</div>
+      <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
+        Documento que entrou na estante e ainda não foi lido fica na fila. Quando o motor
+        lê, ele passa para lidos, com a categoria que a triagem apontou e o número de achados.
+        Esse registro vive no Supabase, não no disco da máquina.</div>
+      <div id="painelLeitura" class="vazio">carregando…</div>`;
+    (async () => {
+      const j = await api("/api/leituras?caso=" + encodeURIComponent(caso()));
+      const lidos = j.leituras || [], fila = j.fila || [];
+      $("#nLeitura").textContent = `(${j.lidos}/${j.lidos + j.pendentes})`;
+      const linhaLido = l => `<div class="leit"><b>${esc(l.doc_id || "")}</b>
+        <span>${esc(l.categoria || "sem categoria")}</span>
+        <span class="ach">${l.achados ? l.achados + " achado(s)" : "limpo"}</span></div>`;
+      const linhaFila = d => `<div class="leit"><b>${esc((d.titulo || d.id).slice(0, 58))}</b>
+        <span>${esc(d.tipo || "")}</span></div>`;
+      $("#painelLeitura").className = "";
+      $("#painelLeitura").innerHTML = `
+        <div class="ptitle">lidos e categorizados · ${j.lidos}</div>
+        ${lidos.length ? lidos.map(linhaLido).join("")
+          : '<div style="font-size:11.5px;color:var(--dm)">nada lido ainda</div>'}
+        <div class="ptitle" style="margin-top:16px">na fila · ${j.pendentes}</div>
+        ${fila.length ? fila.slice(0, 60).map(linhaFila).join("")
+          : '<div style="font-size:11.5px;color:var(--dm)">fila vazia</div>'}`;
+    })();
   } else if (aba === "pessoal") {
     corpo.innerHTML = `<div class="ptitle" style="margin-top:0">biblioteca pessoal · ${esc(caso())}</div>
       ${filtros("busca")}

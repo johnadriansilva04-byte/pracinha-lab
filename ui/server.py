@@ -18,7 +18,7 @@ from urllib.parse import urlparse, parse_qs
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import sim_service
-from pracinha import armazenamento, calibracao, catalogo as estante
+from pracinha import nuvem, armazenamento, calibracao, catalogo as estante
 from pracinha import orcid as cracha
 from pracinha.contas import Contas
 from pracinha.catalogo import (abrir_catalogo, analisar_selecionados, catalogar,
@@ -233,8 +233,11 @@ def linha_producao(est: Esteira) -> dict:
 def _esteira(caso: str) -> Esteira:
     caso = _slug(caso)
     if caso not in ESTEIRAS:
+        estado = nuvem.carregar_esteira(caso)
         path = EST_DIR / f"{caso}.json"
-        if path.exists():
+        if estado:
+            ESTEIRAS[caso] = Esteira.from_dict(estado)
+        elif path.exists():
             ESTEIRAS[caso] = Esteira.from_dict(json.loads(path.read_text("utf-8")))
         else:
             macro = _pesquisa()
@@ -246,6 +249,14 @@ def _esteira(caso: str) -> Esteira:
 
 def _todos_casos() -> list[Esteira]:
     vistos: dict[str, Esteira] = dict(ESTEIRAS)
+    for caso in nuvem.casos():
+        if caso not in vistos:
+            estado = nuvem.carregar_esteira(caso)
+            if estado:
+                try:
+                    vistos[caso] = Esteira.from_dict(estado)
+                except Exception:
+                    pass
     if EST_DIR.exists():
         for path in sorted(EST_DIR.glob("*.json")):
             if path.stem not in vistos:
@@ -258,9 +269,14 @@ def _todos_casos() -> list[Esteira]:
 
 
 def _salvar(est: Esteira) -> None:
-    EST_DIR.mkdir(parents=True, exist_ok=True)
-    (EST_DIR / f"{est.caso_id}.json").write_text(
-        json.dumps(est.to_dict(), ensure_ascii=False), encoding="utf-8")
+    estado = est.to_dict()
+    nuvem.salvar_esteira(est.caso_id, estado)
+    try:
+        EST_DIR.mkdir(parents=True, exist_ok=True)
+        (EST_DIR / f"{est.caso_id}.json").write_text(
+            json.dumps(estado, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -358,6 +374,12 @@ class Handler(BaseHTTPRequestHandler):
                 "supabase_key": bool(os.environ.get("SUPABASE_KEY")
                                      or os.environ.get("SUPABASE_SERVICE_KEY")),
             })
+        elif url.path == "/api/leituras":
+            caso = (qs.get("caso") or [""])[0] or None
+            feitas = nuvem.leituras(caso)
+            fila = nuvem.pendentes()
+            self._json(200, {"lidos": len(feitas), "pendentes": len(fila),
+                             "leituras": feitas[:200], "fila": fila[:200]})
         elif url.path == "/api/caso-de-estudo":
             arquivo = DADOS / "caso_estudo.json"
             if arquivo.exists():
