@@ -50,13 +50,23 @@ class DestrincharTest(unittest.TestCase):
         self.assertTrue(d["A"][0].get("principal"))
         self.assertIn("queimaram o mato", d["resumo"]["principal"])
 
+    def test_d_paralelo_contrasta_documento_e_metodo(self):
+        est = Esteira("et")
+        rel = est.processar(Documento.from_dict({
+            "id": "doc_01", "tipo": "relatório", "papel": "A",
+            "titulo": "Relato de aparição", "texto": ET}))
+        dp = rel.d_paralelo
+        self.assertTrue(any("Recomenda-se" in t for t in dp["real"]))
+        self.assertTrue(dp["metodo"])
+        self.assertTrue(dp["divergencia"])
+
     def test_auditoria_formula_b1_a_partir_do_achado(self):
         est = Esteira("et")
         rel = est.processar(Documento.from_dict({
             "id": "doc_01", "tipo": "relatório", "papel": "A",
             "titulo": "Relato de aparição", "texto": ET}))
         codigos = [i["codigo"] for i in rel.b1_sugerido]
-        self.assertIn("B1-CAU", codigos)
+        self.assertIn("GEN-03", codigos)
         self.assertTrue(all(i["local"]["documento"] == "doc_01"
                             for i in rel.b1_sugerido))
 

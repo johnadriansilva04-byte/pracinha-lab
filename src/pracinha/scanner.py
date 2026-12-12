@@ -344,8 +344,9 @@ def inferir_papel(tipo: str, titulo: str, autor: str, texto: str) -> Optional[st
 class Esteira:
     """Estado acumulado de um caso — um documento por vez, append-only."""
 
-    def __init__(self, caso_id: str):
+    def __init__(self, caso_id: str, tese: str = ""):
         self.caso_id = caso_id
+        self.tese = tese
         self.docs: list[Documento] = []
         self.fatos: dict[str, Fato] = {}
         self.pendencias: list[Pendencia] = []
@@ -362,6 +363,8 @@ class Esteira:
         if any(d.id == doc.id for d in self.docs):
             raise ValueError(f"documento já processado: {doc.id}")
 
+        voz = "cidadao" if doc.papel in CIDADAO else "relator"
+        dz = destrinchar(doc.texto, voz=voz)
         achados: list[Achado] = []
         achados += self._cronologia(doc)
         achados += self._contradicao(doc)
@@ -369,6 +372,7 @@ class Esteira:
         achados += self._generico(doc)
         achados += self._desvio(doc)
         achados += self._aritmetica(doc)
+        achados += self._salto_causal(doc, dz)
 
         for a in achados:
             self._n += 1
@@ -377,8 +381,6 @@ class Esteira:
         self._resolver(doc)
         self._atualizar(doc)
 
-        voz = "cidadao" if doc.papel in CIDADAO else "relator"
-        dz = destrinchar(doc.texto, voz=voz)
         rel = RelatorioDoc(
             documento=doc,
             resumo=self._resumo(doc),
@@ -389,6 +391,7 @@ class Esteira:
             mudancas=self._mudancas(doc, achados),
             destrinchamento=dz,
             b1_sugerido=self._b1_sugerido(doc, achados, dz),
+            d_paralelo=self._d_paralelo(achados, dz),
         )
         self.docs.append(doc)
         return rel
@@ -409,6 +412,31 @@ class Esteira:
         "ARI": lambda a: f"A conta não fecha ({a.diz}); {a.porque}",
     }
 
+    _D_METODO = {
+        "CRO": "refazer a narrativa a partir do fato: o documento não pode "
+               "registrar o que ainda não ocorreu.",
+        "CTR": "suspender o uso do dado até retificação formal.",
+        "OMS": "decidir sobre o ponto omitido antes de concluir.",
+        "GEN": "substituir a etiqueta por fato, data, conduta e prova.",
+        "DES": "decidir sobre o pedido central, não sobre outro.",
+        "ARI": "corrigir a conta antes de decidir.",
+    }
+
+    def _d_paralelo(self, achados: list[Achado], dz: dict) -> dict:
+        """O que o documento diz que é × o que o método diz que deveria ser."""
+        real = [i["texto"] for i in dz.get("D", [])]
+        metodo: list[str] = []
+        for a in achados:
+            t = self._D_METODO.get(a.padrao)
+            if t and t not in metodo:
+                metodo.append(t)
+        if not metodo:
+            metodo = ["o resultado declarado é compatível com o que A e B¹ "
+                      "sustentam; nenhuma correção de resultado."]
+        return {"real": real, "metodo": metodo,
+                "divergencia": bool(achados),
+                "sem_resultado": not real}
+
     def _b1_sugerido(self, doc: Documento, achados: list[Achado],
                      dz: dict) -> list[dict]:
         """Rascunha a réplica do cidadão a partir do que a auditoria encontrou."""
@@ -421,8 +449,12 @@ class Esteira:
                 continue
             out.append({"texto": modelo(a), "de": a.id, "codigo": a.codigo,
                         "local": a.local.to_dict()})
+        ja = {(i["local"].get("linha"), normalizar(i["local"].get("trecho", ""))[:40])
+              for i in out}
         for i in dz.get("B2", []):
             if not i.get("causal"):
+                continue
+            if (i.get("linha"), normalizar(i["texto"])[:40]) in ja:
                 continue
             out.append({
                 "texto": (f"A peça afirma causalidade (\"{i['texto'][:140]}\") sem "
@@ -681,6 +713,26 @@ class Esteira:
                 f'a peça anterior registrou: "{p.texto[:160]}" — e este documento '
                 "não enfrenta o ponto, sem dizer por que o deixa de fora.",
                 confronta=[p.local], metadados={"pendencia": p.id}))
+        return out
+
+    def _salto_causal(self, doc: Documento, dz: dict) -> list[Achado]:
+        """Conclusão causal apresentada como fato, sem documento que a sustente."""
+        out: list[Achado] = []
+        vistos = {(a.local.linha, normalizar(a.local.trecho)[:50])
+                  for a in self.achados}
+        for i in dz.get("B2", []) + dz.get("B1", []):
+            if not i.get("causal") or i.get("documentado"):
+                continue
+            chave = (i.get("linha"), normalizar(i["texto"])[:50])
+            if chave in vistos:
+                continue
+            vistos.add(chave)
+            out.append(Achado(
+                0, "GEN-03", "GEN", "media",
+                Local(doc.id, i.get("secao", ""), i.get("linha"), i["texto"]),
+                i["texto"],
+                "conclusão causal apresentada como fato, sem documento citado "
+                "que a comprove.", metadados={"tipo": "causal"}))
         return out
 
     def _generico(self, doc: Documento) -> list[Achado]:
@@ -1034,6 +1086,7 @@ class Esteira:
 
         return {
             "caso": self.caso_id,
+            "tese": self.tese,
             "documentos": [_doc(d) for d in self.docs],
             "A": [f.to_dict() for f in self.fatos.values()],
             "B1": [_doc(d) for d in self.docs if d.papel == "B1"],
@@ -1179,6 +1232,43 @@ class Esteira:
                           if a.status == "resolvido" and a.resolvido_por == doc.id],
         }
 
+    def _direcao(self) -> dict:
+        """O que a auditoria encontrou e o que ainda falta olhar, frente à tese."""
+        if not self.tese:
+            return {"tese": "", "leitura": "sem tese prévia declarada — "
+                                           "o caso só descreve o que encontra."}
+        vazios = {"provar", "mostrar", "demonstrar", "verificar", "analisar",
+                  "entender", "afirmar", "afirmada", "dizer", "falar", "querer",
+                  "quero", "preciso", "buscar", "trata", "fazer"}
+        termos = [t for t in termos_de(self.tese, 12)
+                  if len(t) >= 5 and t not in vazios]
+        radicais = {t[:6] for t in termos}
+        corpus = normalizar(" ".join(d.texto for d in self.docs))
+        ausentes = [t for t in termos if t[:6] not in corpus]
+        tocam = [a for a in self.achados
+                 if any(r in normalizar(f"{a.diz} {a.porque} {a.local.trecho}")
+                        for r in radicais)]
+        com_achado = {a.local.documento for a in self.achados}
+        sem_achado = [d.id for d in self.docs if d.id not in com_achado]
+        por_padrao: dict[str, int] = {}
+        for a in self.achados:
+            por_padrao[a.codigo[:3]] = por_padrao.get(a.codigo[:3], 0) + 1
+        if not self.achados:
+            leitura = (f"nada encontrado nos {len(self.docs)} documento(s): "
+                       "nenhuma inconsistência localizada no texto analisado.")
+        else:
+            mecanismos = ", ".join(f"{k} {v}" for k, v in
+                                   sorted(por_padrao.items(), key=lambda kv: -kv[1]))
+            leitura = (f"{len(self.achados)} achado(s) em {len(com_achado)} de "
+                       f"{len(self.docs)} documento(s) — mecanismos: {mecanismos}; "
+                       f"{len(tocam)} citam termo da tese.")
+        return {"tese": self.tese, "achados": len(self.achados),
+                "por_padrao": por_padrao,
+                "tocam": [a.to_dict() for a in tocam[:6]],
+                "documentos_sem_achado": sem_achado,
+                "termos_ausentes": ausentes,
+                "leitura": leitura}
+
     # -- resumo final do caso ----------------------------------------------
     def resumo_final(self) -> dict:
         por_padrao: dict[str, int] = {}
@@ -1213,6 +1303,8 @@ class Esteira:
             "fracionamento": self.fracionamento()["so_na_parte"],
             "mais_imediatos": [a.to_dict() for a in imediatos[:8]],
             "temas": temas_caso,
+            "tese": self.tese,
+            "direcao": self._direcao(),
             "convergencia": {
                 "documentos_com_achado": n_docs_com,
                 "documentos": len(self.docs),
@@ -1230,7 +1322,7 @@ class Esteira:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Esteira":
-        est = cls(d.get("caso", "caso"))
+        est = cls(d.get("caso", "caso"), str(d.get("tese") or ""))
         for raw in d.get("documentos", []):
             est.processar(Documento.from_dict(raw))
         return est
@@ -1253,12 +1345,14 @@ class RelatorioDoc:
     mudancas: dict
     destrinchamento: dict = field(default_factory=dict)
     b1_sugerido: list[dict] = field(default_factory=list)
+    d_paralelo: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {"documento": self.documento.to_dict(), "resumo": self.resumo,
                 "formula": self.formula,
                 "destrinchamento": self.destrinchamento,
                 "b1_sugerido": self.b1_sugerido,
+                "d_paralelo": self.d_paralelo,
                 "achados": [a.to_dict() for a in self.achados],
                 "ausentes": self.ausentes, "estado": self.estado,
                 "mudancas": self.mudancas}
@@ -1294,6 +1388,16 @@ class RelatorioDoc:
                       "B3": "B³", "B4": "B₄", "D": "D "}[chave]
             L.append(f"  {rotulo} ({len(itens)})")
             L.extend(f"     · {i[:150]}" for i in itens)
+        dp = self.d_paralelo or {}
+        if dp.get("real") or dp.get("metodo"):
+            L.append("")
+            L.append("D PARALELO — O QUE O DOCUMENTO DIZ × O QUE O MÉTODO DIZ")
+            for t in dp.get("real", []):
+                L.append(f"  diz ......... {t[:180]}")
+            if dp.get("sem_resultado"):
+                L.append("  diz ......... (o documento não declara resultado)")
+            for t in dp.get("metodo", []):
+                L.append(f"  deveria ..... {t[:180]}")
         if self.b1_sugerido:
             L.append("")
             L.append("B¹ SUGERIDO PELA AUDITORIA (réplica do cidadão)")
@@ -1375,6 +1479,17 @@ def texto_final(est: Esteira) -> str:
         L.append("TEMAS DO CASO (vocabulário dos próprios documentos)")
         L.append("  " + " · ".join(f"{k} ({v} doc.)" for k, v in
                                    sorted(r["temas"].items(), key=lambda kv: -kv[1])))
+    if r.get("direcao") and r["direcao"].get("tese"):
+        d = r["direcao"]
+        L.append("")
+        L.append("DIREÇÃO — FRENTE À TESE PRÉVIA")
+        L.append(f"  tese ....... {d['tese']}")
+        L.append(f"  leitura .... {d['leitura']}")
+        if d["documentos_sem_achado"]:
+            L.append("  sem achado .. " + ", ".join(d["documentos_sem_achado"]))
+        if d["termos_ausentes"]:
+            L.append("  não achado .. " + ", ".join(d["termos_ausentes"]) +
+                     " (termo da tese sem ocorrência no corpus)")
     L.append("")
     L.append("CONVERGÊNCIA")
     L.append(f"  documentos com achado .... {c['documentos_com_achado']} "

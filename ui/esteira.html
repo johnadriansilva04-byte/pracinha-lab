@@ -184,7 +184,9 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
 <div class="wrap">
   <div class="top">
     <div class="logo">◈ PRACINHA<b>LAB</b> · ESTEIRA</div>
-    <input id="caso" value="civil_tjsc" style="width:170px" title="nome do caso">
+    <input id="caso" value="civil_tjsc" style="width:130px" title="nome do caso">
+    <input id="tese" placeholder="tese prévia do caso" style="width:250px"
+           title="o que você quer provar com este conjunto de documentos">
     <button id="btnNovo">novo caso</button>
     <select id="exemplo" style="width:260px"></select>
     <button id="btnExemplo">▶ rodar exemplo</button>
@@ -325,6 +327,7 @@ async function abrir(id) {
 async function carregar(selecionarUltimo = true) {
   const j = await api("/api/esteira?caso=" + encodeURIComponent(caso()));
   estado = j.estado;
+  $("#tese").value = j.final.tese || "";
   renderLista();
   if (estado.documentos.length && selecionarUltimo) {
     await abrir(estado.documentos.at(-1).id);
@@ -445,12 +448,23 @@ function renderRelatorio(rel) {
     ${formulaHtml(rel.formula)}
     ${destrinchamentoHtml(rel.destrinchamento)}
     ${b1SugeridoHtml(rel.b1_sugerido)}
+    ${dParaleloHtml(rel.d_paralelo)}
     ${contextoHtml(r.contexto)}
     <h3>fragilidades e contradições (${(rel.achados || []).length})</h3>${achados}
     ${ausentes ? `<h3>ausente no texto — não é contradição</h3><ul class="lista">${ausentes}</ul>` : ""}
     ${bloco("entrou", mud.entrou)}${bloco("continua pendente", mud.continua_pendente)}
     ${bloco("novo conflito", mud.novo_conflito)}${bloco("resolvido por retificação", mud.resolvido)}
   </div>`;
+}
+
+function dParaleloHtml(d) {
+  if (!d || (!(d.real || []).length && !(d.metodo || []).length)) return "";
+  const col = (t, itens, vazio) => `<div class="fx D"><div class="t">${t} (${(itens||[]).length})</div>
+    <ul>${(itens || []).map(i => `<li>${esc(i)}</li>`).join("") || `<li style="color:var(--dm)">${vazio}</li>`}</ul></div>`;
+  return `<h3>D paralelo — o que o documento diz que é × o que o método diz que deveria ser</h3>
+    <div class="formula">${col("D · o documento diz", d.real, "não declara resultado")}
+    ${col("D · o método diz", d.metodo, "—")}</div>
+    ${d.divergencia ? '<div class="delta">o resultado declarado não é o que A e B¹ sustentam — a diferença está nos achados acima.</div>' : ""}`;
 }
 
 function b1SugeridoHtml(itens) {
@@ -487,7 +501,15 @@ function renderFinal(f) {
     `<li>${esc(x.fato)} <span style="color:var(--dm)">(origem ${esc(x.origem)}; só em ${esc((x.parte||[]).join(", "))})</span></li>`).join("");
   const div = document.createElement("div");
   div.className = "final";
+  const d = f.direcao || {};
+  const direcao = d.tese ? `<div class="delta" style="display:block;line-height:1.7">
+      <b>tese prévia</b> · ${esc(d.tese)}<br>
+      <b>direção</b> · ${esc(d.leitura)}
+      ${(d.documentos_sem_achado || []).length ? `<br><b>sem achado</b> · ${esc(d.documentos_sem_achado.join(", "))}` : ""}
+      ${(d.termos_ausentes || []).length ? `<br><b>não encontrado</b> · ${esc(d.termos_ausentes.join(", "))}` : ""}
+    </div>` : "";
   div.innerHTML = `<h2 style="font-size:15px">Resumo final — ${esc(f.caso)}</h2>
+    ${direcao}
     <div class="sub" style="font-family:Consolas,monospace;font-size:11px;color:var(--dm);margin-bottom:12px">
       ${f.n_documentos} documento(s): A ${p.A||0} · B¹ ${p.B1||0} · B₂ ${p.B2||0} · D ${p.D||0}</div>
     ${f.convergencia ? `<p style="font-size:12px;margin-bottom:10px">
@@ -612,6 +634,13 @@ $("#painelCasos").onclick = e => {
   if (e.target.id === "painelCasos") $("#painelCasos").classList.remove("on");
 };
 $("#caso").onchange = () => carregar();
+$("#tese").onchange = async () => {
+  try {
+    const j = await api("/api/esteira/tese", {caso: caso(), tese: $("#tese").value});
+    renderFinal(await api("/api/esteira?caso=" + encodeURIComponent(caso())).then(x => x.final));
+    toast(j.direcao?.leitura || "tese registrada");
+  } catch (e) { toast(e.message, true); }
+};
 carregarExemplos().then(() => {
   const params = new URLSearchParams(location.search);
   if (params.get("caso")) $("#caso").value = params.get("caso");

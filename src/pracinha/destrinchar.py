@@ -81,9 +81,11 @@ def destrinchar(texto: str, voz: Optional[str] = None) -> dict:
         if _D.search(n):
             saida["D"].append(_item(tr))
         elif _B2.search(n):
-            saida["B2"].append(_item(tr))
+            saida["B2"].append(_item(tr, causal=bool(_CAUSAL.search(n)),
+                                     documentado=bool(_FONTE.search(n))))
         elif _B1.search(n):
-            saida["B1"].append(_item(tr, causal=bool(_CAUSAL.search(n))))
+            saida["B1"].append(_item(tr, causal=bool(_CAUSAL.search(n)),
+                                     documentado=bool(_FONTE.search(n))))
         elif _A.search(n) or (_DATA.search(t) and not _MODAL.search(n)):
             saida["A"].append(_item(
                 tr, documentado=bool(_DATA.search(t)) and bool(_FONTE.search(n))))

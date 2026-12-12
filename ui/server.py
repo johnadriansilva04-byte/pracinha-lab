@@ -279,6 +279,15 @@ class Handler(BaseHTTPRequestHandler):
                                  "final": est.resumo_final()})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
+        elif url.path == "/api/esteira/tese":
+            try:
+                est = _esteira(body.get("caso", "caso"))
+                est.tese = str(body.get("tese") or "").strip()
+                _salvar(est)
+                self._json(200, {"ok": True,
+                                 "direcao": est.resumo_final().get("direcao")})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
         elif url.path == "/api/esteira/reset":
             try:
                 caso = _slug(body.get("caso", "caso"))
