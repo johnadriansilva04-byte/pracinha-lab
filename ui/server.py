@@ -109,6 +109,10 @@ def _curto(texto: str, limite: int = 64) -> str:
     return t if len(t) <= limite else t[:limite].rstrip() + "…"
 
 
+def _primeiro(itens, vazio: str) -> str:
+    return _curto(itens[0], 52) if itens else vazio
+
+
 def linha_producao(est: Esteira) -> dict:
     """O que a esteira descobre, documento por documento, em frases curtas."""
     replay = Esteira(est.caso_id, est.tese)
@@ -117,11 +121,13 @@ def linha_producao(est: Esteira) -> dict:
     for doc in est.docs:
         rel = replay.processar(Documento.from_dict(doc.to_dict()))
         f = rel.formula or {}
-        frases = []
-        for chave, vazio in (("A", "nada aqui"), ("B1", "nada aqui"),
-                             ("B2", "nada aqui"), ("D", "ainda não há")):
-            itens = f.get(chave) or []
-            frases.append(f"{chave}: " + (_curto(itens[0], 52) if itens else vazio))
+        tese = _curto(est.tese, 50) if est.tese else "sem tese declarada"
+        frases = [
+            "A: " + _primeiro(f.get("A"), "sem fato registrado"),
+            "B¹: " + _primeiro(f.get("B1"), tese),
+            "B₂: " + _primeiro(f.get("B2"), "sem manifestação do órgão até aqui"),
+            "D: " + _primeiro(f.get("D"), "sem decisão até aqui"),
+        ]
         if rel.achados:
             frases.append("resultado: " + PADROES.get(rel.achados[0].padrao,
                                                      rel.achados[0].padrao))
