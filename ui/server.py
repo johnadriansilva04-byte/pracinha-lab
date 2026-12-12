@@ -139,18 +139,38 @@ def _fala(rotulo: str, texto: str, achados, casar: bool = True,
             "nivel": _nivel_do_trecho(texto, achados, casar)}
 
 
-def pergunta_do_documento(doc, tese: str) -> str:
-    """A pergunta que se faz a este documento para responder à pergunta central."""
+def _nucleo(tese: str) -> str:
     base = re.sub(r"^\s*(provar|comprovar|demonstrar|mostrar)\s+que\s+",
                   "", tese or "", flags=re.I)
-    base = base.strip().rstrip("?.!").strip()
-    if not base:
-        return "o que este documento acrescenta ao caso?"
+    return base.strip().rstrip("?.!").strip()
+
+
+def _gancho(doc, nucleo: str = "", extra: str = "") -> str:
+    """O trecho do próprio documento que a pergunta vai testar."""
+    itens = [f"{r.campo}: {r.valor}" for r in (getattr(doc, "registros", None) or [])]
+    itens += [a.texto for a in (getattr(doc, "alegacoes", None) or [])]
+    itens += [f.texto for f in (getattr(doc, "fatos", None) or [])]
+    if not itens:
+        return extra
+    raizes = {normalizar(t)[:6] for t in nucleo.split() if len(t) > 4}
+    for item in itens:
+        if raizes & {normalizar(t)[:6] for t in item.split() if len(t) > 4}:
+            return item
+    return itens[0]
+
+
+def pergunta_do_documento(doc, tese: str, extra: str = "") -> str:
+    """A pergunta daquele documento: o alvo do caso testado no que ele traz."""
+    nucleo = _nucleo(tese) or "o caso"
     titulo = (doc.titulo or doc.tipo or "documento").strip().lower()
     artigo = "a" if titulo.endswith(("a", "cao", "sao", "ao", "ade", "gem")) else "o"
     verbo = {"A": "prova", "B1": "sustenta", "B2": "responde",
              "D": "decide"}.get(doc.papel, "acrescenta")
-    return f"o que {artigo} {titulo} {verbo}: {base}?"
+    gancho = _gancho(doc, nucleo, extra)
+    if gancho:
+        return (f"{artigo} {titulo} {verbo}: {nucleo}? "
+                f"(nele: {_curto(gancho, 42)})")
+    return f"{artigo} {titulo} {verbo}: {nucleo}?"
 
 
 def linha_producao(est: Esteira) -> dict:
@@ -164,7 +184,8 @@ def linha_producao(est: Esteira) -> dict:
         tese = est.tese if est.tese else "sem tese declarada"
         frases = [
             _fala("A", _primeiro(f.get("A"), "sem fato registrado"), rel.achados),
-            _fala("B¹", pergunta_do_documento(doc, est.tese), rel.achados,
+            _fala("B¹", pergunta_do_documento(doc, est.tese,
+                                              _primeiro(f.get("A"), "")), rel.achados,
                   casar=False, limite=76),
             _fala("B₂", _primeiro(f.get("B2"), "sem manifestação do órgão até aqui"),
                   rel.achados, casar=False),
