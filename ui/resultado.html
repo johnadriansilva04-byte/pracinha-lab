@@ -242,13 +242,16 @@ async function rodarLinha() {
     await esperar(520);
 
     let n = 0;
-    for (const frase of d.frases) {
+    for (const f of d.frases) {
+      bolao.className = "bolao " + (f.nivel || "branca");
+      bolao.animate([{filter: "brightness(1.35)"}, {filter: "brightness(1)"}],
+                    {duration: 320});
       const el = document.createElement("div");
       el.className = "frase";
-      el.style.color = "var(--tx)";
+      el.style.color = f.nivel ? "var(--tx)" : "var(--dm)";
       frases.appendChild(el);
       [...frases.children].slice(0, -3).forEach(x => x.remove());
-      await digitar(el, frase);
+      await digitar(el, f.t);
       await esperar(110);
       const b = bolao.getBoundingClientRect(), l = el.getBoundingClientRect();
       el.style.transform = `translate(${b.left + b.width / 2 - (l.left + l.width / 2)}px,`

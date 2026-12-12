@@ -7,6 +7,7 @@ A estante usa Supabase quando SUPABASE_URL/SUPABASE_KEY existem; senão SQLite.
 
 import json
 import os
+import re
 import sys
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -109,8 +110,47 @@ def _curto(texto: str, limite: int = 64) -> str:
     return t if len(t) <= limite else t[:limite].rstrip() + "…"
 
 
+NIVEL_DA_SEVERIDADE = {"alta": "vermelha", "media": "laranja",
+                       "baixa": "amarela", "observacao": "amarela"}
+
+
 def _primeiro(itens, vazio: str) -> str:
-    return _curto(itens[0], 52) if itens else vazio
+    return itens[0] if itens else vazio
+
+
+def _nivel_do_trecho(texto: str, achados, casar: bool = True) -> str | None:
+    """Se o achado está ancorado nesta fala, a bola muda de cor ao dizê-la."""
+    chave = " ".join(str(texto).split())[:40].lower()
+    if not chave:
+        return None
+    for a in achados:
+        trecho = " ".join((a.local.trecho or "").split())[:40].lower()
+        if trecho and (trecho == chave or trecho in chave or chave in trecho):
+            return NIVEL_DA_SEVERIDADE.get(a.severidade)
+        campo = (a.metadados or {}).get("campo") or ""
+        if casar and len(campo) > 3 and campo in normalizar(texto).lower():
+            return NIVEL_DA_SEVERIDADE.get(a.severidade)
+    return None
+
+
+def _fala(rotulo: str, texto: str, achados, casar: bool = True,
+          limite: int = 52) -> dict:
+    return {"t": f"{rotulo}: " + _curto(texto, limite),
+            "nivel": _nivel_do_trecho(texto, achados, casar)}
+
+
+def pergunta_do_documento(doc, tese: str) -> str:
+    """A pergunta que se faz a este documento para responder à pergunta central."""
+    base = re.sub(r"^\s*(provar|comprovar|demonstrar|mostrar)\s+que\s+",
+                  "", tese or "", flags=re.I)
+    base = base.strip().rstrip("?.!").strip()
+    if not base:
+        return "o que este documento acrescenta ao caso?"
+    titulo = (doc.titulo or doc.tipo or "documento").strip().lower()
+    artigo = "a" if titulo.endswith(("a", "cao", "sao", "ao", "ade", "gem")) else "o"
+    verbo = {"A": "prova", "B1": "sustenta", "B2": "responde",
+             "D": "decide"}.get(doc.papel, "acrescenta")
+    return f"o que {artigo} {titulo} {verbo}: {base}?"
 
 
 def linha_producao(est: Esteira) -> dict:
@@ -121,18 +161,16 @@ def linha_producao(est: Esteira) -> dict:
     for doc in est.docs:
         rel = replay.processar(Documento.from_dict(doc.to_dict()))
         f = rel.formula or {}
-        tese = _curto(est.tese, 50) if est.tese else "sem tese declarada"
+        tese = est.tese if est.tese else "sem tese declarada"
         frases = [
-            "A: " + _primeiro(f.get("A"), "sem fato registrado"),
-            "B¹: " + _primeiro(f.get("B1"), tese),
-            "B₂: " + _primeiro(f.get("B2"), "sem manifestação do órgão até aqui"),
-            "D: " + _primeiro(f.get("D"), "sem decisão até aqui"),
+            _fala("A", _primeiro(f.get("A"), "sem fato registrado"), rel.achados),
+            _fala("B¹", pergunta_do_documento(doc, est.tese), rel.achados,
+                  casar=False, limite=76),
+            _fala("B₂", _primeiro(f.get("B2"), "sem manifestação do órgão até aqui"),
+                  rel.achados, casar=False),
+            _fala("D", _primeiro(f.get("D"), "sem decisão até aqui"), rel.achados,
+                  casar=False),
         ]
-        if rel.achados:
-            frases.append("resultado: " + PADROES.get(rel.achados[0].padrao,
-                                                     rel.achados[0].padrao))
-        else:
-            frases.append("resultado: limpo")
         sev = {a.severidade for a in rel.achados}
         if "alta" in sev:
             nivel = "vermelha"
@@ -142,6 +180,9 @@ def linha_producao(est: Esteira) -> dict:
             nivel = "amarela"
         else:
             nivel = "verde"
+        resultado = (PADROES.get(rel.achados[0].padrao, rel.achados[0].padrao)
+                     if rel.achados else "limpo")
+        frases.append({"t": "resultado: " + resultado, "nivel": nivel})
         docs.append({"id": doc.id, "titulo": doc.titulo or doc.tipo,
                      "papel": doc.papel, "nivel": nivel, "frases": frases})
     return {"caso": est.caso_id, "total": len(docs), "docs": docs}
