@@ -132,9 +132,6 @@ padding:2px 6px;border-radius:6px}
 #gaveta p{font-size:12.8px;line-height:1.75;color:#c3cee2;margin-bottom:11px}
 #gaveta p:last-child{margin-bottom:0}
 #gaveta b{font-weight:700}
-#gaveta .exemplo{font-family:Consolas,monospace;font-size:11px;color:var(--tx);
-background:var(--p2);border-left:2px solid var(--cy);border-radius:0 8px 8px 0;
-padding:9px 12px;margin:11px 0;line-height:1.6}
 #gaveta .volta{font-size:10.5px;color:var(--dm);margin-top:14px}
 
 @media (max-width:1080px){
@@ -227,7 +224,6 @@ padding:9px 12px;margin:11px 0;line-height:1.6}
   <article class="bloco">
     <h2>o que procuramos <button class="link" data-gaveta="vicios">ler tudo</button></h2>
     <h3>Seis vícios, sempre localizados.</h3>
-    <p class="mini">clique num código para ver a definição</p>
     <div class="cards6">
       <button class="vicio" data-gaveta="CRO">
         <span class="cod" style="color:var(--rd)">CRO</span>
@@ -307,31 +303,31 @@ const TEXTOS = {
       Só entra em A o que tem documento primário.</p>
       <p>É o dado bruto da realidade — o que já está reconhecido em documento, antes de
       qualquer leitura sobre ele.</p>
-      <div class="exemplo">como se cita: <b>documento · página · linha</b><br>
-      o valor entra como está no documento, sem arredondar nem interpretar</div>`
+      <p>Cada fato entra com a citação de onde saiu — documento, página e
+      linha — e com o valor exatamente como está escrito, sem arredondar nem
+      interpretar.</p>`
   },
   B1: {
     cod: "B¹",
     titulo: "tese da parte",
     corpo: `<p>O que a parte afirma, pede e prova. É a versão que será confrontada com a
       da instituição — par a par.</p>
-      <div class="exemplo">como se cita: <b>documento · página · linha</b><br>
-      o que foi pedido, com as palavras da peça, não com resumo</div>`
+      <p>O que foi pedido entra com as palavras da peça e a citação de onde
+      saiu — documento, página e linha — não com resumo.</p>`
   },
   B2: {
     cod: "B₂",
     titulo: "manifestação institucional",
     corpo: `<p>O que o órgão alega, cala ou contorna. Omissão também é resposta — e é onde
       a leitura mais encontra.</p>
-      <div class="exemplo">resposta que não enfrenta o fato:<br>
-      sem data, sem prova e sem fundamento no próprio trecho</div>`
+`
   },
   D: {
     cod: "D",
     titulo: "decisão",
     corpo: `<p>O que foi decidido e quanto do fato primordial ficou sem enfrentamento.</p>
-      <div class="exemplo">δ não é opinião: é a lista do que de A a decisão
-      não enfrentou — cada item com a citação que o sustenta</div>`
+      <p>δ não é opinião: é a lista do que de A a decisão não enfrentou —
+      cada item com a citação que o sustenta.</p>`
   },
   vicios: {
     cod: "vícios",
@@ -346,41 +342,41 @@ const TEXTOS = {
     titulo: "cronologia impossível",
     corpo: `<p>Fato posterior ao documento, decisão anterior à peça que decide, datas fora
       de ordem.</p>
-      <div class="exemplo">a peça assinada em 11/06 narra ato de 12/06</div>`
+`
   },
   CTR: {
     cod: "CTR",
     titulo: "contradição de registro",
     corpo: `<p>Mesmo campo com valores distintos entre peças, sem retificação formal.</p>
-      <div class="exemplo">o mesmo dado aparece com dois valores e nenhuma peça retifica</div>`
+`
   },
   OMS: {
     cod: "OMS",
     titulo: "omissão",
     corpo: `<p>Pedido, prova ou condição que existia antes e a peça institucional não
       enfrenta.</p>
-      <div class="exemplo">a prova é citada na peça anterior e desaparece da decisão</div>`
+`
   },
   GEN: {
     cod: "GEN",
     titulo: "alegação genérica",
     corpo: `<p>Conclusão ou imputação sem fato, data, prova ou fundamento no próprio
       trecho.</p>
-      <div class="exemplo">conclusão que não indica o fato em que se apoia</div>`
+`
   },
   DES: {
     cod: "DES",
     titulo: "desvio",
     corpo: `<p>Resposta que muda o escopo, decide outro objeto ou inverte a autoria do que
       foi dito.</p>
-      <div class="exemplo">decide sobre objeto diverso do que foi formulado</div>`
+`
   },
   ARI: {
     cod: "ARI",
     titulo: "aritmética incompatível",
     corpo: `<p>Conta de datas que não fecha: idade × nascimento, duração escrita × intervalo
       real.</p>
-      <div class="exemplo">o intervalo escrito não corresponde às datas registradas</div>`
+`
   }
 };
 
