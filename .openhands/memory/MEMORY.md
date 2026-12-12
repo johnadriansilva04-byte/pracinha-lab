@@ -58,3 +58,5 @@
 - Supabase: chave `sb_secret_...` (service key) lê/escreve linhas pelo PostgREST, mas **não cria tabela** (DDL): `api.supabase.com/v1/projects/{ref}/database/query` responde 401 e não há RPC `exec_sql`. DDL só pelo SQL Editor do painel ou com token `sbp_...` (account token).
 - Projeto Supabase: ref `ormjbkgsbiyuulwurehs`; já tem `documentos`; `contas`/`sessoes` dependem de `sql/supabase_contas.sql`.
 - Variáveis `SUPABASE_URL`/`SUPABASE_KEY` já criadas no Vercel (production/preview/development) e redeploy feito.
+- Com token `sbp_...` (account token do Supabase) o DDL roda por `POST api.supabase.com/v1/projects/{ref}/database/query` com `{"query": "..."}` → 201. Foi assim que `contas`/`sessoes` nasceram.
+- Teste de ponta a ponta em produção (12/12): conta criada via `/api/entrar` aparece em `contas`; upload via `POST /api/catalogo/upload?caso=..&nome=..&auto=1` grava linha em `documentos` e objeto em `storage/v1/object/docs/...`.
