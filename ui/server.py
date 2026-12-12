@@ -9,6 +9,8 @@ import json
 import os
 import re
 import sys
+import threading
+import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -16,7 +18,8 @@ from urllib.parse import urlparse, parse_qs
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import sim_service
-from pracinha import calibracao
+from pracinha import calibracao, catalogo as estante
+from pracinha.contas import Contas
 from pracinha.catalogo import (abrir_catalogo, analisar_selecionados, catalogar,
                                copiar_para_caso, garantir_biblioteca)
 from pracinha.dossie import comparar, dossie_markdown
@@ -27,6 +30,8 @@ from pracinha.relatorio import rascunho as rascunho_relatorio
 from pracinha.scanner import PADROES, Documento, Esteira, texto_final
 
 BASE = Path(__file__).resolve().parent
+CONTAS = Contas(BASE / "contas.db")
+COOKIE = "pracinha"
 
 
 def _carregar_env(caminho: Path) -> None:
@@ -252,14 +257,61 @@ def _salvar(est: Esteira) -> None:
 
 
 class Handler(BaseHTTPRequestHandler):
+    _cookies: list[str] = []
+
     def _send(self, code, body, ctype="application/json; charset=utf-8"):
         data = body.encode("utf-8") if isinstance(body, str) else body
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))
+        for cookie in self._cookies:
+            self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(data)
+        self._cookies = []
+
+    def _cookie(self, nome: str) -> str:
+        bruto = self.headers.get("Cookie") or ""
+        for parte in bruto.split(";"):
+            chave, _, valor = parte.strip().partition("=")
+            if chave == nome:
+                return valor
+        return ""
+
+    def _lembrar(self, token: str) -> None:
+        self._cookies.append(
+            f"{COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000")
+
+    def _eu(self) -> dict:
+        """Quem está falando agora: conta, anônimo e o nome que assina os docs."""
+        token = self._cookie(COOKIE)
+        sessao = CONTAS.sessao(token) if token else None
+        if not sessao:
+            sessao = CONTAS.abrir()
+            self._lembrar(sessao["token"])
+        conta = CONTAS.obter(sessao["conta_id"]) if sessao["conta_id"] else None
+        meu = conta["id"] if conta else f"anon:{sessao['anon_id']}"
+        return {"conta": conta, "anon_id": sessao["anon_id"],
+                "token": sessao["token"], "meu": meu}
+
+    def _entrar_como(self, conta: dict) -> dict:
+        """Troca a sessão (anônima ou não) por uma sessão desta conta."""
+        atual = self._eu()
+        sessao = CONTAS.trocar_sessao(atual["token"], conta["id"])
+        if not sessao:
+            sessao = CONTAS.abrir(conta["id"])
+        self._lembrar(sessao["token"])
+        adotados = estante.adotar(_cat(), f"anon:{atual['anon_id']}", conta["id"])
+        return {"conta": conta, "adotados": adotados}
+
+    def _corpo(self) -> dict:
+        n = int(self.headers.get("Content-Length") or 0)
+        bruto = self.rfile.read(n) if n else b""
+        try:
+            return json.loads(bruto or b"{}")
+        except Exception:
+            return {}
 
     def _json(self, code, obj):
         self._send(code, json.dumps(obj, ensure_ascii=False, default=list))
@@ -269,6 +321,7 @@ class Handler(BaseHTTPRequestHandler):
                    "text/html; charset=utf-8")
 
     def do_GET(self):
+        self._cookies = []
         url = urlparse(self.path)
         qs = parse_qs(url.query)
         if url.path in ("/", "/index.html"):
@@ -281,6 +334,20 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("esteira.html")
         elif url.path == "/catalogo":
             self._pagina("catalogo.html")
+        elif url.path == "/entrar":
+            self._pagina("entrar.html")
+        elif url.path == "/api/eu":
+            eu = self._eu()
+            meus = [d for d in _cat().listar(None, "pessoal")
+                    if estante.dono_de(d) == eu["meu"]]
+            self._json(200, {
+                "conta": eu["conta"],
+                "anonimo": eu["conta"] is None,
+                "meu": eu["meu"],
+                "documentos": len(meus),
+                "publicados": sum(1 for d in _cat().listar(None, "pracinha")
+                                  if estante.dono_de(d) == eu["meu"]),
+            })
         elif url.path == "/macro":
             self._pagina("macro.html")
         elif url.path == "/resultado":
@@ -392,7 +459,9 @@ class Handler(BaseHTTPRequestHandler):
             acervo = (qs.get("acervo") or [None])[0]
             busca = normalizar((qs.get("q") or [""])[0])
             try:
-                docs = _cat().listar(caso, acervo)
+                eu = self._eu()
+                docs = estante.visivel(_cat().listar(caso, acervo),
+                                       acervo or "pessoal", eu["meu"])
                 if busca:
                     docs = [d for d in docs
                             if busca in normalizar(" ".join(
@@ -441,8 +510,11 @@ class Handler(BaseHTTPRequestHandler):
             caso = (qs.get("caso") or [None])[0]
             acervo = (qs.get("acervo") or [None])[0]
             try:
+                eu = self._eu()
                 self._json(200, {"backend": _cat().backend,
-                                 "documentos": _cat().listar(caso, acervo)})
+                                 "documentos": estante.visivel(
+                                     _cat().listar(caso, acervo),
+                                     acervo or "pessoal", eu["meu"])})
             except Exception as e:
                 self._json(500, {"erro": str(e)})
         elif url.path == "/api/catalogo/doc":
@@ -467,6 +539,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, "{}")
 
     def do_POST(self):
+        self._cookies = []
         url = urlparse(self.path)
         qs = parse_qs(url.query)
         n = int(self.headers.get("Content-Length", 0) or 0)
@@ -486,6 +559,7 @@ class Handler(BaseHTTPRequestHandler):
                     titulo=(qs.get("titulo") or [""])[0],
                     autor=(qs.get("autor") or [""])[0],
                     data_documento=(qs.get("data") or [None])[0] or None,
+                    dono=self._eu()["meu"],
                 )
                 resultado = None
                 caso_upload = (qs.get("caso") or [""])[0]
@@ -498,6 +572,81 @@ class Handler(BaseHTTPRequestHandler):
                     resultado = {"copia": copia["id"], "analisados": feitos,
                                  "final": est.resumo_final()}
                 self._json(200, {"documento": linha, "analise": resultado})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+            return
+
+        if url.path == "/api/entrar":
+            corpo = self._corpo()
+            acao = (corpo.get("acao") or "entrar").strip()
+            try:
+                if acao == "criar":
+                    conta = CONTAS.criar(corpo.get("email", ""),
+                                         corpo.get("senha", ""),
+                                         corpo.get("nome", ""))
+                elif acao == "sair":
+                    atual = self._eu()
+                    CONTAS.encerrar(atual["token"])
+                    nova = CONTAS.abrir()
+                    self._lembrar(nova["token"])
+                    self._json(200, {"conta": None, "anonimo": True})
+                    return
+                else:
+                    conta = CONTAS.autenticar(corpo.get("email", ""),
+                                              corpo.get("senha", ""))
+                    if not conta:
+                        self._json(401, {"erro": "e-mail ou senha não conferem"})
+                        return
+                self._json(200, self._entrar_como(conta))
+            except ValueError as e:
+                self._json(400, {"erro": str(e)})
+            except Exception as e:
+                self._json(500, {"erro": str(e)})
+            return
+
+        if url.path == "/api/fatos/propor":
+            corpo = self._corpo()
+            eu = self._eu()
+            try:
+                antes = [d for d in _cat().listar(acervo="fatos")
+                         if estante.dono_de(d) == eu["meu"]]
+                fato = estante.propor_fato(_cat(), corpo, eu["meu"])
+                conquista = None
+                if not antes:
+                    conquista = "primeiro fato no acervo"
+                self._json(200, {"fato": fato, "conquista": conquista,
+                                 "verificado": (fato.get("triagem") or {}).get(
+                                     "status_fato") == "verificado"})
+            except ValueError as e:
+                self._json(400, {"erro": str(e)})
+            except Exception as e:
+                self._json(500, {"erro": str(e)})
+            return
+
+        if url.path == "/api/catalogo/publicar":
+            corpo = self._corpo()
+            eu = self._eu()
+            try:
+                doc = estante.publicar(_cat(), corpo.get("id", ""), eu["meu"])
+                self._json(200, {"documento": doc})
+            except PermissionError as e:
+                self._json(403, {"erro": str(e)})
+            except KeyError as e:
+                self._json(404, {"erro": str(e)})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+            return
+
+        if url.path == "/api/catalogo/despublicar":
+            corpo = self._corpo()
+            eu = self._eu()
+            try:
+                doc = estante.despublicar(_cat(), corpo.get("id", ""), eu["meu"])
+                self._json(200, {"documento": doc})
+            except PermissionError as e:
+                self._json(403, {"erro": str(e)})
+            except KeyError as e:
+                self._json(404, {"erro": str(e)})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
             return
@@ -709,8 +858,24 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def _limpeza_periodica(intervalo: int = 6 * 3600) -> None:
+    """Apaga o rastro de quem nunca criou conta, e sessões vencidas."""
+    while True:
+        try:
+            vencidos = [f"anon:{i}" for i in CONTAS.anonimos_vencidos()]
+            apagados = estante.apagar_de_anonimos(_cat(), vencidos)
+            sessoes = CONTAS.limpar()
+            if apagados or sessoes["sessoes"]:
+                print(f"limpeza: {apagados} documento(s) de anônimo, "
+                      f"{sessoes['sessoes']} sessão(ões)")
+        except Exception as e:
+            print(f"limpeza falhou: {e}")
+        time.sleep(intervalo)
+
+
 if __name__ == "__main__":
     porta = int(os.environ.get("PORT", "8377"))
+    threading.Thread(target=_limpeza_periodica, daemon=True).start()
     print(f"Pracinha Lab -> http://localhost:{porta}  "
           f"(esteira: /esteira · acervo: /catalogo)")
     HTTPServer(("0.0.0.0", porta), Handler).serve_forever()

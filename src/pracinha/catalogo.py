@@ -136,13 +136,28 @@ def _texto_de_html(dados: bytes) -> str:
     return html.unescape(re.sub(r"<[^>]+>", " ", bruto))
 
 
-def extrair_texto(nome: str, dados: bytes) -> tuple[str, list[str]]:
-    """Texto do arquivo + avisos de extração. Sem OCR."""
+def extrair_texto(nome: str, dados: bytes,
+                  com_ocr: bool = True) -> tuple[str, list[str]]:
+    """Texto do arquivo + avisos de extração. Usa OCR em imagem e PDF sem texto."""
+    from . import ocr
+
     ext = nome.lower().rsplit(".", 1)[-1] if "." in nome else ""
     avisos: list[str] = []
+    if ext in ocr.EXTENSOES_IMAGEM:
+        texto, avisos = ocr.texto_de_imagem(nome, dados) if com_ocr else ("", [])
+        if not texto:
+            avisos = avisos or ["Imagem sem texto lido."]
+        return texto.replace("\x00", " ").strip(), avisos
     if ext == "pdf":
         texto = _texto_de_pdf(dados)
-        avisos.append("PDF lido de forma aproximada (sem OCR); confira o texto extraído.")
+        if com_ocr and len(texto.strip()) < ocr.MINIMO_TEXTO_PDF:
+            lido, avisos = ocr.texto_de_pdf_escaneado(dados)
+            if lido:
+                texto = lido
+            else:
+                avisos = ["PDF sem camada de texto; OCR não leu nada."]
+        else:
+            avisos.append("PDF lido de forma aproximada; confira o texto extraído.")
     elif ext == "docx":
         try:
             texto = _texto_de_docx(dados)
@@ -507,11 +522,14 @@ def abrir_catalogo(caminho: Optional[str | Path] = None) -> Catalogo:
 
 def catalogar(cat: Catalogo, caso: str, nome: str, dados: bytes,
               tipo: Optional[str] = None, titulo: str = "",
-              autor: str = "", data_documento: Optional[str] = None) -> dict:
-    """Recebe o arquivo cru, extrai, tria e põe na estante."""
+              autor: str = "", data_documento: Optional[str] = None,
+              dono: str = "") -> dict:
+    """Recebe o arquivo cru, extrai, tria e põe na estante, marcando o dono."""
     texto, avisos = extrair_texto(nome, dados)
     tri = triar(nome, texto, tipo, titulo, autor)
     tri["avisos"] = avisos + tri["avisos"]
+    tri["dono"] = dono
+    tri["publico"] = False
     if not titulo:
         titulo = Path(nome).stem.replace("_", " ").replace("-", " ").strip()
     return cat.inserir({
@@ -629,6 +647,150 @@ def analisar_selecionados(cat: Catalogo, est: Esteira,
         saida.append({"catalogo_id": linha["id"], "doc": doc_id,
                       "achados": len(rel.achados)})
     return saida
+
+
+# ------------------------------------------------------------ fatos (rigor)
+
+def _data_ok(texto: str) -> bool:
+    texto = (texto or "").strip()
+    return bool(re.fullmatch(r"\d{2}/\d{2}/\d{4}", texto)
+                or re.fullmatch(r"\d{4}", texto))
+
+
+def propor_fato(cat: Catalogo, dados: dict, dono: str) -> dict:
+    """Fato histórico com fonte e citação. Sem os dois, não entra.
+
+    A citação precisa existir no documento citado — é o que separa fato de
+    opinião. Fonte em documento da estante verifica na hora; fonte externa
+    entra como proposta e espera conferência.
+    """
+    titulo = " ".join((dados.get("titulo") or "").split())
+    fonte = (dados.get("fonte") or "").strip()
+    citacao = " ".join((dados.get("citacao") or "").split())
+    data = (dados.get("data") or "").strip()
+    if len(titulo) < 15:
+        raise ValueError("o fato precisa de um enunciado com 15 caracteres ou mais")
+    if not _data_ok(data):
+        raise ValueError("data do fato em dd/mm/aaaa ou aaaa")
+    if len(citacao) < 40:
+        raise ValueError("a citação precisa de 40 caracteres ou mais — é a prova")
+    if not (fonte.startswith("http://") or fonte.startswith("https://")
+            or fonte.startswith("documento:")):
+        raise ValueError("fonte: link http(s) ou 'documento:<id>' da estante")
+
+    doc_id = fonte.split(":", 1)[1] if fonte.startswith("documento:") else ""
+    citado = cat.obter(doc_id) if doc_id else None
+    if doc_id and not citado:
+        raise ValueError("documento citado não está na estante")
+
+    alvo = normalizar(citacao)
+    verificado = bool(citado) and alvo in normalizar(citado.get("texto") or "")
+    if citado and not verificado:
+        raise ValueError("a citação não aparece no documento citado — "
+                         "copie o trecho como está lá")
+
+    for existente in cat.listar(acervo="fatos"):
+        if (normalizar(existente.get("titulo") or "") == normalizar(titulo)
+                and (existente.get("data_documento") or "") == data):
+            raise ValueError("este fato já está no acervo")
+
+    tri = {"dono": dono, "publico": True, "fonte": fonte, "citacao": citacao,
+           "status_fato": "verificado" if verificado else "proposto",
+           "proposto_em": _agora()}
+    if citado:
+        tri["documento_id"] = doc_id
+    return cat.inserir({
+        "caso": "fatos",
+        "nome_arquivo": "",
+        "titulo": titulo,
+        "tipo": "fato",
+        "papel": "A",
+        "autor": dono,
+        "data_documento": data,
+        "texto": citacao,
+        "triagem": tri,
+        "temas": [dados["tema"]] if dados.get("tema") else [],
+        "acervo": "fatos",
+        "status": "analisado" if verificado else "na_estante",
+    })
+
+
+# ------------------------------------------------------------ dono e publicação
+
+def _triagem(doc: dict) -> dict:
+    tri = doc.get("triagem") or {}
+    if isinstance(tri, str):
+        try:
+            tri = json.loads(tri)
+        except Exception:
+            tri = {}
+    return tri if isinstance(tri, dict) else {}
+
+
+def dono_de(doc: dict) -> str:
+    return str(_triagem(doc).get("dono") or "")
+
+
+def publico_de(doc: dict) -> bool:
+    return bool(_triagem(doc).get("publico"))
+
+
+def visivel(docs: list[dict], acervo: str, meu: str) -> list[dict]:
+    """Cada acervo tem uma regra de quem vê o quê."""
+    if acervo == "pessoal":
+        return [d for d in docs if dono_de(d) in (meu, "")]
+    if acervo == "pracinha":
+        return [d for d in docs if publico_de(d) or dono_de(d) in ("", "sistema")]
+    return docs
+
+
+def publicar(cat: Catalogo, doc_id: str, meu: str) -> dict:
+    doc = cat.obter(doc_id)
+    if not doc:
+        raise KeyError("documento não encontrado")
+    if dono_de(doc) != meu:
+        raise PermissionError("este documento não é seu")
+    tri = _triagem(doc)
+    tri["publico"] = True
+    tri["ofertado_em"] = _agora()
+    return cat.atualizar(doc_id, {"acervo": "pracinha", "triagem": tri})
+
+
+def despublicar(cat: Catalogo, doc_id: str, meu: str) -> dict:
+    doc = cat.obter(doc_id)
+    if not doc:
+        raise KeyError("documento não encontrado")
+    if dono_de(doc) != meu:
+        raise PermissionError("este documento não é seu")
+    tri = _triagem(doc)
+    tri["publico"] = False
+    return cat.atualizar(doc_id, {"acervo": "pessoal", "triagem": tri})
+
+
+def adotar(cat: Catalogo, anon_id: str, conta_id: str) -> int:
+    """Leva para a conta nova tudo que o anônimo tinha guardado."""
+    quantos = 0
+    for doc in cat.listar(acervo="pessoal"):
+        if dono_de(doc) != anon_id:
+            continue
+        tri = _triagem(doc)
+        tri["dono"] = conta_id
+        cat.atualizar(doc["id"], {"triagem": tri})
+        quantos += 1
+    return quantos
+
+
+def apagar_de_anonimos(cat: Catalogo, anon_ids: list[str]) -> int:
+    """Some com o que ficou de quem nunca criou conta. O que é público fica."""
+    alvos = set(anon_ids)
+    if not alvos:
+        return 0
+    quantos = 0
+    for doc in cat.listar():
+        if dono_de(doc) in alvos and not publico_de(doc):
+            if cat.remover(doc["id"]):
+                quantos += 1
+    return quantos
 
 
 # ------------------------------------------------------------ CLI

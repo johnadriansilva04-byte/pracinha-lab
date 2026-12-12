@@ -37,6 +37,18 @@ table.fatos tr.linhaFato:hover{background:var(--p1)}
 table.fatos td.data{font-family:Consolas,monospace;color:var(--cy);white-space:nowrap}
 table.fatos td.tit{max-width:640px}
 table.fatos td.chk{width:26px}
+.formfato{background:var(--p1);border:1px solid var(--ln);border-radius:11px;
+padding:12px;margin-bottom:12px}
+.formfato label{display:block;font-family:Consolas,monospace;font-size:9.5px;
+letter-spacing:.16em;text-transform:uppercase;color:var(--dm);margin:8px 0 4px}
+.formfato input,.formfato textarea{width:100%;background:var(--p2);border:1px solid var(--ln);
+border-radius:8px;color:var(--tx);font-family:inherit;font-size:12.5px;padding:8px 9px;
+resize:vertical}
+.faixa{display:flex;align-items:center;gap:10px;background:#141a10;border:1px solid #3f3a1c;
+border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12px;color:#e8dfae}
+.faixa a{color:var(--yl);font-weight:700}
+.faixa button{margin-left:auto;background:none;border:none;color:#8d8664;cursor:pointer;
+font-size:12px;padding:2px 6px}
 .badge{font-family:Consolas,monospace;font-size:10px;padding:3px 8px;border-radius:20px;
 border:1px solid var(--ln);color:var(--dm)}
 .badge.ok{color:var(--gn);border-color:var(--gn)}
@@ -130,9 +142,16 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
     <input id="caso" value="pracinhas" style="width:170px" title="caso / assistido">
     <span id="backend" class="badge">…</span>
     <div class="spacer"></div>
+    <span id="quem" class="badge">…</span>
     <a href="/esteira">esteira de análise →</a>
     <a href="/macro">resumo →</a>
     <a href="/resultado?caso=" id="lnkResultado">resultado →</a>
+  </div>
+
+  <div id="faixa" class="faixa" style="display:none">
+    <span id="faixaTexto"></span>
+    <a href="/entrar" id="faixaLink">criar conta</a>
+    <button id="faixaFechar" title="esconder">✕</button>
   </div>
 
   <div class="tabs">
@@ -182,6 +201,31 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
 
 <script>
 const $ = s => document.querySelector(s);
+let eu = {meu: "", conta: null, anonimo: true};
+
+async function carregarEu() {
+  try {
+    eu = await api("/api/eu");
+    const q = $("#quem");
+    if (eu.conta) {
+      q.textContent = eu.conta.nome;
+      q.title = eu.conta.email;
+      q.className = "badge ok";
+    } else {
+      q.textContent = "anônimo";
+      q.className = "badge warn";
+      q.title = "sem conta — o que subir some depois de 7 dias";
+      if (eu.documentos) {
+        $("#faixa").style.display = "flex";
+        $("#faixaTexto").textContent = eu.documentos + " documento(s) guardados como anônimo — "
+          + "crie conta para não perder quando o prazo vencer.";
+      }
+    }
+    q.style.cursor = "pointer";
+    q.onclick = () => location.href = "/entrar";
+    $("#faixaFechar").onclick = () => $("#faixa").style.display = "none";
+  } catch (e) { /* segue */ }
+}
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const caso = () => ($("#caso").value.trim() || "acervo");
 let pessoais = [], curados = [], fatos = [], macroFatos = [], pesquisa = {pergunta: "", fatos: []},
@@ -212,6 +256,7 @@ async function status() {
 }
 
 async function carregar() {
+  await carregarEu();
   $("#casoAtual").textContent = caso();
   try {
     const [p, c, f] = await Promise.all([
@@ -253,6 +298,10 @@ function card(d, opcoes = {}) {
   const fonte = opcoes.curado ? `<span class="chip fonte">acervo pracinha</span>` : "";
   const sel = opcoes.selecionavel ?
     `<input type="checkbox" class="sel" data-sel="${esc(d.id)}" ${st === "selecionado" ? "checked" : ""}>` : "";
+  const meuDoc = !opcoes.curado && (d.triagem || {}).dono === eu.meu;
+  const oferta = meuDoc ? ((d.triagem || {}).publico
+    ? `<button class="of" data-retirar="${esc(d.id)}" title="voltar para o seu acervo">na biblioteca pública ✓</button>`
+    : `<button class="of" data-oferecer="${esc(d.id)}" title="oferecer à biblioteca pública">oferecer à biblioteca</button>`) : "";
   const acao = opcoes.curado ?
     `<button class="add" data-add="${esc(d.id)}">+ adicionar ao caso</button>` :
     `<button class="del" data-del="${esc(d.id)}" title="remover">✕</button>`;
@@ -267,7 +316,7 @@ function card(d, opcoes = {}) {
       <span class="chip num">${m.datas || 0} datas</span>
       <span class="chip num">${m.numeros || 0} números</span></div>
     <div class="foot"><span>${opcoes.curado ? "acervo do laboratório" : (d.achados || 0) + " achado(s)"}</span>
-      <span class="sp"></span>${acao}</div>
+      <span class="sp"></span>${oferta}${acao}</div>
   </div>`;
 }
 
@@ -362,10 +411,50 @@ e diz o que procurar em cada documento</span>
         <span style="font-size:11px;color:var(--dm)">o fato entra em todos os casos e a fórmula confere, documento por documento,
           se ele foi enfrentado</span>
       </div>
+      <div class="acoes" style="margin-bottom:8px">
+        <button id="btnPropor">+ propor um fato</button>
+        <span style="font-size:11px;color:var(--dm)">fato histórico, com fonte e
+          citação — o resto é opinião</span>
+      </div>
+      <div id="formFato" class="formfato" style="display:none">
+        <label>data do fato</label>
+        <input id="fData" placeholder="dd/mm/aaaa ou aaaa">
+        <label>o que aconteceu</label>
+        <input id="fTitulo" placeholder="enunciado do fato, em uma frase">
+        <label>fonte</label>
+        <input id="fFonte" placeholder="https://… ou documento:&lt;id da estante&gt;">
+        <label>citação (o trecho que prova)</label>
+        <textarea id="fCitacao" rows="3" placeholder="copie o trecho como está na fonte"></textarea>
+        <div class="acoes" style="margin-top:8px">
+          <button class="pri" id="fEnviar">mandar para o acervo</button>
+          <button id="fCancelar">cancelar</button>
+          <span id="fRecado" style="font-size:11px;color:var(--dm)"></span>
+        </div>
+      </div>
       ${filtros("buscaF")}
       <div id="gradeFatos">${gradeFatos(fatos)}</div>`;
     ligarFiltro("buscaF", list => { $("#gradeFatos").innerHTML = gradeFatos(list); }, fatos);
     ligarFatos();
+    $("#btnPropor").onclick = () => {
+      const f = $("#formFato");
+      f.style.display = f.style.display === "none" ? "block" : "none";
+    };
+    $("#fCancelar").onclick = () => { $("#formFato").style.display = "none"; };
+    $("#fEnviar").onclick = async () => {
+      $("#fRecado").textContent = "conferindo a citação…";
+      try {
+        const j = await api("/api/fatos/propor", {
+          data: $("#fData").value, titulo: $("#fTitulo").value,
+          fonte: $("#fFonte").value, citacao: $("#fCitacao").value,
+        });
+        toast(j.verificado
+          ? "fato verificado na fonte e guardado no acervo"
+          : "fato proposto — fonte externa, aguarda conferência");
+        if (j.conquista) setTimeout(() => toast("conquista: " + j.conquista), 1200);
+        $("#formFato").style.display = "none";
+        await carregar();
+      } catch (e) { $("#fRecado").textContent = e.message; }
+    };
   } else {
     corpo.innerHTML = `<div class="ptitle" style="margin-top:0">biblioteca pracinha · acervo do laboratório</div>
       <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
@@ -394,7 +483,11 @@ function gradeFatos(list) {
       <td class="chk"><input type="checkbox" data-fato="${esc(d.id)}" ${macro ? "disabled" : ""}></td>
       <td class="data">${esc(d.data_documento || "—")}</td>
       <td class="tit">${esc(d.titulo || d.nome_arquivo)}</td>
-      <td><span class="badge">${esc(d.tipo || "?")}</span></td>
+      <td><span class="badge">${esc(d.tipo || "?")}</span>
+        ${(d.triagem || {}).status_fato === "verificado"
+          ? '<span class="badge ok">verificado</span>'
+          : (d.triagem || {}).status_fato === "proposto"
+            ? '<span class="badge warn">proposto</span>' : ""}</td>
       <td>${macro ? '<span class="badge ok">declarado</span>'
                   : (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">fonte ↗</a>` : "—")}</td>
     </tr>`;
@@ -465,6 +558,22 @@ function ligarBotoes() {
     await api("/api/catalogo/remover", {id: el.dataset.del});
     if (atual === el.dataset.del) atual = null;
     await carregar();
+  });
+  document.querySelectorAll("[data-oferecer]").forEach(el => el.onclick = async e => {
+    e.stopPropagation();
+    try {
+      await api("/api/catalogo/publicar", {id: el.dataset.oferecer});
+      toast("documento oferecido à biblioteca pública");
+      await carregar();
+    } catch(err) { toast(err.message, true); }
+  });
+  document.querySelectorAll("[data-retirar]").forEach(el => el.onclick = async e => {
+    e.stopPropagation();
+    try {
+      await api("/api/catalogo/despublicar", {id: el.dataset.retirar});
+      toast("documento voltou para o seu acervo");
+      await carregar();
+    } catch(err) { toast(err.message, true); }
   });
   document.querySelectorAll("[data-add]").forEach(el => el.onclick = async e => {
     e.stopPropagation();
