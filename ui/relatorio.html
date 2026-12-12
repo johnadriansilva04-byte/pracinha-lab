@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pracinha Lab — relatório (rascunho)</title>
+<style>
+:root{--bg:#07090f;--p1:#0d1220;--p2:#111a2e;--ln:#1c2740;--tx:#dbe4f5;--dm:#7d8aa8;
+--cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.logo{font-family:Consolas,monospace;font-weight:800;font-size:17px;letter-spacing:.12em}
+.logo b{color:var(--cy)}
+.spacer{flex:1}
+a{color:var(--cy);text-decoration:none;font-size:12px}
+.folha{background:#0b1018;border:1px solid var(--ln);border-radius:12px;padding:38px 44px;
+font-family:Georgia,"Times New Roman",serif;font-size:14.5px;line-height:1.75;color:#e7edf8}
+.folha h1{font-size:20px;letter-spacing:.04em;margin:0 0 10px;font-weight:700}
+.folha h2{font-size:14px;letter-spacing:.10em;text-transform:uppercase;margin:30px 0 10px;
+color:var(--cy);font-weight:700}
+.folha h3{font-size:13.5px;margin:20px 0 8px;color:#cfe6ff}
+.folha p{margin:0 0 12px;text-align:justify}
+.folha ul{margin:0 0 12px 20px}
+.folha li{margin-bottom:5px}
+.folha code{font-family:Consolas,monospace;font-size:12px;background:var(--p2);
+padding:1px 5px;border-radius:4px}
+.folha pre{background:var(--p2);border:1px solid var(--ln);border-radius:9px;
+padding:12px 14px;font-family:Consolas,monospace;font-size:11.5px;line-height:1.6;
+overflow-x:auto;margin:0 0 14px;color:#b9c9e4}
+.folha blockquote{border-left:3px solid var(--ln);margin:0 0 12px;padding-left:14px;color:var(--dm)}
+.folha hr{border:none;border-top:1px solid var(--ln);margin:22px 0}
+.folha em{color:#cfe0f5}
+.folha strong{color:#fff}
+.aviso{font-size:11.5px;color:var(--dm);margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">◈ PRACINHA<b>LAB</b> · RELATÓRIO</div>
+    <div class="spacer"></div>
+    <span class="aviso">rascunho — modelo ABNT simplificado</span>
+    <a href="#" id="baixar">baixar .md</a>
+    <a href="/resultado" id="lnkRes">resultado →</a>
+  </div>
+  <div class="folha" id="folha">carregando…</div>
+</div>
+<script>
+const caso = new URLSearchParams(location.search).get("caso") || "pracinhas";
+const $ = s => document.querySelector(s);
+$("#lnkRes").href = "/resultado?caso=" + encodeURIComponent(caso);
+$("#baixar").href = "/api/relatorio?caso=" + encodeURIComponent(caso);
+$("#baixar").setAttribute("download", `relatorio-${caso}.md`);
+
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const inline = s => esc(s)
+  .replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+  .replace(/(^|\s)\*([^*]+)\*/g, "$1<em>$2</em>");
+
+function render(md) {
+  const linhas = md.split("\n");
+  const out = [];
+  let emPre = false, lista = false, par = [];
+  const fechaPar = () => { if (par.length) { out.push("<p>" + inline(par.join(" ")) + "</p>"); par = []; } };
+  const fechaLista = () => { if (lista) { out.push("</ul>"); lista = false; } };
+  for (const linha of linhas) {
+    if (linha.startsWith("```")) {
+      fechaPar(); fechaLista();
+      out.push(emPre ? "</pre>" : "<pre>");
+      emPre = !emPre;
+      continue;
+    }
+    if (emPre) { out.push(esc(linha)); continue; }
+    if (/^#\s/.test(linha)) { fechaPar(); fechaLista(); out.push("<h1>" + inline(linha.slice(2)) + "</h1>"); continue; }
+    if (/^##\s/.test(linha)) { fechaPar(); fechaLista(); out.push("<h2>" + inline(linha.slice(3)) + "</h2>"); continue; }
+    if (/^###\s/.test(linha)) { fechaPar(); fechaLista(); out.push("<h3>" + inline(linha.slice(4)) + "</h3>"); continue; }
+    if (/^---+$/.test(linha.trim())) { fechaPar(); fechaLista(); out.push("<hr>"); continue; }
+    if (/^\s*[-*]\s+/.test(linha)) {
+      fechaPar();
+      if (!lista) { out.push("<ul>"); lista = true; }
+      out.push("<li>" + inline(linha.replace(/^\s*[-*]\s+/, "")) + "</li>");
+      continue;
+    }
+    if (!linha.trim()) { fechaPar(); fechaLista(); continue; }
+    par.push(linha.trim());
+  }
+  fechaPar(); fechaLista();
+  return out.join("\n");
+}
+
+fetch("/api/relatorio?caso=" + encodeURIComponent(caso))
+  .then(r => r.text())
+  .then(t => { $("#folha").innerHTML = render(t); })
+  .catch(e => { $("#folha").textContent = "erro: " + e.message; });
+</script>
+</body>
+</html>

@@ -48,12 +48,16 @@ padding:10px 14px;margin-bottom:8px}
   </div>
 
   <div class="leitura" id="leitura">carregando…</div>
+  <div id="fechada"></div>
 
   <div class="ptitle">casos na esteira · A + B¹/B₂ = D</div>
   <div class="casos" id="casos"></div>
 
   <div class="ptitle">padrões que se repetem entre casos</div>
   <div id="recorrentes"></div>
+
+  <div class="ptitle">fatos confirmados · subiram da micro</div>
+  <div id="confirmados"></div>
 
   <div class="ptitle">só daquele caso</div>
   <div id="exclusivos"></div>
@@ -75,8 +79,8 @@ async function carregar() {
     const c = j.casos[id];
     const pads = Object.entries(c.padroes || {}).sort((a, b) => b[1] - a[1]);
     const max = Math.max(1, ...pads.map(p => p[1]));
-    return `<div class="caso">
-      <div class="nome">${esc(id)}</div>
+    return `<div class="caso" style="${c.aprovado ? "border-color:rgba(52,211,153,.5)" : ""}">
+      <div class="nome">${esc(id)}${c.aprovado ? ' <span style="color:var(--gn);font-size:10px">aprovado</span>' : ""}</div>
       <div class="tese ${c.tese ? "" : "vazia"}">${c.tese ? esc(c.tese) : "sem tese declarada (B¹)"}</div>
       <div class="nums">
         <span>documentos <b>${c.documentos || 0}</b></span>
@@ -96,6 +100,25 @@ async function carregar() {
         <div class="d">aparece em ${r.casos.length} casos (${r.casos.map(esc).join(", ")}) ·
           ${r.ocorrencias} ocorrência(s) somadas</div></div>`).join("")
     : '<div class="vazio">nenhum padrão repetido entre casos até agora.</div>';
+
+  if (j.fechada) {
+    $("#fechada").innerHTML = `<div class="leitura" style="border-color:rgba(52,211,153,.5)">
+      pesquisa fechada: ${j.aprovados} de ${j.total_casos} casos aprovados ·
+      <a href="/relatorio?todos=1">gerar o relatório final →</a></div>`;
+  } else if (j.total_casos) {
+    $("#fechada").innerHTML = `<div class="leitura">${j.aprovados} de ${j.total_casos}
+      casos aprovados — o relatório final libera quando todos forem aprovados.</div>`;
+  }
+
+  const conf = j.confirmados || [];
+  const porCaso = {};
+  for (const c of conf) (porCaso[c.caso] = porCaso[c.caso] || []).push(c);
+  $("#confirmados").innerHTML = conf.length
+    ? Object.entries(porCaso).map(([caso, itens]) => `<div class="rec" style="border-color:var(--ln)">
+        <div class="p" style="color:var(--gn)">${esc(caso)} · ${itens.length} fato(s)</div>
+        <div class="d">${itens.slice(0, 4).map(i => esc(i.fato.slice(0, 110))).join(" · ")}</div>
+      </div>`).join("")
+    : '<div class="vazio">nenhum fato confirmado ainda — aprove um caso no resultado.</div>';
 
   const ex = j.exclusivos || {};
   $("#exclusivos").innerHTML = Object.keys(ex).length

@@ -358,6 +358,9 @@ class Esteira:
         self._n = 0
         self._corpus_institucional = ""
         self.fatos_macro: list[dict] = []
+        self.aprovado: bool = False
+        self.nota: str = ""
+        self.revisoes: int = 0
 
     # -- entrada ---------------------------------------------------------
     def processar(self, doc: Documento) -> "RelatorioDoc":
@@ -1164,6 +1167,9 @@ class Esteira:
             "caso": self.caso_id,
             "tese": self.tese,
             "fatos_macro": list(self.fatos_macro),
+            "aprovado": self.aprovado,
+            "nota": self.nota,
+            "revisoes": self.revisoes,
             "documentos": [_doc(d) for d in self.docs],
             "A": [f.to_dict() for f in self.fatos.values()],
             "B1": [_doc(d) for d in self.docs if d.papel == "B1"],
@@ -1397,12 +1403,18 @@ class Esteira:
         return {"caso": self.caso_id,
                 "tese": self.tese,
                 "fatos_macro": list(self.fatos_macro),
+                "aprovado": self.aprovado,
+                "nota": self.nota,
+                "revisoes": self.revisoes,
                 "documentos": [d.to_dict() for d in self.docs]}
 
     @classmethod
     def from_dict(cls, d: dict) -> "Esteira":
         est = cls(d.get("caso", "caso"), str(d.get("tese") or ""))
         est.fatos_macro = list(d.get("fatos_macro") or [])
+        est.aprovado = bool(d.get("aprovado"))
+        est.nota = str(d.get("nota") or "")
+        est.revisoes = int(d.get("revisoes") or 0)
         for raw in d.get("documentos", []):
             est.processar(Documento.from_dict(raw))
         return est

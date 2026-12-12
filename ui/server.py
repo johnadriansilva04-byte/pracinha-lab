@@ -20,6 +20,7 @@ from pracinha.catalogo import (abrir_catalogo, analisar_selecionados, catalogar,
                                copiar_para_caso, garantir_biblioteca)
 from pracinha.dossie import comparar, dossie_markdown
 from pracinha.extrair import normalizar
+from pracinha.relatorio import rascunho as rascunho_relatorio
 from pracinha.scanner import Documento, Esteira, texto_final
 
 BASE = Path(__file__).resolve().parent
@@ -71,11 +72,14 @@ def _pesquisa() -> dict:
         dados = {}
     dados.setdefault("pergunta", "")
     dados.setdefault("fatos", [])
+    dados.setdefault("confirmados", [])
     return dados
 
 
-def _salvar_pesquisa(pergunta: str, fatos: list[dict]) -> dict:
-    dados = {"pergunta": pergunta, "fatos": fatos}
+def _salvar_pesquisa(pergunta: str, fatos: list[dict],
+                     confirmados: list[dict] | None = None) -> dict:
+    dados = {"pergunta": pergunta, "fatos": fatos,
+             "confirmados": confirmados if confirmados is not None else []}
     PESQUISA.write_text(json.dumps(dados, ensure_ascii=False, indent=1),
                         encoding="utf-8")
     return dados
@@ -161,6 +165,8 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("macro.html")
         elif url.path == "/resultado":
             self._pagina("resultado.html")
+        elif url.path == "/relatorio":
+            self._pagina("relatorio.html")
         elif url.path == "/calibracao":
             self._pagina("calibracao.html")
         elif url.path == "/api/calibracao":
@@ -171,8 +177,15 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/esteira":
             caso = (qs.get("caso") or ["caso"])[0]
             est = _esteira(caso)
+            replay = Esteira(est.caso_id, est.tese)
+            replay.fatos_macro = list(est.fatos_macro)
+            formulas = []
+            for doc in est.docs:
+                rel = replay.processar(Documento.from_dict(doc.to_dict()))
+                formulas.append({"doc": doc.id, "formula": rel.formula})
             self._json(200, {"estado": est.estado(),
                              "final": est.resumo_final(),
+                             "formulas": formulas,
                              "texto_final": texto_final(est)})
         elif url.path == "/api/esteira/doc":
             alvo = (qs.get("id") or [""])[0]
@@ -249,6 +262,18 @@ class Handler(BaseHTTPRequestHandler):
                                  "documentos": docs})
             except Exception as e:
                 self._json(500, {"erro": str(e)})
+        elif url.path == "/api/relatorio":
+            if (qs.get("todos") or [""])[0] == "1":
+                partes = []
+                for est in _todos_casos():
+                    partes.append(rascunho_relatorio(est, _pesquisa()))
+                corpo = "\n\n<div style=\"page-break-after:always\"></div>\n\n".join(partes)
+                self._send(200, corpo, "text/markdown; charset=utf-8")
+            else:
+                caso = (qs.get("caso") or ["caso"])[0]
+                est = _esteira(caso)
+                self._send(200, rascunho_relatorio(est, _pesquisa()),
+                           "text/markdown; charset=utf-8")
         elif url.path == "/api/pesquisa":
             self._json(200, _pesquisa())
         elif url.path == "/api/macro":
@@ -256,8 +281,15 @@ class Handler(BaseHTTPRequestHandler):
                 casos = _todos_casos()
                 comp = comparar(casos)
                 teses = {c.caso_id: c.tese for c in casos}
+                aprovados = {c.caso_id: c.aprovado for c in casos}
                 for cid, dados in comp["casos"].items():
                     dados["tese"] = teses.get(cid, "")
+                    dados["aprovado"] = aprovados.get(cid, False)
+                pesq = _pesquisa()
+                comp["aprovados"] = sum(1 for v in aprovados.values() if v)
+                comp["total_casos"] = len(aprovados)
+                comp["confirmados"] = pesq.get("confirmados", [])
+                comp["fechada"] = bool(aprovados) and all(aprovados.values())
                 self._json(200, comp)
             except Exception as e:
                 self._json(500, {"erro": str(e)})
@@ -449,6 +481,48 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/catalogo/remover":
             try:
                 self._json(200, {"ok": _cat().remover(body.get("id", ""))})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+        elif url.path == "/api/caso/aprovar":
+            try:
+                caso = _slug(body.get("caso", "caso"))
+                est = _esteira(caso)
+                est.aprovado = bool(body.get("aprovado", True))
+                if body.get("nota") is not None:
+                    est.nota = str(body.get("nota") or "").strip()
+                _salvar(est)
+                dados = _pesquisa()
+                confirmados = [c for c in dados.get("confirmados", [])
+                               if c.get("caso") != caso]
+                if est.aprovado:
+                    replay = Esteira(caso, est.tese)
+                    replay.fatos_macro = list(est.fatos_macro)
+                    for doc in est.docs:
+                        rel = replay.processar(Documento.from_dict(doc.to_dict()))
+                        for texto in rel.formula.get("A", [])[:8]:
+                            confirmados.append({"caso": caso, "doc": doc.id,
+                                                "fato": texto, "natureza": "campo",
+                                                "termos": []})
+                dados["confirmados"] = confirmados
+                _salvar_pesquisa(dados["pergunta"], dados["fatos"], confirmados)
+                self._json(200, {"ok": True, "aprovado": est.aprovado,
+                                 "final": est.resumo_final()})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+        elif url.path == "/api/caso/refazer":
+            try:
+                caso = _slug(body.get("caso", "caso"))
+                antiga = _esteira(caso)
+                nova = Esteira(caso, antiga.tese)
+                nova.fatos_macro = list(antiga.fatos_macro)
+                nova.revisoes = antiga.revisoes + 1
+                nova.nota = str(body.get("nota") or "").strip()
+                for doc in antiga.docs:
+                    nova.processar(Documento.from_dict(doc.to_dict()))
+                ESTEIRAS[caso] = nova
+                _salvar(nova)
+                self._json(200, {"ok": True, "revisoes": nova.revisoes,
+                                 "final": nova.resumo_final()})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
         elif url.path == "/api/caso/rodar":
