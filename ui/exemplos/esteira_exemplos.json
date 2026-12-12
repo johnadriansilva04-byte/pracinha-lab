@@ -92,5 +92,64 @@
         "texto": "DECISÃO\n\nVistos os autos da petição doc_02.\n\nHISTÓRICO\n\nEm 10/05/2026 foi protocolado o pedido.\nEm 02/03/2026 o cartório prestou informação.\n\nIndefiro o pedido por falta de documento.\n"
       }
     ]
+  },
+  "pracinhas": {
+    "nome": "Pracinhas, economia e eugenia — documentos variados (exemplo sintético)",
+    "documentos": [
+      {
+        "id": "doc_01",
+        "tipo": "relatório",
+        "papel": "A",
+        "titulo": "Relatório sobre a Força Expedicionária Brasileira",
+        "autor": "Arquivo Histórico do Exército",
+        "data_documento": "2026-06-02",
+        "texto": "RELATÓRIO SOBRE A FORÇA EXPEDICIONÁRIA BRASILEIRA\n\nEm 02/09/2025 o contingente foi mobilizado para a Itália.\nNove meses depois, em 02/01/2026, a tropa desembarcou em Monte Castello.\nData de nascimento: 06/06/1972\nIdade: 49\nO efetivo era de 25 mil soldados.\n"
+      },
+      {
+        "id": "doc_02",
+        "tipo": "boletim",
+        "papel": "A",
+        "titulo": "Boletim econômico de 1944",
+        "autor": "Ministério da Fazenda",
+        "data_documento": "1944-12-31",
+        "texto": "BOLETIM ECONÔMICO\n\nTaxa de inflação: 12%\nTaxa de desemprego: 8%\nO PIB cresceu 2% no período.\n"
+      },
+      {
+        "id": "doc_03",
+        "tipo": "boletim",
+        "papel": "A",
+        "titulo": "Boletim econômico de 1945",
+        "autor": "Ministério da Fazenda",
+        "data_documento": "1945-12-31",
+        "texto": "BOLETIM ECONÔMICO\n\nTaxa de inflação: 9%\nTaxa de desemprego: 8%\n"
+      },
+      {
+        "id": "doc_04",
+        "tipo": "estudo",
+        "papel": "A",
+        "titulo": "Estudo sobre eugenia e higiene racial",
+        "autor": "Instituto de Pesquisa",
+        "data_documento": "1935-08-10",
+        "texto": "ESTUDO SOBRE EUGENIA\n\nA eugenia defendia a seleção e o aperfeiçoamento da população.\nO relatório propunha esterilização e branqueamento.\n"
+      },
+      {
+        "id": "doc_05",
+        "tipo": "petição",
+        "papel": "B1",
+        "titulo": "Petição dos veteranos",
+        "autor": "Associação de Veteranos",
+        "data_documento": "2026-09-01",
+        "texto": "PETIÇÃO\n\nRequer o reconhecimento dos pracinhas que combateram na Itália, conforme o relatório doc_01.\n"
+      },
+      {
+        "id": "doc_06",
+        "tipo": "decisão",
+        "papel": "D",
+        "titulo": "Decisão administrativa",
+        "autor": "Ministério da Defesa",
+        "data_documento": "2026-09-20",
+        "texto": "DECISÃO\n\nIndefiro o pedido.\n"
+      }
+    ]
   }
 }

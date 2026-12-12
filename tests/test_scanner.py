@@ -253,3 +253,114 @@ class EstadoTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AritmeticaTest(unittest.TestCase):
+    def test_idade_incompativel_com_nascimento(self):
+        est = Esteira("c")
+        rel = est.processar(doc(
+            id="doc_01", tipo="relatório", papel="A", data_documento="2026-06-02",
+            texto=("RELATÓRIO\n\nData de nascimento: 06/06/1972\nIdade: 49\n")))
+        self.assertIn("ARI-01", [a.codigo for a in rel.achados])
+
+    def test_duracao_declarada_incompativel_com_as_datas(self):
+        est = Esteira("c")
+        rel = est.processar(doc(
+            id="doc_01", tipo="relatório", papel="A", data_documento="2026-06-02",
+            texto=("RELATÓRIO\n\nEm 02/09/2025 o contingente foi mobilizado.\n"
+                   "Nove meses depois, em 02/01/2026, a tropa desembarcou.\n")))
+        self.assertIn("ARI-02", [a.codigo for a in rel.achados])
+
+    def test_duracao_coerente_nao_gera_achado(self):
+        est = Esteira("c")
+        rel = est.processar(doc(
+            id="doc_01", tipo="relatório", papel="A", data_documento="2026-06-02",
+            texto=("RELATÓRIO\n\nEm 02/09/2025 o contingente foi mobilizado.\n"
+                   "Nove meses depois, em 02/06/2026, a tropa desembarcou.\n")))
+        self.assertNotIn("ARI-02", [a.codigo for a in rel.achados])
+
+
+class GenericoCampoTest(unittest.TestCase):
+    def test_contradicao_de_indicador_economico(self):
+        est = Esteira("c")
+        est.processar(doc(id="doc_01", tipo="boletim", papel="A",
+                          data_documento="1944-12-31",
+                          texto="BOLETIM\n\nTaxa de inflação: 12%\n"))
+        rel = est.processar(doc(id="doc_02", tipo="boletim", papel="A",
+                                data_documento="1945-12-31",
+                                texto="BOLETIM\n\nTaxa de inflação: 9%\n"))
+        ctr = [a for a in rel.achados if a.codigo == "CTR-01"]
+        self.assertEqual(len(ctr), 1)
+        self.assertEqual(ctr[0].severidade, "baixa")
+
+    def test_contradicao_de_campo_qualquer_no_mesmo_periodo(self):
+        est = Esteira("c")
+        est.processar(doc(id="doc_01", tipo="estudo", papel="A",
+                          data_documento="1935-08-10",
+                          texto="ESTUDO\n\nPopulação estimada: 40 milhões\n"))
+        rel = est.processar(doc(id="doc_02", tipo="estudo", papel="A",
+                                data_documento="1935-09-10",
+                                texto="ESTUDO\n\nPopulação estimada: 52 milhões\n"))
+        self.assertIn("CTR-01", [a.codigo for a in rel.achados])
+
+
+class ContextoTest(unittest.TestCase):
+    def test_tema_militar_e_entidades(self):
+        est = Esteira("c")
+        rel = est.processar(doc(
+            id="doc_01", tipo="relatório", papel="A",
+            data_documento="2026-06-02",
+            texto=("A Força Expedicionária Brasileira combateu na Itália.\n"
+                   "O contingente desembarcou em Monte Castello em 1944.\n")))
+        temas = [t["tema"] for t in rel.resumo["contexto"]["temas"]]
+        self.assertIn("militar", temas)
+        self.assertTrue(any("Itália" in e for e in rel.resumo["contexto"]["entidades"]))
+
+    def test_tema_eugenia(self):
+        est = Esteira("c")
+        rel = est.processar(doc(
+            id="doc_01", tipo="estudo", papel="A", data_documento="1935-08-10",
+            texto=("A eugenia defendia a seleção e o aperfeiçoamento da população.\n"
+                   "O relatório propunha esterilização e branqueamento.\n")))
+        temas = [t["tema"] for t in rel.resumo["contexto"]["temas"]]
+        self.assertIn("eugenia", temas)
+
+
+class PapelInferidoTest(unittest.TestCase):
+    def test_peticao_vira_b1(self):
+        est = Esteira("c")
+        rel = est.processar(doc(
+            id="doc_01", tipo="petição", autor="Associação de Veteranos",
+            data_documento="2026-09-01",
+            texto="PETIÇÃO\n\nRequer o reconhecimento dos pracinhas.\n"))
+        self.assertEqual(rel.documento.papel, "B1")
+        self.assertTrue(rel.resumo["papel_inferido"])
+
+    def test_relatorio_vira_registro_a(self):
+        est = Esteira("c")
+        rel = est.processar(doc(
+            id="doc_01", tipo="relatório", autor="Arquivo Histórico",
+            data_documento="2026-06-02",
+            texto="RELATÓRIO\n\nO contingente era de 25 mil soldados.\n"))
+        self.assertEqual(rel.documento.papel, "A")
+
+    def test_decisao_vira_d(self):
+        est = Esteira("c")
+        rel = est.processar(doc(
+            id="doc_01", tipo="decisão", autor="Ministério",
+            data_documento="2026-09-20",
+            texto="DECISÃO\n\nIndefiro o pedido.\n"))
+        self.assertEqual(rel.documento.papel, "D")
+
+    def test_narrativa_sem_rotulos_gera_fatos(self):
+        est = Esteira("c")
+        est.processar(doc(
+            id="doc_01", tipo="relatório", papel="A", data_documento="2026-06-02",
+            texto=("RELATÓRIO\n\nO efetivo era de 25 mil soldados em Monte Castello.\n"
+                   "A tropa desembarcou na Itália em 1944.\n")))
+        self.assertTrue(est.fatos)
+        self.assertTrue(all(f.natureza == "narrativa" for f in est.fatos.values()))
+
+
+if __name__ == "__main__":
+    unittest.main()

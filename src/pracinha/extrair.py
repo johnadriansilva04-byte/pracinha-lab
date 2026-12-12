@@ -276,3 +276,144 @@ def termos_de(texto: str, limite: int = 8) -> tuple[str, ...]:
         if len(saida) >= limite:
             break
     return tuple(saida)
+
+
+# ------------------------------------------------ contexto (domínio do texto)
+
+TEMAS = {
+    "militar": ("guerra", "combate", "combates", "soldado", "soldados", "tropa",
+                "tropas", "contingente", "front", "batalha", "batalhao",
+                "batalhões", "exercito", "exército", "forca expedicionaria",
+                "pracinha", "pracinhas", "feb", "italia", "itália", "artilharia",
+                "infantaria", "veterano", "veteranos", "mobilizacao", "mobilização",
+                "quartel", "regimento", "campanha"),
+    "economia": ("inflacao", "inflação", "pib", "renda", "salario", "salário",
+                 "preco", "preço", "preços", "moeda", "orcamento", "orçamento",
+                 "deficit", "déficit", "superavit", "superávit", "credito",
+                 "crédito", "juros", "cambio", "câmbio", "mercado", "producao",
+                 "produção", "industria", "indústria", "agricultura", "exportacao",
+                 "exportação", "importacao", "importação", "tributo", "tributos"),
+    "eugenia": ("eugenia", "eugenista", "eugenistas", "esterilizacao",
+                "esterilização", "racismo", "racial", "higiene racial",
+                "hereditariedade", "degenerescencia", "degenerescência",
+                "miscigenacao", "miscigenação", "branqueamento", "racista",
+                "selecao", "seleção", "aperfeicoamento", "aperfeiçoamento"),
+    "saude": ("doenca", "doença", "laudo", "diagnostico", "diagnóstico",
+              "tratamento", "hospital", "medico", "médico", "paciente", "cid",
+              "deficiencia", "deficiência", "epidemia", "vacina", "pericia",
+              "perícia", "atestado"),
+    "juridico": ("processo", "autos", "peticao", "petição", "decisao", "decisão",
+                 "sentenca", "sentença", "recurso", "lei", "artigo", "direito",
+                 "juizo", "juízo", "ministerio publico", "ministério público",
+                 "advogado", "defensor", "acusacao", "acusação", "denuncia",
+                 "denúncia", "inquerito", "inquérito"),
+    "administrativo": ("oficio", "ofício", "requerimento", "protocolo",
+                       "portaria", "servidor", "reparticao", "repartição",
+                       "orgao", "órgão", "setor", "departamento", "secretaria"),
+    "historia": ("seculo", "século", "decada", "década", "epoca", "época",
+                 "periodo", "período", "governo", "presidente", "tratado",
+                 "revolucao", "revolução", "regime", "ditadura", "colonia",
+                 "colônia", "escravidao", "escravidão"),
+}
+
+_NUM_PALAVRA = {
+    "um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "três": 3, "quatro": 4,
+    "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10,
+    "onze": 11, "doze": 12, "quinze": 15, "vinte": 20, "trinta": 30,
+}
+
+_UNIDADE_DIAS = {
+    "dia": 1, "dias": 1, "semana": 7, "semanas": 7, "mes": 30, "meses": 30,
+    "mês": 30, "ano": 365, "anos": 365, "decada": 3650, "década": 3650,
+    "decadas": 3650, "décadas": 3650,
+}
+
+_RE_DURACAO = re.compile(
+    r"\b(um|uma|dois|duas|tres|três|quatro|cinco|seis|sete|oito|nove|dez|"
+    r"onze|doze|quinze|vinte|trinta|\d{1,4})\s+"
+    r"(dias?|semanas?|mes(?:es)?|mês|anos?|decadas?|décadas?)\b", re.I)
+
+_RE_IDADE = re.compile(
+    r"(?:\b(\d{1,3})\s+anos\s+de\s+idade\b|\bcom\s+(\d{1,3})\s+anos\b)",
+    re.I)
+
+_RE_PERCENTUAL = re.compile(r"\b\d{1,3}(?:[.,]\d+)?\s*%")
+_RE_MOEDA = re.compile(r"R\$\s*\d[\d\.]*(?:,\d{2})?")
+_RE_GRANDEZA = re.compile(
+    r"\b\d{1,3}(?:[.,]\d+)?\s*(?:mil|milh(?:ao|ão|oes|ões)|bilh(?:ao|ão|oes|ões)|"
+    r"milhoes|milhões|bilhoes|bilhões)\b", re.I)
+
+STOP_ENTIDADE = {
+    "o", "a", "os", "as", "em", "no", "na", "nos", "nas", "do", "da", "dos",
+    "das", "este", "esta", "esse", "essa", "aquele", "aquela", "apos", "após",
+    "depois", "quando", "durante", "segundo", "conforme", "assim", "porem",
+    "porém", "mas", "ou", "se", "para", "com", "sem", "sobre", "entre",
+    "ainda", "tambem", "também", "nao", "não", "sim", "um", "uma", "dois",
+    "duas", "tres", "três", "nove", "dez", "data", "artigo", "lei", "total",
+}
+
+
+def temas(texto: str) -> list[tuple[str, int]]:
+    """Temas presentes no vocabulário do próprio texto, com contagem."""
+    alvo = normalizar(texto)
+    achados = []
+    for tema, termos in TEMAS.items():
+        n = sum(len(re.findall(rf"\b{re.escape(normalizar(t))}", alvo))
+                for t in termos)
+        if n:
+            achados.append((tema, n))
+    return sorted(achados, key=lambda kv: -kv[1])
+
+
+def entidades(texto: str, limite: int = 8) -> list[str]:
+    """Sequências de palavras capitalizadas (nomes, lugares, órgãos)."""
+    contagem: dict[str, int] = {}
+    padrao = re.compile(
+        r"\b([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç]{2,}"
+        r"(?:\s+(?:d[aeo]s?\s+)?[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç]{2,}){0,3})")
+    for tr in sentencas(texto):
+        for m in padrao.finditer(tr.texto):
+            nome = re.sub(r"\s+", " ", m.group(1)).strip()
+            if normalizar(nome.split()[0]) in STOP_ENTIDADE:
+                continue
+            if texto[m.end():m.end() + 1] == ":":
+                continue          # rótulo de campo, não entidade
+            if m.start() == 0 and len(nome.split()) == 1:
+                continue          # palavra no início da frase: provável verbo
+            contagem[nome] = contagem.get(nome, 0) + 1
+    return [n for n, _ in sorted(contagem.items(), key=lambda kv: (-kv[1], kv[0]))][:limite]
+
+
+def numeros(texto: str, limite: int = 10) -> list[str]:
+    """Percentuais, valores e grandezas citados — sem interpretação."""
+    vistos, saida = set(), []
+    for rx in (_RE_PERCENTUAL, _RE_MOEDA, _RE_GRANDEZA):
+        for m in rx.finditer(texto):
+            v = m.group(0).strip()
+            if v not in vistos:
+                vistos.add(v)
+                saida.append(v)
+    return saida[:limite]
+
+
+def duracoes(texto: str) -> list[tuple[int, Trecho]]:
+    """Durações declaradas convertidas em dias (9 meses = 270 dias)."""
+    saida = []
+    for tr in sentencas(texto):
+        for m in _RE_DURACAO.finditer(tr.texto):
+            bruto, unidade = normalizar(m.group(1)), normalizar(m.group(2))
+            qtd = int(bruto) if bruto.isdigit() else _NUM_PALAVRA.get(bruto, 0)
+            fator = _UNIDADE_DIAS.get(unidade, 0)
+            if qtd and fator:
+                saida.append((qtd * fator, tr))
+    return saida
+
+
+def idades(texto: str) -> list[tuple[int, Trecho]]:
+    saida = []
+    for tr in sentencas(texto):
+        for m in _RE_IDADE.finditer(tr.texto):
+            valor = m.group(1) or m.group(2)
+            if valor:
+                saida.append((int(valor), tr))
+    return saida

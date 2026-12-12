@@ -24,9 +24,10 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 from .extrair import (CONCLUSAO, CONDICAO, IMPUTACAO, PEDIDO, RETIFICACAO,
-                      Trecho, contem, datas, normalizar, parse_data,
-                      dispositivos, rotulos, sentencas, tem_especificidade,
-                      termos_de, valores)
+                      Trecho, contem, datas, duracoes, entidades, idades,
+                      normalizar, numeros, parse_data, dispositivos, rotulos,
+                      sentencas, tem_especificidade, termos_de,
+                      temas as temas_texto, valores)
 
 PADROES = {
     "CRO": "cronologia impossível",
@@ -34,6 +35,7 @@ PADROES = {
     "OMS": "omissão / quebra de continuidade",
     "GEN": "alegação genérica",
     "DES": "desvio / inversão",
+    "ARI": "aritmética incompatível (datas/durações)",
     "AUS": "ausente no texto (não é contradição)",
 }
 
@@ -254,34 +256,30 @@ class Documento:
 
 # ------------------------------------------------------- normalização de campo
 
-_CAMPOS_CHAVE = (
-    ("nascimento", ("nascimento",)),
-    ("obito", ("obito",)),
-    ("casamento", ("casamento",)),
-    ("data_fato", ("data do fato", "data da ocorrencia")),
-    ("cpf", ("cpf",)),
-    ("rg", ("rg", "registro geral", "identidade")),
-    ("orgao_expedidor", ("orgao expedidor",)),
-    ("mae", ("mae", "filiacao")),
-    ("pai", ("pai",)),
-    ("naturalidade", ("naturalidade",)),
-    ("estado_civil", ("estado civil",)),
-    ("profissao", ("profissao",)),
-    ("endereco", ("endereco", "cep")),
-    ("telefone", ("telefone",)),
-    ("beneficio", ("beneficio", "matricula")),
-    ("processo", ("processo", "autos")),
-    ("valor", ("valor",)),
-    ("nome", ("nome",)),
-)
+_CAMPOS_META = {
+    "data", "data documento", "data assinatura", "data de assinatura",
+    "assinado em", "data protocolo", "protocolo", "protocolo nº",
+    "oficio", "oficio nº", "documento", "documento nº", "doc", "doc.",
+    "numero documento", "obs", "observacao", "fonte", "fls", "pagina",
+    "pagina nº", "secao", "seção",
+}
 
 
 def _campo_chave(campo: str) -> Optional[str]:
+    """Chave genérica do rótulo: qualquer campo do documento, não só identidade.
+
+    Rótulos de identidade do próprio papel (data do documento, protocolo, fls.)
+    ficam de fora porque variam de peça para peça por natureza.
+    """
     n = normalizar(campo)
-    for chave, variantes in _CAMPOS_CHAVE:
-        if any(v in n for v in variantes):
-            return chave
-    return None
+    n = re.sub(r"[º°ª]", "", n)
+    n = re.sub(r"\b(do|da|de|dos|das|no|na|em|n)\b", " ", n)
+    n = re.sub(r"\s+", " ", n).strip(" .:-")
+    if not n or n in _CAMPOS_META:
+        return None
+    if n.startswith(("fls", "pagina", "pag ")):
+        return None
+    return n
 
 
 def _valor_chave(valor: str) -> str:
@@ -328,6 +326,7 @@ class Esteira:
         achados += self._omissao(doc)
         achados += self._generico(doc)
         achados += self._desvio(doc)
+        achados += self._aritmetica(doc)
 
         for a in achados:
             self._n += 1
@@ -354,6 +353,11 @@ class Esteira:
             doc.id = f"doc_{len(self.docs) + 1:02d}"
         if doc.papel not in PAPEIS:
             doc.papel = "INDEFINIDO"
+        if doc.papel == "INDEFINIDO" and doc.texto:
+            inferido = self._inferir_papel(doc)
+            if inferido:
+                doc.papel = inferido
+                doc.metadados["papel_inferido"] = True
         texto = doc.texto or ""
         doc.metadados["_norm"] = normalizar(
             " ".join([texto, doc.titulo, doc.autor, doc.objeto]))
@@ -440,8 +444,9 @@ class Esteira:
                 origem="declarado", metadados={"campo": "data_fato"}))
 
         for r in doc.registros:
-            chave = _campo_chave(r.campo)
-            if chave not in ("nascimento", "obito", "casamento", "data_fato"):
+            chave = _campo_chave(r.campo) or ""
+            if not any(t in chave for t in ("nascimento", "obito", "casamento",
+                                            "data fato")):
                 continue
             d = parse_data(r.valor)
             if d and doc.data_documento and d > doc.data_documento:
@@ -530,11 +535,24 @@ class Esteira:
                 self._pares.add(par)
                 sim = difflib.SequenceMatcher(
                     None, normalizar(valor_ant), normalizar(r.valor)).ratio()
-                grave = "baixa" if (chave in ("nome",) and sim >= 0.85) else "alta"
-                motivo = ("divergência de grafia entre peças, sem retificação."
-                          if grave == "baixa" else
-                          "mesmo dado registrado com valores distintos e sem "
-                          "retificação formal em nenhuma das peças.")
+                numerico = bool(re.search(r"\d", r.valor)) or parse_data(r.valor) is not None
+                temporal = bool(outro.data_documento and doc.data_documento
+                                and outro.data_documento.year != doc.data_documento.year)
+                indicador = any(t in chave for t in (
+                    "taxa", "indice", "preco", "pib", "inflacao", "salario",
+                    "cambio", "juros", "producao", "estoque", "populacao",
+                    "desemprego", "renda", "deficit", "superavit"))
+                if numerico and indicador and temporal:
+                    grave, motivo = "baixa", ("indicador registrado em períodos distintos; "
+                                              "a diferença pode ser variação temporal, não erro.")
+                elif "nome" in chave and sim >= 0.85:
+                    grave, motivo = "baixa", "divergência de grafia entre peças, sem retificação."
+                elif numerico:
+                    grave, motivo = "alta", ("mesmo dado numérico/data com valores "
+                                             "distintos e sem retificação formal.")
+                else:
+                    grave, motivo = "media", ("mesmo campo com valores distintos e sem "
+                                              "retificação; confirmar se é o mesmo sujeito.")
                 out.append(Achado(
                     0, "CTR-01", "CTR", grave,
                     r.local, f"{r.campo} = {r.valor}",
@@ -658,22 +676,83 @@ class Esteira:
                     break
         return out
 
+    def _aritmetica(self, doc: Documento) -> list[Achado]:
+        """Subtração de datas: idade x nascimento e duração declarada x intervalo."""
+        out: list[Achado] = []
+        ds = datas(doc.texto)
+
+        nasc = next((r for r in doc.registros
+                     if "nascimento" in (_campo_chave(r.campo) or "")), None)
+        nasc_d = parse_data(nasc.valor) if nasc else None
+        if nasc_d:
+            ref = doc.data_documento or (max((d for d, _ in ds), default=None))
+            candidatos = [(n, Local(doc.id, tr.secao, tr.linha, tr.texto))
+                          for n, tr in idades(doc.texto)]
+            for r in doc.registros:
+                if (_campo_chave(r.campo) or "") == "idade":
+                    m = re.search(r"\d{1,3}", r.valor)
+                    if m:
+                        candidatos.append((int(m.group()), r.local))
+            if ref:
+                calc = (ref.year - nasc_d.year
+                        - ((ref.month, ref.day) < (nasc_d.month, nasc_d.day)))
+                for anos, local in candidatos:
+                    if abs(calc - anos) > 1:
+                        out.append(Achado(
+                            0, "ARI-01", "ARI", "alta", local,
+                            f"idade declarada: {anos} anos",
+                            f"pela data de nascimento ({nasc_d:%d/%m/%Y}) e a data de "
+                            f"referência ({ref:%d/%m/%Y}) a idade seria {calc} anos.",
+                            confronta=[nasc.local],
+                            metadados={"idade_declarada": anos,
+                                       "idade_calculada": calc}))
+
+        por_secao: dict[str, list] = {}
+        for d, tr in ds:
+            por_secao.setdefault(tr.secao, []).append((d, tr))
+        for qtd, tr in duracoes(doc.texto):
+            na_frase = [d for d, t in ds if t.linha == tr.linha]
+            if not na_frase:
+                continue
+            anteriores = [d for d, t in por_secao.get(tr.secao, [])
+                          if t.linha < tr.linha]
+            if not anteriores:
+                continue
+            alvo, referencia = na_frase[0], max(anteriores)
+            diff = abs((alvo - referencia).days)
+            tolerancia = max(3, int(qtd * 0.12))
+            if abs(diff - qtd) > tolerancia:
+                out.append(Achado(
+                    0, "ARI-02", "ARI", "alta",
+                    Local(doc.id, tr.secao, tr.linha, tr.texto),
+                    f"duração declarada: {qtd} dias",
+                    f"entre {referencia:%d/%m/%Y} e {alvo:%d/%m/%Y} há {diff} dias; "
+                    "a conta não fecha com a duração escrita.",
+                    confronta=[Local(doc.id, "", None,
+                                     f"data anterior: {referencia:%d/%m/%Y}")]))
+        return out
+
     # -- resolução de conflitos por retificação --------------------------
     def _retificado(self, doc: Documento, chave: str,
                     anterior: Optional[str] = None) -> bool:
         """Retificação vale em peça formal (A/B₂/D) ou quando a parte corrige
         explicitamente para o valor que já constava do outro documento."""
         palavra = chave.replace("_", " ")
-        if chave and palavra in normalizar(" ".join(doc.retifica)):
+        partes = [x for x in palavra.split() if len(x) > 2]
+
+        def menciona(alvo: str) -> bool:
+            return palavra in alvo or (bool(partes) and all(x in alvo for x in partes))
+
+        if chave and menciona(normalizar(" ".join(doc.retifica))):
             return True
         formal = doc.papel in ("A", "B2", "D")
         if formal and "retific" in normalizar(doc.titulo) \
-                and palavra in normalizar(doc.titulo):
+                and menciona(normalizar(doc.titulo)):
             self._registrar_retificacao(doc, chave, None, doc.titulo)
             return True
         for tr in sentencas(doc.texto):
             n = normalizar(tr.texto)
-            if not any(m in n for m in RETIFICACAO) or palavra not in n:
+            if not any(m in n for m in RETIFICACAO) or not menciona(n):
                 continue
             if any(m in n for m in ("requer", "pleiteia", "pede", "solicita",
                                     "pretende", "deve ser")):
@@ -721,6 +800,22 @@ class Esteira:
                     self.fatos[fid] = Fato(fid, a.texto[:160],
                                            termos_de(a.texto, 6), doc.id,
                                            a.local, "condicao")
+            if not doc.registros:
+                for tr in sentencas(doc.texto):
+                    if len(self.fatos) >= 60:
+                        break
+                    if len(tr.texto) < 40:
+                        continue
+                    if not (re.search(r"\d", tr.texto)
+                            or len(re.findall(r"\b[A-ZÁÉÍÓÚÂÊÔÃÕÇ]"
+                                              r"[a-záéíóúâêôãõç]{2,}",
+                                              tr.texto)) >= 2):
+                        continue
+                    fid = f"{doc.id}:s{tr.linha}"
+                    if fid not in self.fatos:
+                        self.fatos[fid] = Fato(
+                            fid, tr.texto[:200], termos_de(tr.texto, 5), doc.id,
+                            Local(doc.id, tr.secao, tr.linha, tr.texto), "narrativa")
             for f in doc.fatos:
                 self.fatos[f.id or f"{doc.id}:{len(self.fatos)}"] = f
 
@@ -831,6 +926,71 @@ class Esteira:
             "fracionamento": self.fracionamento(),
         }
 
+    def _destaques(self, doc: Documento) -> list[dict]:
+        """Frases curtas que o scanner 'extraiu' — para a leitura rápida."""
+        out: list[dict] = []
+        for d, tr in datas(doc.texto)[:4]:
+            out.append({"tipo": "data", "texto": f"{d:%d/%m/%Y} · {tr.texto[:90]}"})
+        for n in numeros(doc.texto, 4):
+            out.append({"tipo": "numero", "texto": n})
+        for e in entidades(doc.texto, 3):
+            out.append({"tipo": "entidade", "texto": e})
+        for tr in sentencas(doc.texto):
+            if len(out) >= 10:
+                break
+            if len(tr.texto) >= 30 and (contem(tr.texto, CONCLUSAO + PEDIDO)
+                                        or re.search(r"\d", tr.texto)):
+                out.append({"tipo": "frase", "texto": tr.texto[:120]})
+        vistos, unicos = set(), []
+        for item in out:
+            if item["texto"] not in vistos:
+                vistos.add(item["texto"])
+                unicos.append(item)
+        return unicos[:8]
+
+    def _contexto(self, doc: Documento) -> dict:
+        ds = datas(doc.texto)
+        return {
+            "temas": [{"tema": t, "n": n} for t, n in temas_texto(doc.texto)[:3]],
+            "entidades": entidades(doc.texto, 6),
+            "numeros": numeros(doc.texto, 8),
+            "periodo": ([min(d for d, _ in ds).isoformat(),
+                         max(d for d, _ in ds).isoformat()] if ds else None),
+        }
+
+    TIPOS_REGISTRO = ("certidao", "registro", "ata", "laudo", "boletim",
+                      "relatorio", "estudo", "diploma", "escritura", "carta",
+                      "censo", "anuari", "mapa", "fotografia", "documento",
+                      "verbete", "verbete", "manuscrito", "inventario")
+    TIPOS_MANIFESTACAO = ("oficio", "manifestacao", "parecer", "portaria",
+                          "comunicado", "nota tecnica", "resposta", "informacao")
+
+    def _inferir_papel(self, doc: Documento) -> Optional[str]:
+        """Palpite conservador de papel, só quando o próprio texto dá sinal."""
+        tipo = normalizar(doc.tipo)
+        titulo = normalizar(doc.titulo)
+        autor = normalizar(doc.autor)
+        n_dec = sum(1 for tr in sentencas(doc.texto) if contem(tr.texto, CONCLUSAO))
+        n_ped = sum(1 for tr in sentencas(doc.texto) if contem(tr.texto, PEDIDO))
+        institucional = any(m in autor for m in (
+            "ministerio", "secretaria", "departamento", "instituto", "tribunal",
+            "vara", "juizo", "prefeitura", "governo", "universidade", "comissao",
+            "conselho", "defensoria", "procuradoria"))
+
+        if n_dec and any(m in tipo or m in titulo for m in
+                         ("decis", "despacho", "sentenca", "acordao", "julgado")):
+            return "D"
+        if any(m in tipo for m in self.TIPOS_MANIFESTACAO):
+            return "B2"
+        if n_ped and not institucional and not any(m in tipo for m in self.TIPOS_REGISTRO):
+            return "B1"
+        if any(m in tipo for m in self.TIPOS_REGISTRO):
+            return "A"
+        if doc.texto and (datas(doc.texto) or numeros(doc.texto)
+                          or entidades(doc.texto, 1)):
+            return "A"
+        return None
+
     # -- resumo / fórmula / mudanças -----------------------------------------
     def _formula(self, doc: Documento) -> dict:
         """A fórmula do método aplicada a este documento, com o δ do papel D."""
@@ -885,6 +1045,9 @@ class Esteira:
             "papel": doc.papel,
             "papel_descricao": PAPEIS.get(doc.papel, PAPEIS["INDEFINIDO"]),
             "na_pratica": pratica,
+            "contexto": self._contexto(doc),
+            "destaques": self._destaques(doc),
+            "papel_inferido": bool(doc.metadados.get("papel_inferido")),
             "fato_primordial": (doc.registros[0].campo + " = " + doc.registros[0].valor
                                 if doc.papel == "A" and doc.registros
                                 else next(iter(self.fatos.values())).descricao
@@ -917,6 +1080,10 @@ class Esteira:
         imediatos = [a for a in self.achados
                      if a.status == "aberto" and a.severidade == "alta"]
         imediatos.sort(key=lambda a: a.n)
+        temas_caso: dict[str, int] = {}
+        for d in self.docs:
+            for t, _ in temas_texto(d.texto)[:2]:
+                temas_caso[t] = temas_caso.get(t, 0) + 1
         n_docs_com = len(docs_com)
         total = len(self.achados)
         dominante = max(por_padrao.items(), key=lambda kv: kv[1]) if por_padrao else None
@@ -935,6 +1102,7 @@ class Esteira:
                                        if p.status == "aberta"]),
             "fracionamento": self.fracionamento()["so_na_parte"],
             "mais_imediatos": [a.to_dict() for a in imediatos[:8]],
+            "temas": temas_caso,
             "convergencia": {
                 "documentos_com_achado_pct": (round(100 * n_docs_com / len(self.docs))
                                               if self.docs else 0),
@@ -1074,6 +1242,11 @@ def texto_final(est: Esteira) -> str:
         for f in r["fracionamento"]:
             L.append(f"  - {f['fato']} (origem {f['origem']}; mencionado em {', '.join(f['parte'])})")
     c = r["convergencia"]
+    if r.get("temas"):
+        L.append("")
+        L.append("TEMAS DO CASO (vocabulário dos próprios documentos)")
+        L.append("  " + " · ".join(f"{k} ({v} doc.)" for k, v in
+                                   sorted(r["temas"].items(), key=lambda kv: -kv[1])))
     L.append("")
     L.append("CONVERGÊNCIA")
     L.append(f"  documentos com achado .... {c['documentos_com_achado_pct']}% "
