@@ -1,0 +1,96 @@
+{
+  "civil_tjsc": {
+    "nome": "Espécime 01 — retificação de registro civil (exemplo sintético)",
+    "documentos": [
+      {
+        "id": "doc_01",
+        "tipo": "certidão",
+        "papel": "A",
+        "titulo": "Certidão de nascimento",
+        "autor": "Cartório de Registro Civil de Guarapuava",
+        "data_documento": "2019-03-04",
+        "texto": "CERTIDÃO DE NASCIMENTO\n\nNome: Maria Aparecida de Souza\nData de nascimento: 06/06/1972\nNome da mãe: Antônia de Souza\n\nCertifico que o assento nº 12345 foi lavrado neste cartório.\n"
+      },
+      {
+        "id": "doc_02",
+        "tipo": "boletim de ocorrência",
+        "papel": "A",
+        "titulo": "BO nº 0513802",
+        "autor": "Polícia Civil",
+        "data_documento": "2026-05-14",
+        "data_fato": "2026-05-14",
+        "texto": "BOLETIM DE OCORRÊNCIA Nº 0513802\n\nData do fato: 14/05/2026\n\nA comunicante Maria Aparecida de Souza informa que é pessoa com deficiência visual monocular, conforme laudo médico apresentado.\n"
+      },
+      {
+        "id": "doc_03",
+        "tipo": "petição",
+        "papel": "B1",
+        "titulo": "Petição inicial de retificação",
+        "autor": "Defensoria Pública do Estado",
+        "data_documento": "2026-06-02",
+        "prazo_dias": 15,
+        "texto": "PETIÇÃO INICIAL\n\nDOS FATOS\n\nA requerente é pessoa com deficiência visual monocular, conforme laudo anexo.\nData de nascimento: 02/06/1972\n\nDO PEDIDO\n\nRequer a retificação do registro civil para constar a data correta de nascimento.\n"
+      },
+      {
+        "id": "doc_04",
+        "tipo": "decisão",
+        "papel": "D",
+        "titulo": "Decisão de urgência",
+        "autor": "Vara de Sucessões",
+        "data_documento": "2026-06-11",
+        "texto": "DECISÃO\n\nIndefiro o pedido.\n\nIntimem-se.\n"
+      },
+      {
+        "id": "doc_05",
+        "tipo": "emenda",
+        "papel": "B1",
+        "titulo": "Emenda à petição inicial",
+        "autor": "Defensoria Pública do Estado",
+        "data_documento": "2026-06-22",
+        "texto": "EMENDA À PETIÇÃO INICIAL\n\nRetifico a data de nascimento informada na petição inicial para 06/06/1972, conforme a certidão doc_01.\n\nRequer o prosseguimento do feito.\n"
+      },
+      {
+        "id": "doc_06",
+        "tipo": "manifestação",
+        "papel": "B2",
+        "titulo": "Manifestação do Ministério Público",
+        "autor": "Ministério Público",
+        "data_documento": "2026-10-23",
+        "texto": "MANIFESTAÇÃO\n\nO Ministério Público manifesta-se pelo indeferimento do pedido de retificação, por ausência de previsão legal.\n"
+      }
+    ]
+  },
+  "cronologia": {
+    "nome": "Exemplo de cronologia impossível (exemplo sintético)",
+    "documentos": [
+      {
+        "id": "doc_01",
+        "tipo": "certidão",
+        "papel": "A",
+        "titulo": "Certidão de nascimento",
+        "autor": "Cartório de Registro Civil de Guarapuava",
+        "data_documento": "2019-03-04",
+        "texto": "CERTIDÃO DE NASCIMENTO\n\nNome: Maria Aparecida de Souza\nData de nascimento: 06/06/1972\n"
+      },
+      {
+        "id": "doc_02",
+        "tipo": "petição",
+        "papel": "B1",
+        "titulo": "Petição inicial de retificação",
+        "autor": "Defensoria Pública do Estado",
+        "data_documento": "2026-06-02",
+        "texto": "PETIÇÃO INICIAL\n\nA requerente é pessoa com deficiência visual monocular.\n\nDO PEDIDO\n\nRequer a retificação do registro civil.\n"
+      },
+      {
+        "id": "doc_03",
+        "tipo": "decisão",
+        "papel": "D",
+        "titulo": "Despacho de saneamento",
+        "autor": "Vara de Sucessões",
+        "data_documento": "2026-05-20",
+        "data_fato": "2026-07-01",
+        "texto": "DECISÃO\n\nVistos os autos da petição doc_02.\n\nHISTÓRICO\n\nEm 10/05/2026 foi protocolado o pedido.\nEm 02/03/2026 o cartório prestou informação.\n\nIndefiro o pedido por falta de documento.\n"
+      }
+    ]
+  }
+}

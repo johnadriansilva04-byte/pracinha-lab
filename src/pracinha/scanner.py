@@ -1,0 +1,1131 @@
+"""Motor de auditoria documental da esteira Pracinha.
+
+Processa UM documento por vez e devolve, na hora:
+
+  1. resumo do documento (o que é, data, papel em A/B¹/B₂/D, o que faz);
+  2. fragilidades localizadas — contradição, cronologia, omissão, alegação
+     genérica e desvio — cada uma com documento, seção, linha e trecho;
+  3. o que mudou no quadro do caso.
+
+Só usa o texto enviado e o histórico do próprio caso. Não estima, não infere
+fato novo e não calcula estatística: todo achado é conferível no documento.
+"""
+
+from __future__ import annotations
+
+import argparse
+import difflib
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+from typing import Iterable, Optional
+
+from .extrair import (CONCLUSAO, CONDICAO, IMPUTACAO, PEDIDO, RETIFICACAO,
+                      Trecho, contem, datas, normalizar, parse_data,
+                      dispositivos, rotulos, sentencas, tem_especificidade,
+                      termos_de, valores)
+
+PADROES = {
+    "CRO": "cronologia impossível",
+    "CTR": "contradição de dado/registro",
+    "OMS": "omissão / quebra de continuidade",
+    "GEN": "alegação genérica",
+    "DES": "desvio / inversão",
+    "AUS": "ausente no texto (não é contradição)",
+}
+
+SEVERIDADES = ("alta", "media", "baixa", "observacao")
+_RANK = {s: i for i, s in enumerate(SEVERIDADES)}
+
+PAPEIS = {
+    "A": "A — registro primário (fato de fé pública)",
+    "B1": "B¹ — tese, pedido ou prova da parte",
+    "B2": "B² — manifestação institucional",
+    "D": "D — decisão, despacho ou encaminhamento",
+    "INDEFINIDO": "não classificado (papel não declarado)",
+}
+
+
+# ------------------------------------------------------------------ dados
+
+@dataclass(frozen=True)
+class Local:
+    """Onde exatamente o achado está — para conferência direta no documento."""
+    documento: str
+    secao: str = ""
+    linha: Optional[int] = None
+    trecho: str = ""
+
+    def __str__(self) -> str:
+        onde = self.documento
+        if self.secao:
+            onde += f" §{self.secao}"
+        if self.linha:
+            onde += f", linha {self.linha}"
+        return f'{onde} — "{self.trecho}"' if self.trecho else onde
+
+    def to_dict(self) -> dict:
+        return {"documento": self.documento, "secao": self.secao,
+                "linha": self.linha, "trecho": self.trecho}
+
+
+@dataclass
+class Registro:
+    """Campo declarado no documento (nome, data, número, valor...)."""
+    campo: str
+    valor: str
+    local: Local
+    origem: str = "declarado"
+
+    def to_dict(self) -> dict:
+        return {"campo": self.campo, "valor": self.valor,
+                "local": self.local.to_dict(), "origem": self.origem}
+
+
+@dataclass
+class Alegacao:
+    """Frase com função argumentativa: pedido, fato, prova, condição, conclusão."""
+    tipo: str                       # pedido | fato | prova | condicao | imputacao | conclusao
+    texto: str
+    local: Local
+    base: tuple[str, ...] = ()
+    especifico: Optional[bool] = None
+    origem: str = "declarado"
+
+    def to_dict(self) -> dict:
+        return {"tipo": self.tipo, "texto": self.texto,
+                "local": self.local.to_dict(), "base": list(self.base),
+                "especifico": self.especifico, "origem": self.origem}
+
+
+@dataclass
+class Fato:
+    """Elemento de A: fato verificável, com os termos que o localizam."""
+    id: str
+    descricao: str
+    termos: tuple[str, ...]
+    documento: str
+    local: Optional[Local] = None
+    natureza: str = "campo"          # campo | condicao
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "descricao": self.descricao,
+                "termos": list(self.termos), "documento": self.documento,
+                "local": self.local.to_dict() if self.local else None,
+                "natureza": self.natureza}
+
+
+@dataclass
+class Pendencia:
+    """Item que entrou no caso e ainda não foi enfrentado."""
+    id: str
+    tipo: str                       # pedido | prova | condicao | resposta
+    texto: str
+    termos: tuple[str, ...]
+    documento: str
+    local: Local
+    desde: Optional[date] = None
+    prazo_dias: Optional[int] = None
+    status: str = "aberta"          # aberta | atendida
+    resolvida_por: str = ""
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "tipo": self.tipo, "texto": self.texto,
+                "termos": list(self.termos), "documento": self.documento,
+                "local": self.local.to_dict(),
+                "desde": self.desde.isoformat() if self.desde else None,
+                "prazo_dias": self.prazo_dias, "status": self.status,
+                "resolvida_por": self.resolvida_por}
+
+
+@dataclass
+class Achado:
+    """Um B.O. documental: código, local, confronto e razão da fragilidade."""
+    n: int
+    codigo: str
+    padrao: str
+    severidade: str
+    local: Local
+    diz: str
+    porque: str
+    confronta: list[Local] = field(default_factory=list)
+    origem: str = "extraido"
+    status: str = "aberto"          # aberto | resolvido
+    resolvido_por: str = ""
+    metadados: dict = field(default_factory=dict)
+
+    @property
+    def id(self) -> str:
+        return f"BO-{self.n:02d}"
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "codigo": self.codigo, "padrao": self.padrao,
+                "severidade": self.severidade, "local": self.local.to_dict(),
+                "diz": self.diz, "porque": self.porque,
+                "confronta": [c.to_dict() for c in self.confronta],
+                "origem": self.origem, "status": self.status,
+                "resolvido_por": self.resolvido_por,
+                "metadados": self.metadados}
+
+
+@dataclass
+class Documento:
+    id: str
+    tipo: str = "outro"
+    papel: str = "INDEFINIDO"
+    titulo: str = ""
+    autor: str = ""
+    data_documento: Optional[date] = None
+    data_fato: Optional[date] = None
+    texto: str = ""
+    registros: list[Registro] = field(default_factory=list)
+    alegacoes: list[Alegacao] = field(default_factory=list)
+    fatos: list[Fato] = field(default_factory=list)
+    retifica: list[str] = field(default_factory=list)
+    referencias: list[str] = field(default_factory=list)
+    prazo_dias: Optional[int] = None
+    objeto: str = ""
+    metadados: dict = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Documento":
+        def _data(v):
+            if isinstance(v, date):
+                return v
+            return parse_data(str(v)) if v else None
+
+        def _local(x: dict | None, doc_id: str) -> Local:
+            x = x or {}
+            return Local(x.get("documento", doc_id), x.get("secao", ""),
+                         x.get("linha"), x.get("trecho", ""))
+
+        doc_id = str(d.get("id") or "")
+        papel = str(d.get("papel") or d.get("role") or "INDEFINIDO").upper()
+        papel = {"B¹": "B1", "B₂": "B2", "B-1": "B1"}.get(papel, papel)
+        if papel not in PAPEIS:
+            papel = "INDEFINIDO"
+        return cls(
+            id=doc_id,
+            tipo=str(d.get("tipo") or "outro"),
+            papel=papel,
+            titulo=str(d.get("titulo") or d.get("nome") or ""),
+            autor=str(d.get("autor") or d.get("orgao") or ""),
+            data_documento=_data(d.get("data_documento") or d.get("data")),
+            data_fato=_data(d.get("data_fato")),
+            texto=str(d.get("texto") or d.get("conteudo") or ""),
+            registros=[Registro(str(r.get("campo", "")), str(r.get("valor", "")),
+                                _local(r.get("local"), doc_id),
+                                str(r.get("origem", "declarado")))
+                       for r in d.get("registros", [])],
+            alegacoes=[Alegacao(str(a.get("tipo", "fato")), str(a.get("texto", "")),
+                                _local(a.get("local"), doc_id),
+                                tuple(a.get("base", ())), a.get("especifico"),
+                                str(a.get("origem", "declarado")))
+                       for a in d.get("alegacoes", [])],
+            fatos=[Fato(str(f.get("id", "")), str(f.get("descricao", "")),
+                        tuple(f.get("termos", ())), doc_id,
+                        _local(f.get("local"), doc_id) if f.get("local") else None)
+                   for f in d.get("fatos", [])],
+            retifica=[str(x) for x in d.get("retifica", [])],
+            referencias=[str(x) for x in d.get("referencias", [])],
+            prazo_dias=d.get("prazo_dias"),
+            objeto=str(d.get("objeto") or ""),
+            metadados=dict(d.get("metadados", {})),
+        )
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "tipo": self.tipo, "papel": self.papel,
+                "titulo": self.titulo, "autor": self.autor,
+                "data_documento": self.data_documento.isoformat() if self.data_documento else None,
+                "data_fato": self.data_fato.isoformat() if self.data_fato else None,
+                "texto": self.texto,
+                "registros": [r.to_dict() for r in self.registros],
+                "alegacoes": [a.to_dict() for a in self.alegacoes],
+                "fatos": [f.to_dict() for f in self.fatos],
+                "retifica": list(self.retifica),
+                "referencias": list(self.referencias),
+                "prazo_dias": self.prazo_dias, "objeto": self.objeto,
+                "metadados": {k: v for k, v in self.metadados.items()
+                              if not k.startswith("_")}}
+
+
+# ------------------------------------------------------- normalização de campo
+
+_CAMPOS_CHAVE = (
+    ("nascimento", ("nascimento",)),
+    ("obito", ("obito",)),
+    ("casamento", ("casamento",)),
+    ("data_fato", ("data do fato", "data da ocorrencia")),
+    ("cpf", ("cpf",)),
+    ("rg", ("rg", "registro geral", "identidade")),
+    ("orgao_expedidor", ("orgao expedidor",)),
+    ("mae", ("mae", "filiacao")),
+    ("pai", ("pai",)),
+    ("naturalidade", ("naturalidade",)),
+    ("estado_civil", ("estado civil",)),
+    ("profissao", ("profissao",)),
+    ("endereco", ("endereco", "cep")),
+    ("telefone", ("telefone",)),
+    ("beneficio", ("beneficio", "matricula")),
+    ("processo", ("processo", "autos")),
+    ("valor", ("valor",)),
+    ("nome", ("nome",)),
+)
+
+
+def _campo_chave(campo: str) -> Optional[str]:
+    n = normalizar(campo)
+    for chave, variantes in _CAMPOS_CHAVE:
+        if any(v in n for v in variantes):
+            return chave
+    return None
+
+
+def _valor_chave(valor: str) -> str:
+    d = parse_data(valor)
+    return f"data:{d.isoformat()}" if d else normalizar(valor)
+
+
+def _contem_valor(texto_norm: str, valor: str) -> bool:
+    if valor and normalizar(valor) in texto_norm:
+        return True
+    d = parse_data(valor)
+    if d:
+        return any(d.strftime(f) in texto_norm for f in ("%d/%m/%Y", "%d/%m/%y",
+                                                         "%Y-%m-%d"))
+    return False
+
+
+# ------------------------------------------------------------------- esteira
+
+class Esteira:
+    """Estado acumulado de um caso — um documento por vez, append-only."""
+
+    def __init__(self, caso_id: str):
+        self.caso_id = caso_id
+        self.docs: list[Documento] = []
+        self.fatos: dict[str, Fato] = {}
+        self.pendencias: list[Pendencia] = []
+        self.achados: list[Achado] = []
+        self.retificacoes: list[dict] = []
+        self._idx: dict[str, list[tuple[Documento, str, Local]]] = {}
+        self._pares: set[tuple] = set()
+        self._n = 0
+        self._corpus_institucional = ""
+
+    # -- entrada ---------------------------------------------------------
+    def processar(self, doc: Documento) -> "RelatorioDoc":
+        doc = self._preparar(doc)
+        if any(d.id == doc.id for d in self.docs):
+            raise ValueError(f"documento já processado: {doc.id}")
+
+        achados: list[Achado] = []
+        achados += self._cronologia(doc)
+        achados += self._contradicao(doc)
+        achados += self._omissao(doc)
+        achados += self._generico(doc)
+        achados += self._desvio(doc)
+
+        for a in achados:
+            self._n += 1
+            a.n = self._n
+        self.achados.extend(achados)
+        self._resolver(doc)
+        self._atualizar(doc)
+
+        rel = RelatorioDoc(
+            documento=doc,
+            resumo=self._resumo(doc),
+            formula=self._formula(doc),
+            achados=achados,
+            ausentes=self._ausentes(doc),
+            estado=self.estado(),
+            mudancas=self._mudancas(doc, achados),
+        )
+        self.docs.append(doc)
+        return rel
+
+    # -- preparação do documento ----------------------------------------
+    def _preparar(self, doc: Documento) -> Documento:
+        if not doc.id:
+            doc.id = f"doc_{len(self.docs) + 1:02d}"
+        if doc.papel not in PAPEIS:
+            doc.papel = "INDEFINIDO"
+        texto = doc.texto or ""
+        doc.metadados["_norm"] = normalizar(
+            " ".join([texto, doc.titulo, doc.autor, doc.objeto]))
+
+        if doc.data_documento is None:
+            doc.data_documento = self._inferir_data_documento(doc)
+
+        if texto:
+            extraidos = [Registro(c, v, Local(doc.id, tr.secao, tr.linha, tr.texto),
+                                  "extraido")
+                         for c, v, tr in rotulos(texto)]
+            chaves = {(normalizar(r.campo), _valor_chave(r.valor)) for r in doc.registros}
+            for r in extraidos:
+                k = (normalizar(r.campo), _valor_chave(r.valor))
+                if k not in chaves:
+                    chaves.add(k)
+                    doc.registros.append(r)
+            if not doc.alegacoes:
+                doc.alegacoes = self._extrair_alegacoes(doc)
+            refs = {d.id for d in self.docs if d.id in texto}
+            doc.referencias = sorted(set(doc.referencias) | refs)
+        return doc
+
+    def _inferir_data_documento(self, doc: Documento) -> Optional[date]:
+        for r in doc.registros:
+            if normalizar(r.campo) in ("data", "data do documento", "assinado em",
+                                       "data da assinatura", "data do protocolo"):
+                d = parse_data(r.valor)
+                if d:
+                    doc.metadados["data_inferida"] = True
+                    return d
+        linhas = [l.strip() for l in doc.texto.splitlines() if l.strip()]
+        for linha in reversed(linhas[-4:]):
+            if re.search(r"^\S.*,\s*\d{1,2}\s*(?:/|de)\s*", linha, re.I):
+                for d, _ in datas(linha):
+                    doc.metadados["data_inferida"] = True
+                    return d
+        return None
+
+    def _extrair_alegacoes(self, doc: Documento) -> list[Alegacao]:
+        saida = []
+        for tr in sentencas(doc.texto):
+            if contem(tr.texto, CONCLUSAO):
+                tipo = "conclusao"
+            elif contem(tr.texto, IMPUTACAO):
+                tipo = "imputacao"
+            elif contem(tr.texto, PEDIDO):
+                tipo = "pedido"
+            elif contem(tr.texto, CONDICAO):
+                tipo = "condicao"
+            elif any(m in normalizar(tr.texto) for m in RETIFICACAO):
+                tipo = "fato"
+            elif contem(tr.texto, ("junto", "juntada", "apresento", "apresenta",
+                                   "instrui", "comprovante", "certidao", "laudo")):
+                tipo = "prova"
+            elif contem(tr.texto, ("alega", "sustenta", "afirma", "informa", "relata")):
+                tipo = "fato"
+            else:
+                continue
+            saida.append(Alegacao(tipo, tr.texto,
+                                  Local(doc.id, tr.secao, tr.linha, tr.texto),
+                                  origem="extraido"))
+        return saida
+
+    # -- detectores -------------------------------------------------------
+    def _cronologia(self, doc: Documento) -> list[Achado]:
+        out: list[Achado] = []
+        if doc.data_fato and doc.data_documento and doc.data_fato > doc.data_documento:
+            ancora = next((r.local for r in doc.registros
+                           if _campo_chave(r.campo) == "data_fato"), None)
+            if ancora is None:
+                marca = doc.data_fato.strftime("%d/%m/%Y")
+                citacao = next((tr for tr in sentencas(doc.texto)
+                                if marca in tr.texto), None)
+                ancora = (Local(doc.id, citacao.secao, citacao.linha, citacao.texto)
+                          if citacao else
+                          Local(doc.id, "", None, f"data do fato declarada: {marca}"))
+            out.append(Achado(
+                0, "CRO-01", "CRO", "alta", ancora,
+                f"fato datado de {doc.data_fato:%d/%m/%Y} em documento de "
+                f"{doc.data_documento:%d/%m/%Y}",
+                "o documento registra como ocorrido um fato posterior à própria data; "
+                "a peça não poderia narrar evento que ainda não aconteceu.",
+                origem="declarado", metadados={"campo": "data_fato"}))
+
+        for r in doc.registros:
+            chave = _campo_chave(r.campo)
+            if chave not in ("nascimento", "obito", "casamento", "data_fato"):
+                continue
+            d = parse_data(r.valor)
+            if d and doc.data_documento and d > doc.data_documento:
+                out.append(Achado(
+                    0, "CRO-04", "CRO", "alta",
+                    Local(doc.id, r.local.secao, r.local.linha, r.local.trecho),
+                    f"{r.campo} = {r.valor}",
+                    f"a data registrada é posterior à data do próprio documento "
+                    f"({doc.data_documento:%d/%m/%Y}).",
+                    metadados={"campo": chave}))
+
+        for ref_id in doc.referencias:
+            ref = next((d for d in self.docs if d.id == ref_id), None)
+            if ref is None or not (doc.data_documento and ref.data_documento):
+                continue
+            if ref.data_documento > doc.data_documento:
+                codigo = "CRO-03" if doc.papel == "D" else "CRO-02"
+                citacao = next((tr for tr in sentencas(doc.texto) if ref.id in tr.texto),
+                               None)
+                local = (Local(doc.id, citacao.secao, citacao.linha, citacao.texto)
+                         if citacao else self._ancora(doc))
+                out.append(Achado(
+                    0, codigo, "CRO", "alta", local,
+                    f"cita {ref.id} ({ref.data_documento:%d/%m/%Y})",
+                    f"o documento é de {doc.data_documento:%d/%m/%Y} e só poderia "
+                    f"referir peça anterior; a peça citada é posterior.",
+                    confronta=[Local(ref.id, "", None, ref.titulo or ref.tipo)],
+                    metadados={"ref": ref.id}))
+
+        for secao in self._secoes_de(doc, ("cronolog", "histor", "linha do tempo")):
+            ds = [(d, tr) for d, tr in datas(doc.texto) if tr.secao == secao]
+            for (d1, t1), (d2, t2) in zip(ds, ds[1:]):
+                if d2 < d1:
+                    out.append(Achado(
+                        0, "CRO-05", "CRO", "baixa",
+                        Local(doc.id, t2.secao, t2.linha, t2.texto),
+                        f"data {d2:%d/%m/%Y} após {d1:%d/%m/%Y} no mesmo histórico",
+                        "a linha do tempo interna recua: o evento seguinte está "
+                        "datado antes do anterior, sem explicação no texto.",
+                        confronta=[Local(doc.id, t1.secao, t1.linha, t1.texto)]))
+        return out
+
+    def _secoes_de(self, doc: Documento, termos: Iterable[str]) -> set[str]:
+        return {tr.secao for tr in sentencas(doc.texto)
+                if tr.secao and any(t in normalizar(tr.secao) for t in termos)}
+
+    def _contradicao(self, doc: Documento) -> list[Achado]:
+        out: list[Achado] = []
+
+        # dentro do próprio documento
+        por_campo: dict[str, list[tuple[str, Local]]] = {}
+        for r in doc.registros:
+            chave = _campo_chave(r.campo)
+            if chave:
+                por_campo.setdefault(chave, []).append((r.valor, r.local))
+        for chave, itens in por_campo.items():
+            distintos = {}
+            for valor, local in itens:
+                distintos.setdefault(_valor_chave(valor), (valor, local))
+            if len(distintos) > 1:
+                vals = list(distintos.values())
+                out.append(Achado(
+                    0, "CTR-02", "CTR", "alta",
+                    vals[1][1], f"{chave} = {vals[1][0]}",
+                    "o mesmo campo aparece com valores diferentes no próprio "
+                    "documento, sem retificação.",
+                    confronta=[vals[0][1]],
+                    metadados={"campo": chave}))
+
+        # entre documentos
+        for r in doc.registros:
+            chave = _campo_chave(r.campo)
+            if not chave:
+                continue
+            for outro, valor_ant, local_ant in self._idx.get(chave, []):
+                if outro.id == doc.id:
+                    continue
+                if _valor_chave(valor_ant) == _valor_chave(r.valor):
+                    continue
+                par = (chave, outro.id, doc.id, _valor_chave(valor_ant),
+                       _valor_chave(r.valor))
+                if par in self._pares:
+                    continue
+                if self._retificado(doc, chave, valor_ant):
+                    continue
+                self._pares.add(par)
+                sim = difflib.SequenceMatcher(
+                    None, normalizar(valor_ant), normalizar(r.valor)).ratio()
+                grave = "baixa" if (chave in ("nome",) and sim >= 0.85) else "alta"
+                motivo = ("divergência de grafia entre peças, sem retificação."
+                          if grave == "baixa" else
+                          "mesmo dado registrado com valores distintos e sem "
+                          "retificação formal em nenhuma das peças.")
+                out.append(Achado(
+                    0, "CTR-01", "CTR", grave,
+                    r.local, f"{r.campo} = {r.valor}",
+                    motivo, confronta=[local_ant],
+                    metadados={"campo": chave, "valor": r.valor,
+                               "anterior": valor_ant}))
+        return out
+
+    def _omissao(self, doc: Documento) -> list[Achado]:
+        out: list[Achado] = []
+        if doc.papel not in ("B2", "D"):
+            return out
+
+        codigos = {"pedido": "OMS-02", "prova": "OMS-03",
+                   "condicao": "OMS-04", "resposta": "OMS-05"}
+        for p in self.pendencias:
+            if p.status != "aberta" or p.documento == doc.id:
+                continue
+            if p.tipo == "resposta":
+                if not (p.desde and doc.data_documento and p.prazo_dias):
+                    continue
+                atraso = (doc.data_documento - p.desde).days
+                if atraso > p.prazo_dias:
+                    out.append(Achado(
+                        0, "OMS-05", "OMS", "alta",
+                        Local(doc.id, "", None, doc.titulo or doc.tipo),
+                        f"resposta em {doc.data_documento:%d/%m/%Y}, "
+                        f"{atraso} dias após {p.documento}",
+                        f"o prazo declarado era de {p.prazo_dias} dias; a "
+                        "manifestação saiu fora do prazo.",
+                        confronta=[p.local]))
+                continue
+            if self._menciona(doc, p.termos):
+                continue
+            rotulo = {"pedido": "pedido", "prova": "prova",
+                      "condicao": "condição"}.get(p.tipo, p.tipo)
+            out.append(Achado(
+                0, codigos[p.tipo], "OMS",
+                "alta" if doc.papel == "D" else "media", self._ancora(doc),
+                f"{rotulo} de {p.documento} não aparece nesta peça",
+                f'a peça anterior registrou: "{p.texto[:160]}" — e este documento '
+                "não enfrenta o ponto, sem dizer por que o deixa de fora.",
+                confronta=[p.local], metadados={"pendencia": p.id}))
+        return out
+
+    def _generico(self, doc: Documento) -> list[Achado]:
+        out: list[Achado] = []
+        for a in doc.alegacoes:
+            if a.tipo not in ("conclusao", "imputacao"):
+                continue
+            if a.especifico is True:
+                continue
+            if a.especifico is None and tem_especificidade(a.texto):
+                continue
+            grave = {"D": "alta", "B2": "media"}.get(doc.papel, "baixa")
+            out.append(Achado(
+                0, "GEN-01" if a.tipo == "conclusao" else "GEN-02", "GEN",
+                grave, a.local, a.texto,
+                "conclusão/imputação sem fato, data, prova ou fundamento "
+                "identificável no próprio trecho.",
+                metadados={"tipo": a.tipo}))
+        return out
+
+    def _desvio(self, doc: Documento) -> list[Achado]:
+        out: list[Achado] = []
+
+        if doc.papel == "D" and doc.objeto:
+            for outro in self.docs:
+                if outro.papel != "B1" or not outro.objeto:
+                    continue
+                a, b = normalizar(outro.objeto), normalizar(doc.objeto)
+                if a and b and a not in b and b not in a:
+                    out.append(Achado(
+                        0, "DES-01", "DES", "alta",
+                        Local(doc.id, "", None, doc.objeto),
+                        f"decide sobre «{doc.objeto}»",
+                        f"o pedido era «{outro.objeto}»; a decisão muda o objeto "
+                        "sem declarar que o pedido anterior ficou prejudicado.",
+                        confronta=[Local(outro.id, "", None, outro.objeto)]))
+                    break
+
+        for tr in sentencas(doc.texto):
+            n = normalizar(tr.texto)
+            if any(m in n for m in ("cabe ao requerente", "deve o requerente",
+                                    "requerente devera", "onus da prova",
+                                    "incumbe ao requerente")):
+                termos = set(termos_de(tr.texto))
+                if termos and any(t in self._corpus_institucional for t in termos):
+                    out.append(Achado(
+                        0, "DES-02", "DES", "media",
+                        Local(doc.id, tr.secao, tr.linha, tr.texto),
+                        tr.texto,
+                        "atribui ao cidadão o ônus de comprovar ponto que já "
+                        "constava de peça institucional anterior.",
+                        origem="extraido"))
+                continue
+
+            m = re.search(r"\b(?:o|a)\s+(?:requerente|cidad[ãa]o|autor|autora|"
+                          r"parte|reclamante)\s+(?:afirma|alega|alegou|sustenta|"
+                          r"sustentou|informa|relata)\s+(?:que\s+)?(.{20,240})",
+                          tr.texto, re.I)
+            if m:
+                citado = normalizar(m.group(1))
+                for outro in self.docs:
+                    if outro.papel not in ("B2", "D"):
+                        continue
+                    for tr2 in sentencas(outro.texto):
+                        if difflib.SequenceMatcher(
+                                None, citado, normalizar(tr2.texto)).ratio() >= 0.7:
+                            out.append(Achado(
+                                0, "DES-03", "DES", "alta",
+                                Local(doc.id, tr.secao, tr.linha, tr.texto),
+                                tr.texto,
+                                "atribui ao cidadão formulação que consta de peça "
+                                "institucional anterior — inversão de autoria.",
+                                confronta=[Local(outro.id, tr2.secao, tr2.linha,
+                                                 tr2.texto)]))
+                            break
+                    else:
+                        continue
+                    break
+        return out
+
+    # -- resolução de conflitos por retificação --------------------------
+    def _retificado(self, doc: Documento, chave: str,
+                    anterior: Optional[str] = None) -> bool:
+        """Retificação vale em peça formal (A/B₂/D) ou quando a parte corrige
+        explicitamente para o valor que já constava do outro documento."""
+        palavra = chave.replace("_", " ")
+        if chave and palavra in normalizar(" ".join(doc.retifica)):
+            return True
+        formal = doc.papel in ("A", "B2", "D")
+        if formal and "retific" in normalizar(doc.titulo) \
+                and palavra in normalizar(doc.titulo):
+            self._registrar_retificacao(doc, chave, None, doc.titulo)
+            return True
+        for tr in sentencas(doc.texto):
+            n = normalizar(tr.texto)
+            if not any(m in n for m in RETIFICACAO) or palavra not in n:
+                continue
+            if any(m in n for m in ("requer", "pleiteia", "pede", "solicita",
+                                    "pretende", "deve ser")):
+                continue
+            if formal or (anterior and _contem_valor(n, anterior)):
+                self._registrar_retificacao(doc, chave, tr, tr.texto)
+                return True
+        return False
+
+    def _registrar_retificacao(self, doc: Documento, chave: str,
+                               tr: Optional[Trecho], trecho: str) -> None:
+        registro = {"documento": doc.id, "campo": chave,
+                    "local": Local(doc.id, tr.secao if tr else "",
+                                   tr.linha if tr else None, trecho).to_dict()}
+        if registro not in self.retificacoes:
+            self.retificacoes.append(registro)
+
+    def _resolver(self, doc: Documento) -> None:
+        for a in self.achados:
+            if a.status != "aberto" or a.codigo not in ("CTR-01", "CTR-02",
+                                                        "CRO-01", "CRO-04"):
+                continue
+            campo = a.metadados.get("campo")
+            if campo and self._retificado(doc, campo, a.metadados.get("anterior")):
+                a.status = "resolvido"
+                a.resolvido_por = doc.id
+
+    # -- atualização do estado --------------------------------------------
+    def _atualizar(self, doc: Documento) -> None:
+        for r in doc.registros:
+            chave = _campo_chave(r.campo)
+            if chave:
+                self._idx.setdefault(chave, []).append((doc, r.valor, r.local))
+
+        if doc.papel == "A":
+            for r in doc.registros:
+                fid = f"{doc.id}:{normalizar(r.campo)}"
+                if fid not in self.fatos:
+                    self.fatos[fid] = Fato(fid, f"{r.campo}: {r.valor}",
+                                           termos_de(r.valor, 4) or (normalizar(r.valor),),
+                                           doc.id, r.local)
+            for a in doc.alegacoes:
+                if a.tipo == "condicao":
+                    fid = f"{doc.id}:condicao:{len(self.fatos)}"
+                    self.fatos[fid] = Fato(fid, a.texto[:160],
+                                           termos_de(a.texto, 6), doc.id,
+                                           a.local, "condicao")
+            for f in doc.fatos:
+                self.fatos[f.id or f"{doc.id}:{len(self.fatos)}"] = f
+
+        for a in doc.alegacoes:
+            if a.tipo in ("pedido", "prova", "condicao") and doc.papel in ("A", "B1"):
+                termos = termos_de(a.texto) or (normalizar(a.texto[:40]),)
+                if self._pendencia_repetida(a.tipo, termos):
+                    continue
+                self.pendencias.append(Pendencia(
+                    id=f"P{len(self.pendencias) + 1:02d}", tipo=a.tipo,
+                    texto=a.texto, termos=termos,
+                    documento=doc.id, local=a.local, desde=doc.data_documento,
+                    prazo_dias=doc.prazo_dias if a.tipo == "pedido" else None))
+
+        if doc.prazo_dias and doc.papel in ("A", "B1"):
+            self.pendencias.append(Pendencia(
+                id=f"P{len(self.pendencias) + 1:02d}", tipo="resposta",
+                texto=f"resposta a {doc.id} no prazo de {doc.prazo_dias} dias",
+                termos=termos_de(doc.titulo or doc.texto[:80]),
+                documento=doc.id, local=Local(doc.id, "", None, doc.titulo),
+                desde=doc.data_documento, prazo_dias=doc.prazo_dias))
+
+        if doc.papel in ("B2", "D"):
+            for p in self.pendencias:
+                if p.status != "aberta" or p.documento == doc.id:
+                    continue
+                if p.tipo == "resposta":
+                    if doc.data_documento and p.desde and doc.data_documento >= p.desde:
+                        p.status = "atendida"
+                        p.resolvida_por = doc.id
+                elif self._menciona(doc, p.termos):
+                    p.status = "atendida"
+                    p.resolvida_por = doc.id
+            self._corpus_institucional += " " + doc.metadados.get("_norm", "")
+
+    # -- consultas ---------------------------------------------------------
+    def _ancora(self, doc: Documento) -> Local:
+        """Onde apontar quando o vício é do documento como um todo."""
+        for a in doc.alegacoes:
+            if a.tipo in ("conclusao", "imputacao"):
+                return a.local
+        for tr in sentencas(doc.texto):
+            return Local(doc.id, tr.secao, tr.linha, tr.texto)
+        return Local(doc.id, "", None, doc.titulo or doc.tipo)
+
+    def _pendencia_repetida(self, tipo: str, termos: Iterable[str]) -> bool:
+        novos = set(termos)
+        return any(p.status == "aberta" and p.tipo == tipo
+                   and len(novos & set(p.termos)) >= 2 for p in self.pendencias)
+
+    def _menciona(self, doc: Documento, termos: Iterable[str]) -> bool:
+        alvo = doc.metadados.get("_norm", "")
+        return any(t and len(t) >= 4 and t in alvo for t in termos)
+
+    def _ausentes(self, doc: Documento) -> list[dict]:
+        """Fato invocado pela parte que a peça institucional não menciona.
+
+        É lacuna a confirmar, não contradição: o fato existe no registro e
+        simplesmente não aparece nesta peça.
+        """
+        if doc.papel not in ("B2", "D") or not self.fatos:
+            return []
+        invocados = [f for f in self.fatos.values()
+                     if f.natureza == "campo"
+                     and any(d.papel == "B1" and self._menciona(d, f.termos)
+                             for d in self.docs)]
+        return [{"fato": f.descricao, "documento": f.documento,
+                 "local": f.local.to_dict() if f.local else None}
+                for f in invocados if not self._menciona(doc, f.termos)]
+
+    def fracionamento(self) -> dict:
+        """Matriz fato × documento: o que atravessou para o lado institucional."""
+        linhas, so_parte = [], []
+        for f in self.fatos.values():
+            parte = [d.id for d in self.docs
+                     if d.papel == "B1" and self._menciona(d, f.termos)]
+            inst = [d.id for d in self.docs
+                    if d.papel in ("B2", "D") and self._menciona(d, f.termos)]
+            linha = {"fato": f.descricao, "origem": f.documento,
+                     "parte": parte, "institucional": inst}
+            linhas.append(linha)
+            if parte and not inst:
+                so_parte.append(linha)
+        return {"fatos": linhas, "so_na_parte": so_parte,
+                "por_documento": {d.id: [f.descricao for f in self.fatos.values()
+                                         if self._menciona(d, f.termos)]
+                                  for d in self.docs}}
+
+    def estado(self) -> dict:
+        def _doc(d: Documento) -> dict:
+            return {"id": d.id, "tipo": d.tipo, "papel": d.papel,
+                    "titulo": d.titulo, "autor": d.autor,
+                    "data": d.data_documento.isoformat() if d.data_documento else None}
+
+        return {
+            "caso": self.caso_id,
+            "documentos": [_doc(d) for d in self.docs],
+            "A": [f.to_dict() for f in self.fatos.values()],
+            "B1": [_doc(d) for d in self.docs if d.papel == "B1"],
+            "B2": [_doc(d) for d in self.docs if d.papel == "B2"],
+            "D": [_doc(d) for d in self.docs if d.papel == "D"],
+            "pendencias_abertas": [p.to_dict() for p in self.pendencias
+                                   if p.status == "aberta"],
+            "achados": [a.to_dict() for a in self.achados],
+            "conflitos_abertos": [a.to_dict() for a in self.achados
+                                  if a.status == "aberto"],
+            "retificacoes": list(self.retificacoes),
+            "fracionamento": self.fracionamento(),
+        }
+
+    # -- resumo / fórmula / mudanças -----------------------------------------
+    def _formula(self, doc: Documento) -> dict:
+        """A fórmula do método aplicada a este documento, com o δ do papel D."""
+        def textos(papel, tipos):
+            return [a.texto for d in self.docs + [doc] if d.papel == papel
+                    for a in d.alegacoes if a.tipo in tipos]
+
+        if doc.papel == "D":
+            d_txt = [a.texto for a in doc.alegacoes if a.tipo == "conclusao"]
+        else:
+            d_txt = []
+            for anterior in reversed(self.docs):
+                if anterior.papel == "D":
+                    d_txt = [a.texto for a in anterior.alegacoes
+                             if a.tipo == "conclusao"]
+                    break
+        delta = None
+        if doc.papel == "D" and self.fatos:
+            mencionados = sum(1 for f in self.fatos.values()
+                              if self._menciona(doc, f.termos))
+            delta = round(1 - mencionados / len(self.fatos), 2)
+        return {"A": [f.descricao for f in self.fatos.values()][:8],
+                "B1": textos("B1", ("pedido", "fato", "condicao"))[-6:],
+                "B2": textos("B2", ("fato", "conclusao", "imputacao"))[-6:],
+                "D": d_txt[:4], "delta": delta}
+
+    def _resumo(self, doc: Documento) -> dict:
+        pedidos = [a.texto for a in doc.alegacoes if a.tipo == "pedido"]
+        conclusoes = [a.texto for a in doc.alegacoes if a.tipo == "conclusao"]
+        if pedidos:
+            pratica = f'Pede: "{pedidos[0][:180]}"'
+        elif conclusoes:
+            pratica = f'Conclui: "{conclusoes[0][:180]}"'
+        elif doc.papel == "D":
+            pratica = "Encaminha/decide sem conclusão explícita identificável."
+        elif doc.papel == "A" and doc.registros:
+            pratica = "Registra " + "; ".join(f"{r.campo} = {r.valor}"
+                                              for r in doc.registros[:3])
+        elif doc.papel == "B2":
+            pratica = "Manifesta-se sem conclusão explícita identificável."
+        else:
+            pratica = "Registra conteúdo sem pedido ou conclusão identificável."
+
+        datas_doc = datas(doc.texto)
+        return {
+            "o_que_e": doc.tipo[:1].upper() + doc.tipo[1:] + (f" — {doc.titulo}" if doc.titulo else ""),
+            "data_documento": (doc.data_documento.isoformat()
+                               if doc.data_documento else "não declarada"),
+            "data_inferida": bool(doc.metadados.get("data_inferida")),
+            "data_fato": doc.data_fato.isoformat() if doc.data_fato else None,
+            "autor": doc.autor or "não declarado",
+            "papel": doc.papel,
+            "papel_descricao": PAPEIS.get(doc.papel, PAPEIS["INDEFINIDO"]),
+            "na_pratica": pratica,
+            "fato_primordial": (doc.registros[0].campo + " = " + doc.registros[0].valor
+                                if doc.papel == "A" and doc.registros
+                                else next(iter(self.fatos.values())).descricao
+                                if self.fatos else None),
+            "n_registros": len(doc.registros),
+            "n_datas": len(datas_doc),
+            "n_dispositivos": len(dispositivos(doc.texto)),
+            "n_valores": len(valores(doc.texto)),
+        }
+
+    def _mudancas(self, doc: Documento, achados: list[Achado]) -> dict:
+        return {
+            "entrou": [f"documento {doc.id} ({doc.papel}) na esteira"],
+            "continua_pendente": [p.texto[:160] for p in self.pendencias
+                                  if p.status == "aberta"],
+            "novo_conflito": [f"{a.id} {a.codigo} — {a.diz[:120]}"
+                              for a in achados if a.severidade in ("alta", "media")],
+            "resolvido": [f"{a.id} por {a.resolvido_por}" for a in self.achados
+                          if a.status == "resolvido" and a.resolvido_por == doc.id],
+        }
+
+    # -- resumo final do caso ----------------------------------------------
+    def resumo_final(self) -> dict:
+        por_padrao: dict[str, int] = {}
+        por_sev: dict[str, int] = {}
+        for a in self.achados:
+            por_padrao[a.codigo[:3]] = por_padrao.get(a.codigo[:3], 0) + 1
+            por_sev[a.severidade] = por_sev.get(a.severidade, 0) + 1
+        docs_com = sorted({a.local.documento for a in self.achados})
+        imediatos = [a for a in self.achados
+                     if a.status == "aberto" and a.severidade == "alta"]
+        imediatos.sort(key=lambda a: a.n)
+        n_docs_com = len(docs_com)
+        total = len(self.achados)
+        dominante = max(por_padrao.items(), key=lambda kv: kv[1]) if por_padrao else None
+        return {
+            "caso": self.caso_id,
+            "n_documentos": len(self.docs),
+            "por_papel": {p: sum(1 for d in self.docs if d.papel == p)
+                          for p in ("A", "B1", "B2", "D", "INDEFINIDO")},
+            "achados_total": len(self.achados),
+            "achados_por_padrao": por_padrao,
+            "achados_por_severidade": por_sev,
+            "documentos_com_achados": docs_com,
+            "abertos": sum(1 for a in self.achados if a.status == "aberto"),
+            "resolvidos": sum(1 for a in self.achados if a.status == "resolvido"),
+            "pendencias_abertas": len([p for p in self.pendencias
+                                       if p.status == "aberta"]),
+            "fracionamento": self.fracionamento()["so_na_parte"],
+            "mais_imediatos": [a.to_dict() for a in imediatos[:8]],
+            "convergencia": {
+                "documentos_com_achado_pct": (round(100 * n_docs_com / len(self.docs))
+                                              if self.docs else 0),
+                "padrao_dominante": dominante[0] if dominante else None,
+                "padrao_dominante_pct": (round(100 * dominante[1] / total)
+                                         if dominante else 0),
+                "por_padrao_pct": {k: round(100 * v / total)
+                                   for k, v in por_padrao.items()} if total else {},
+            },
+        }
+
+    # -- persistência -------------------------------------------------------
+    def to_dict(self) -> dict:
+        return {"caso": self.caso_id,
+                "documentos": [d.to_dict() for d in self.docs]}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Esteira":
+        est = cls(d.get("caso", "caso"))
+        for raw in d.get("documentos", []):
+            est.processar(Documento.from_dict(raw))
+        return est
+
+
+# ---------------------------------------------------------------- relatório
+
+def _plural(n: int, um: str, muitos: str) -> str:
+    return f"{n} {um if n == 1 else muitos}"
+
+
+@dataclass
+class RelatorioDoc:
+    documento: Documento
+    resumo: dict
+    formula: dict
+    achados: list[Achado]
+    ausentes: list[dict]
+    estado: dict
+    mudancas: dict
+
+    def to_dict(self) -> dict:
+        return {"documento": self.documento.to_dict(), "resumo": self.resumo,
+                "formula": self.formula,
+                "achados": [a.to_dict() for a in self.achados],
+                "ausentes": self.ausentes, "estado": self.estado,
+                "mudancas": self.mudancas}
+
+    def texto(self) -> str:
+        d = self.documento
+        L = ["═" * 68,
+             f" {d.id} · {(d.titulo or d.tipo).upper()}",
+             "═" * 68, "RESUMO"]
+        r = self.resumo
+        L.append(f"  O que é ..... {r['o_que_e']}")
+        data = r["data_documento"] + (" (inferida do texto)" if r["data_inferida"] else "")
+        L.append(f"  Data ........ {data}")
+        if r["data_fato"]:
+            L.append(f"  Data do fato  {r['data_fato']}")
+        L.append(f"  Autor ....... {r['autor']}")
+        L.append(f"  Papel ....... {r['papel']} — {r['papel_descricao'].split(' — ', 1)[1]}")
+        L.append(f"  Na prática .. {r['na_pratica']}")
+        if r.get("fato_primordial"):
+            L.append(f"  Fato A ...... {r['fato_primordial']}")
+        L.append(f"  Conteúdo .... {_plural(r['n_registros'], 'campo', 'campos')}"
+                 f" · {_plural(r['n_datas'], 'data', 'datas')}"
+                 f" · {_plural(r['n_dispositivos'], 'dispositivo', 'dispositivos')} citado(s)")
+
+        f = self.formula
+        L.append("")
+        L.append("FÓRMULA APLICADA — A + B¹/B₂ = D")
+        for chave in ("A", "B1", "B2", "D"):
+            itens = f.get(chave) or []
+            rotulo = {"A": "A ", "B1": "B¹", "B2": "B₂", "D": "D "}[chave]
+            L.append(f"  {rotulo} ({len(itens)})")
+            L.extend(f"     · {i[:150]}" for i in itens)
+        if f.get("delta") is not None:
+            L.append(f"  δ = {f['delta']:.2f} — fração de A não endereçada por D")
+
+        L.append("")
+        if self.achados:
+            L.append(f"FRAGILIDADES E CONTRADIÇÕES ({len(self.achados)})")
+            for a in sorted(self.achados, key=lambda x: (_RANK[x.severidade], x.n)):
+                L.append(f"  [{a.id}] {a.codigo} · {PADROES[a.codigo[:3]]} · severidade {a.severidade}")
+                L.append(f"    Onde ....... {a.local}")
+                L.append(f"    Diz ........ {a.diz}")
+                for c in a.confronta:
+                    L.append(f"    Confronta .. {c}")
+                L.append(f"    Por quê .... {a.porque}")
+        else:
+            L.append("FRAGILIDADES E CONTRADIÇÕES (0) — nada localizável neste documento.")
+
+        if self.ausentes:
+            L.append("")
+            L.append("AUSENTE NO TEXTO (não é contradição; é lacuna a confirmar)")
+            for x in self.ausentes:
+                L.append(f"  - fato «{x['fato']}» (de {x['documento']}) não aparece aqui")
+
+        L.append("")
+        L.append("O QUE MUDOU NO QUADRO DO CASO")
+        for k, titulo in (("entrou", "Entrou"),
+                          ("continua_pendente", "Continua pendente"),
+                          ("novo_conflito", "Novo conflito"),
+                          ("resolvido", "Resolvido por retificação")):
+            itens = self.mudancas.get(k, [])
+            if itens:
+                L.append(f"  {titulo}:")
+                L.extend(f"    - {i}" for i in itens)
+        return "\n".join(L)
+
+
+def texto_final(est: Esteira) -> str:
+    r = est.resumo_final()
+    p = r["por_papel"]
+    L = ["═" * 68, f" RESUMO FINAL DO CASO — {r['caso']}", "═" * 68,
+         f"Documentos na esteira: {r['n_documentos']} "
+         f"(A {p['A']} · B¹ {p['B1']} · B₂ {p['B2']} · D {p['D']}"
+         + (f" · sem papel {p['INDEFINIDO']}" if p["INDEFINIDO"] else "") + ")",
+         f"Achados: {r['achados_total']} em {len(r['documentos_com_achados'])} documento(s)"]
+    if r["achados_total"]:
+        padroes = " · ".join(f"{k} {v}" for k, v in sorted(r["achados_por_padrao"].items()))
+        sev = " · ".join(f"{k} {v}" for k, v in
+                         sorted(r["achados_por_severidade"].items(), key=lambda kv: _RANK[kv[0]]))
+        L.append(f"  por padrão .... {padroes}")
+        L.append(f"  por severidade  {sev}")
+        L.append(f"  situação ...... {r['abertos']} aberto(s) · {r['resolvidos']} resolvido(s) por retificação")
+    if r["mais_imediatos"]:
+        L.append("")
+        L.append("MAIS IMEDIATOS (abertos, severidade alta)")
+        for a in r["mais_imediatos"]:
+            onde = a["local"]["documento"]
+            if a["local"]["linha"]:
+                onde += f" linha {a['local']['linha']}"
+            L.append(f"  {a['id']} {a['codigo']} · {onde} — {a['diz'][:110]}")
+    if r["fracionamento"]:
+        L.append("")
+        L.append("FILTRO DE FRACIONAMENTO — fatos que só aparecem em peça da parte")
+        for f in r["fracionamento"]:
+            L.append(f"  - {f['fato']} (origem {f['origem']}; mencionado em {', '.join(f['parte'])})")
+    c = r["convergencia"]
+    L.append("")
+    L.append("CONVERGÊNCIA")
+    L.append(f"  documentos com achado .... {c['documentos_com_achado_pct']}% "
+             f"({len(r['documentos_com_achados'])} de {r['n_documentos']})")
+    if c["padrao_dominante"]:
+        L.append(f"  padrão dominante ......... {c['padrao_dominante']} "
+                 f"em {c['padrao_dominante_pct']}% dos achados")
+    L.append("")
+    L.append(f"Pendências abertas: {r['pendencias_abertas']}")
+    return "\n".join(L)
+
+
+# ---------------------------------------------------------------------- CLI
+
+def _carregar(caminho: str) -> list[dict]:
+    if caminho == "-":
+        saida = []
+        for linha in sys.stdin:
+            linha = linha.strip()
+            if linha:
+                saida.append(json.loads(linha))
+        return saida
+    raw = json.loads(Path(caminho).read_text("utf-8"))
+    return raw if isinstance(raw, list) else [raw]
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    ap = argparse.ArgumentParser(prog="pracinha.scanner",
+                                 description="Esteira de auditoria documental Pracinha")
+    ap.add_argument("--caso", default="caso", help="identificador do caso")
+    ap.add_argument("--arquivos", nargs="*", default=[],
+                    help="JSONs de documento, na ordem da esteira ('-' lê JSONL do stdin)")
+    ap.add_argument("--json", action="store_true", help="saída JSON")
+    ap.add_argument("--final", action="store_true", help="imprime também o resumo final")
+    args = ap.parse_args(argv)
+
+    est = Esteira(args.caso)
+    relatorios = []
+    for caminho in args.arquivos:
+        for raw in _carregar(caminho):
+            rel = est.processar(Documento.from_dict(raw))
+            relatorios.append(rel)
+            if not args.json:
+                print(rel.texto())
+                print()
+    if args.json:
+        print(json.dumps({"relatorios": [r.to_dict() for r in relatorios],
+                          "final": est.resumo_final()}, ensure_ascii=False, indent=2))
+    elif args.final or not relatorios:
+        print(texto_final(est))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

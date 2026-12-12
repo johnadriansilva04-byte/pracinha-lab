@@ -8,3 +8,6 @@ runs/
 notebooks/
 __pycache__/
 *.pyc
+
+# estado da esteira de auditoria
+ui/esteira/
