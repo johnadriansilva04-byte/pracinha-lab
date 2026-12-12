@@ -20,6 +20,8 @@ from pracinha.catalogo import (abrir_catalogo, analisar_selecionados, catalogar,
                                copiar_para_caso, garantir_biblioteca)
 from pracinha.dossie import comparar, dossie_markdown
 from pracinha.extrair import normalizar
+from pracinha.macro import confrontar as confrontar_macro
+from pracinha.relatorio import pesquisa_completa as relatorio_completo
 from pracinha.relatorio import rascunho as rascunho_relatorio
 from pracinha.scanner import Documento, Esteira, texto_final
 
@@ -137,6 +139,7 @@ class Handler(BaseHTTPRequestHandler):
         data = body.encode("utf-8") if isinstance(body, str) else body
         self.send_response(code)
         self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -264,10 +267,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(500, {"erro": str(e)})
         elif url.path == "/api/relatorio":
             if (qs.get("todos") or [""])[0] == "1":
-                partes = []
-                for est in _todos_casos():
-                    partes.append(rascunho_relatorio(est, _pesquisa()))
-                corpo = "\n\n<div style=\"page-break-after:always\"></div>\n\n".join(partes)
+                pesq = _pesquisa()
+                casos = _todos_casos()
+                corpo = relatorio_completo(casos, pesq,
+                                           confrontar_macro(pesq.get("fatos", []),
+                                                            pesq.get("confirmados", [])))
                 self._send(200, corpo, "text/markdown; charset=utf-8")
             else:
                 caso = (qs.get("caso") or ["caso"])[0]
@@ -290,6 +294,8 @@ class Handler(BaseHTTPRequestHandler):
                 comp["total_casos"] = len(aprovados)
                 comp["confirmados"] = pesq.get("confirmados", [])
                 comp["fechada"] = bool(aprovados) and all(aprovados.values())
+                comp["confronto"] = confrontar_macro(pesq.get("fatos", []),
+                                                     pesq.get("confirmados", []))
                 self._json(200, comp)
             except Exception as e:
                 self._json(500, {"erro": str(e)})
@@ -497,12 +503,18 @@ class Handler(BaseHTTPRequestHandler):
                 if est.aprovado:
                     replay = Esteira(caso, est.tese)
                     replay.fatos_macro = list(est.fatos_macro)
+                    b1: list[str] = [est.tese] if est.tese else []
+                    b2: list[str] = []
+                    a: list[str] = []
                     for doc in est.docs:
                         rel = replay.processar(Documento.from_dict(doc.to_dict()))
-                        for texto in rel.formula.get("A", [])[:8]:
-                            confirmados.append({"caso": caso, "doc": doc.id,
-                                                "fato": texto, "natureza": "campo",
-                                                "termos": []})
+                        b1 += rel.formula.get("B1", [])
+                        b2 += rel.formula.get("B2", [])
+                        a += rel.formula.get("A", [])
+                    confirmados.append({"caso": caso,
+                                        "B1": list(dict.fromkeys(b1))[:8],
+                                        "B2": list(dict.fromkeys(b2))[:8],
+                                        "A": list(dict.fromkeys(a))[:8]})
                 dados["confirmados"] = confirmados
                 _salvar_pesquisa(dados["pergunta"], dados["fatos"], confirmados)
                 self._json(200, {"ok": True, "aprovado": est.aprovado,

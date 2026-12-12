@@ -56,6 +56,9 @@ padding:10px 14px;margin-bottom:8px}
   <div class="ptitle">padrões que se repetem entre casos</div>
   <div id="recorrentes"></div>
 
+  <div class="ptitle">confronto com o a principal · o que subiu da micro</div>
+  <div id="confronto"></div>
+
   <div class="ptitle">fatos confirmados · subiram da micro</div>
   <div id="confirmados"></div>
 
@@ -110,13 +113,36 @@ async function carregar() {
       casos aprovados — o relatório final libera quando todos forem aprovados.</div>`;
   }
 
+  const cf = j.confronto || {};
+  const vered = {convergente:["enfrenta o A principal","var(--gn)"],
+                 divergente:["cita e afasta o A principal","var(--rd)"],
+                 parcial:["enfrenta em parte","var(--yl)"],
+                 silente:["silencia sobre o A principal","var(--rd)"],
+                 "sem A principal":["sem A principal declarado","var(--dm)"]};
+  const ccasos = Object.entries(cf.casos || {});
+  const sint = cf.sintese || [];
+  $("#confronto").innerHTML = (ccasos.length || sint.length)
+    ? ccasos.map(([c, d]) => {
+        const [rot, cor] = vered[d.veredito] || [d.veredito, "var(--dm)"];
+        const fatos = (d.fatos || []).map(f =>
+          `<div class="d" style="color:${f.afastado ? "var(--rd)" : f.enfrentado ? "var(--gn)" : "var(--dm)"}">
+             ${f.afastado ? "≠ afasta" : f.enfrentado ? "✓" : "✗ silencia"} ${esc(f.fato)} · cobertura ${f.cobertura}</div>`).join("");
+        return `<div class="rec" style="border-color:${cor}">
+          <div class="p">${esc(c)} · <span style="color:${cor}">${esc(rot)}</span>
+            · ${d.cobertos}/${d.total}</div>${fatos}</div>`;
+      }).join("")
+      + (sint.length ? `<div class="leitura">${sint.map(x =>
+          `${esc(x.fato)} — enfrentado por <b>${x.n}</b> de <b>${x.de}</b> caso(s)`).join("<br>")}</div>` : "")
+    : '<div class="vazio">aprove um caso no resultado para subir a B¹ e a B₂ ao confronto.</div>';
+
   const conf = j.confirmados || [];
   const porCaso = {};
   for (const c of conf) (porCaso[c.caso] = porCaso[c.caso] || []).push(c);
   $("#confirmados").innerHTML = conf.length
     ? Object.entries(porCaso).map(([caso, itens]) => `<div class="rec" style="border-color:var(--ln)">
         <div class="p" style="color:var(--gn)">${esc(caso)} · ${itens.length} fato(s)</div>
-        <div class="d">${itens.slice(0, 4).map(i => esc(i.fato.slice(0, 110))).join(" · ")}</div>
+        <div class="d">${itens.slice(0, 3).map(i =>
+          esc(((i.B1 || [])[0] || (i.B2 || [])[0] || "").slice(0, 110))).join(" · ")}</div>
       </div>`).join("")
     : '<div class="vazio">nenhum fato confirmado ainda — aprove um caso no resultado.</div>';
 

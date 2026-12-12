@@ -159,3 +159,41 @@ def rascunho(est: Esteira, pesquisa: dict | None = None,
             "Não é peça processual: o pesquisador revisa, corrige e assume a "
             "redação final.", ""]
     return "\n".join(out)
+
+
+def pesquisa_completa(casos: list[Esteira], pesquisa: dict, confronto: dict,
+                      cidade: str = "FLORIANÓPOLIS") -> str:
+    """Relatório da pesquisa inteira: confronto macro + um rascunho por caso."""
+    from datetime import date as _date
+
+    pergunta = pesquisa.get("pergunta") or "(pergunta não declarada)"
+    out = ["# RELATÓRIO TÉCNICO — PESQUISA COMPLETA (RASCUNHO)", "",
+           f"**{pergunta}**", "",
+           f"Casos: {len(casos)} · fatos principais: {len(pesquisa.get('fatos', []))}",
+           "", f"{cidade} — {_date.today().year}", "", "---", "",
+           "## CONFRONTO MACRO — O QUE SUBIU DA MICRO", ""]
+    veredito = {"convergente": "enfrenta o A principal",
+                "parcial": "enfrenta em parte",
+                "silente": "silencia sobre o A principal",
+                "divergente": "cita e afasta o A principal",
+                "sem A principal": "sem A principal declarado"}
+    for caso, dados in sorted((confronto.get("casos") or {}).items()):
+        out.append(f"- **{caso}** — {veredito.get(dados['veredito'], dados['veredito'])} "
+                   f"({dados['cobertos']}/{dados['total']} fatos)")
+        for f in dados.get("fatos", []):
+            marca = "≠" if f.get("afastado") else "✓" if f["enfrentado"] else "✗"
+            out.append(f"  - {marca} {f['fato']} (cobertura {f['cobertura']})")
+    if not confronto.get("casos"):
+        out.append("- nenhum caso aprovado ainda")
+    out += ["", "### Síntese por fato principal", ""]
+    for s in confronto.get("sintese", []):
+        out.append(f"- {s['fato']}: enfrentado por {s['n']} de {s['de']} caso(s)"
+                   + (f"; afastado por {', '.join(s['afastam'])}" if s.get("afastam") else ""))
+    if not confronto.get("sintese"):
+        out.append("- (sem fatos principais declarados)")
+    out += ["", "Contagem de cobertura textual. Não é medida estatística.", "",
+            "---", "", "# CASOS", ""]
+    for est in casos:
+        out.append(rascunho(est, pesquisa, cidade=cidade))
+        out += ["", "---", ""]
+    return "\n".join(out)

@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 from .destrinchar import destrinchar
+from .macro import NEGA
 from .extrair import (CONCLUSAO, CONDICAO, IMPUTACAO, PEDIDO, RETIFICACAO,
                       Trecho, contem, datas, duracoes, entidades, idades,
                       normalizar, numeros, parse_data, dispositivos, rotulos,
@@ -755,10 +756,7 @@ class Esteira:
               "resolucao", "constituicao", "tratado", "regimento", "alvara",
               "instrucao", "medida-provisoria"}
 
-    _NEGA = re.compile(
-        r"\bnao (?:se aplica|se aplicam|compete|ha previsao|ha|existe|"
-        r"prev[eê]|cabe|incide|se submete|obedec|observ)|\binexiste\b|"
-        r"\bdispensad[oa]s?\b|\bisent[oa]s?\b|\bdesobrigad[oa]s?\b")
+    _NEGA = NEGA
 
     def _fato_macro(self, doc: Documento) -> list[Achado]:
         """Confere o documento contra o fato declarado no topo do caso.
