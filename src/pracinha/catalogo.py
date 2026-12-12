@@ -589,7 +589,7 @@ def copiar_para_caso(cat: Catalogo, doc_id: str, caso: str) -> dict:
         "nome_arquivo": origem.get("nome_arquivo"),
         "titulo": origem.get("titulo"),
         "tipo": origem.get("tipo"),
-        "papel": "A" if origem.get("acervo") == "fatos" else origem.get("papel"),
+        "papel": origem.get("papel"),
         "autor": origem.get("autor"),
         "data_documento": origem.get("data_documento"),
         "data_fato": origem.get("data_fato"),

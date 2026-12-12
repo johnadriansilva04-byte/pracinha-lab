@@ -30,7 +30,6 @@ table.fatos tr.linhaFato{cursor:pointer}
 table.fatos tr.linhaFato:hover{background:var(--p1)}
 table.fatos td.data{font-family:Consolas,monospace;color:var(--cy);white-space:nowrap}
 table.fatos td.tit{max-width:640px}
-table.fatos td.chk{width:26px}
 .badge{font-family:Consolas,monospace;font-size:10px;padding:3px 8px;border-radius:20px;
 border:1px solid var(--ln);color:var(--dm)}
 .badge.ok{color:var(--gn);border-color:var(--gn)}
@@ -321,12 +320,8 @@ function render() {
     corpo.innerHTML = `<div class="ptitle" style="margin-top:0">fatos · registros primários</div>
       <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
         Só o que o documento declara como fato: leis, decretos, portarias, tratados,
-        certidões. Sem inferência, sem tese, sem achado — é o A da fórmula.</div>
-      <div class="acoes" style="margin-bottom:10px">
-        <button class="pri" id="btnFatosA" disabled>usar como A do caso (0)</button>
-        <span style="font-size:11px;color:var(--dm)">o fato entra na biblioteca do caso
-          como <b>A</b> — é o que a esteira vai comparar com a tese e com os documentos</span>
-      </div>
+        certidões. Sem inferência, sem tese, sem achado. Serve de referência externa —
+        o <b>A de cada caso</b> é o que o próprio documento do caso declara.</div>
       ${filtros("buscaF")}
       <div id="gradeFatos">${gradeFatos(fatos)}</div>`;
     ligarFiltro("buscaF", list => { $("#gradeFatos").innerHTML = gradeFatos(list); }, fatos);
@@ -354,43 +349,23 @@ function gradeFatos(list) {
   if (!list.length) return `<div class="vazio">nenhum fato no acervo — rode o coletor.</div>`;
   const linhas = list.map(d => {
     const url = (d.triagem || {}).url || "";
-    const noCaso = pessoais.some(p => p.origem_id === d.id);
     return `<tr class="linhaFato" data-id="${esc(d.id)}">
-      <td class="chk"><input type="checkbox" data-fato="${esc(d.id)}" ${noCaso ? "disabled" : ""}></td>
       <td class="data">${esc(d.data_documento || "—")}</td>
       <td class="tit">${esc(d.titulo || d.nome_arquivo)}</td>
       <td><span class="badge">${esc(d.tipo || "?")}</span></td>
-      <td>${noCaso ? '<span class="badge ok">no caso</span>'
-                   : (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">fonte ↗</a>` : "—")}</td>
+      <td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">fonte ↗</a>` : "—"}</td>
     </tr>`;
   }).join("");
   return `<table class="fatos">
-    <thead><tr><th></th><th>data</th><th>fato registrado</th><th>tipo</th><th>fonte</th></tr></thead>
+    <thead><tr><th>data</th><th>fato registrado</th><th>tipo</th><th>fonte</th></tr></thead>
     <tbody>${linhas}</tbody></table>`;
 }
 
 function ligarFatos() {
-  const marcar = () => {
-    const n = document.querySelectorAll("[data-fato]:checked").length;
-    const b = $("#btnFatosA");
-    if (b) { b.textContent = `usar como A do caso (${n})`; b.disabled = !n; }
-  };
-  document.querySelectorAll("[data-fato]").forEach(c => c.onchange = marcar);
   document.querySelectorAll(".linhaFato").forEach(tr => tr.onclick = e => {
-    if (e.target.tagName === "A" || e.target.tagName === "INPUT") return;
+    if (e.target.tagName === "A") return;
     abrir(tr.dataset.id, true);
   });
-  const b = $("#btnFatosA");
-  if (b) b.onclick = async () => {
-    const ids = [...document.querySelectorAll("[data-fato]:checked")].map(c => c.dataset.fato);
-    if (!ids.length) return;
-    b.disabled = true;
-    try {
-      for (const id of ids) await api("/api/biblioteca/copiar", {id, caso: caso()});
-      toast(`${ids.length} fato(s) entram no caso como A`);
-      await carregar();
-    } catch(e) { toast(e.message, true); b.disabled = false; }
-  };
 }
 
 function ligarCards() {
