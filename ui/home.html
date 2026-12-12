@@ -11,7 +11,7 @@
 html,body{height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif;
 display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;
-gap:clamp(8px,1.5vh,20px);padding:clamp(12px,2vh,26px) clamp(14px,2.2vw,40px)}
+gap:clamp(8px,1.5vh,20px);padding:clamp(12px,2vh,26px) clamp(14px,2.4vw,48px)}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .ceu{position:fixed;inset:0;z-index:-2;overflow:hidden}
@@ -34,37 +34,34 @@ padding:4px 11px;background:rgba(34,211,238,.06);white-space:nowrap}
 .tag i{width:5px;height:5px;border-radius:50%;background:var(--cy);animation:pisca 1.6s infinite}
 @keyframes pisca{0%,100%{opacity:1}50%{opacity:.2}}
 .spacer{flex:1}
-.nav{display:flex;gap:clamp(8px,1.2vw,16px);font-size:12px;color:var(--dm);white-space:nowrap}
-.nav a:hover{color:var(--cy)}
 .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--ln);background:var(--p1);
 border-radius:10px;padding:8px 14px;font-size:12px;font-weight:700;white-space:nowrap;transition:.18s}
 .btn:hover{border-color:var(--cy);transform:translateY(-1px)}
 .btn.pri{background:linear-gradient(95deg,var(--cy),var(--vi));border:none;color:#03222a;
 box-shadow:0 8px 26px rgba(34,211,238,.22)}
 .btn.pri:hover{filter:brightness(1.07)}
-.btn.ghost{background:none}
 
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);
-gap:clamp(14px,2.2vw,34px);align-items:center;min-height:0}
-h1{font-size:clamp(24px,3vw,42px);line-height:1.06;letter-spacing:-.02em;font-weight:800}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+gap:clamp(14px,2.4vw,40px);align-items:center;min-height:0}
+h1{font-size:clamp(24px,3.2vw,46px);line-height:1.06;letter-spacing:-.02em;font-weight:800}
 h1 span{background:linear-gradient(95deg,var(--cy),var(--vi));-webkit-background-clip:text;
 background-clip:text;color:transparent}
-.sub{color:var(--dm);font-size:clamp(11.5px,1vw,13.5px);line-height:1.62;
-margin:clamp(7px,1.2vh,14px) 0;max-width:54ch}
+.sub{color:var(--dm);font-size:clamp(11.5px,1.05vw,14px);line-height:1.65;
+margin:clamp(7px,1.2vh,16px) 0;max-width:54ch}
 .cta{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 .link{font-size:11.5px;color:var(--cy);border-bottom:1px dotted rgba(34,211,238,.45);
 padding-bottom:1px;white-space:nowrap}
 .link:hover{color:var(--tx)}
 
 .formula{border:1px solid var(--ln);border-radius:16px;
-padding:clamp(12px,2vh,22px) clamp(12px,1.6vw,20px);
+padding:clamp(14px,2.4vh,26px) clamp(14px,1.8vw,24px);
 background:linear-gradient(160deg,rgba(16,26,46,.92),rgba(8,12,22,.92));
 position:relative;overflow:hidden}
 .formula::after{content:"";position:absolute;left:0;top:0;height:2px;width:38%;
 background:linear-gradient(90deg,transparent,var(--cy),transparent);
 animation:varrer 4s linear infinite}
 @keyframes varrer{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
-.fx{font-family:Consolas,monospace;font-size:clamp(17px,2vw,25px);font-weight:800;letter-spacing:.03em;
+.fx{font-family:Consolas,monospace;font-size:clamp(18px,2.2vw,28px);font-weight:800;letter-spacing:.03em;
 display:flex;align-items:center;gap:5px;justify-content:center;flex-wrap:wrap}
 .fx span{padding:3px 8px;border-radius:7px;border:1px solid transparent}
 .fx .A{color:var(--gn);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
@@ -72,76 +69,47 @@ display:flex;align-items:center;gap:5px;justify-content:center;flex-wrap:wrap}
 .fx .B2{color:var(--vi);border-color:rgba(167,139,250,.35);background:rgba(167,139,250,.08)}
 .fx .D{color:var(--or);border-color:rgba(251,146,60,.35);background:rgba(251,146,60,.08)}
 .fx .op{color:var(--dm);padding:0}
-.nota{font-size:10.8px;color:var(--dm);text-align:center;margin-top:9px;line-height:1.58}
-.delta{margin-top:9px;border-top:1px solid var(--ln);padding-top:8px;font-family:Consolas,monospace;
-font-size:10px;color:var(--dm);text-align:center;line-height:1.55}
+.nota{font-size:11px;color:var(--dm);text-align:center;margin-top:clamp(9px,1.4vh,16px);line-height:1.65}
+.delta{margin-top:clamp(9px,1.4vh,14px);border-top:1px solid var(--ln);
+padding-top:clamp(8px,1.2vh,12px);font-family:Consolas,monospace;
+font-size:10.5px;color:var(--dm);text-align:center;line-height:1.6}
 .delta b{color:var(--rd)}
 
-.painel{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.9fr);
-gap:clamp(10px,1.4vw,20px);min-height:0}
+.painel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);
+gap:clamp(10px,1.6vw,24px);min-height:0}
 .bloco{border:1px solid var(--ln);border-radius:14px;background:var(--p1);
-padding:clamp(12px,2vh,22px) clamp(12px,1.4vw,20px);display:flex;flex-direction:column;
+padding:clamp(12px,2vh,22px) clamp(12px,1.6vw,22px);display:flex;flex-direction:column;
 justify-content:flex-start;gap:clamp(8px,1.4vh,16px);min-height:0;overflow:hidden}
 .bloco h2{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dm);
 display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.bloco h3{font-size:clamp(12.5px,1.15vw,16px);letter-spacing:-.01em}
-.bloco .mini{font-size:10.5px;color:var(--dm);line-height:1.45}
-.pe{font-size:10.5px;color:var(--dm);line-height:1.55;border-top:1px solid var(--ln);
-padding-top:clamp(8px,1.2vh,12px);margin-top:auto}
-.pe b{color:var(--tx);font-weight:600}
+.bloco h3{font-size:clamp(13px,1.2vw,17px);letter-spacing:-.01em}
+.bloco .mini{font-size:10.5px;color:var(--dm);line-height:1.5}
 .cards4{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.4vh,14px);
 min-height:0;margin-block:auto}
 .cards6{display:grid;grid-template-columns:1fr 1fr 1fr;gap:clamp(7px,1.2vh,12px);
 min-height:0;margin-block:auto}
-.mcard{border:1px solid var(--ln);border-radius:12px;
-padding:clamp(11px,1.8vh,20px) 14px;min-height:clamp(84px,12vh,132px);
+.mcard{border:1px solid var(--ln);border-radius:12px;padding:clamp(11px,1.8vh,20px) 14px;
 background:var(--p2);text-align:left;transition:.16s;display:flex;flex-direction:column;
-gap:6px;min-width:0;justify-content:flex-start}
+gap:6px;min-width:0}
 .mcard:hover{border-color:var(--cy);transform:translateY(-2px)}
 .mcard .k{font-family:Consolas,monospace;font-weight:800;font-size:clamp(15px,1.5vw,20px);line-height:1}
 .mcard.A .k{color:var(--gn)}.mcard.B1 .k{color:var(--cy)}
 .mcard.B2 .k{color:var(--vi)}.mcard.D .k{color:var(--or)}
 .mcard h4{font-size:clamp(11px,1vw,13px);font-weight:700}
 .mcard p{font-size:clamp(10.5px,.9vw,12.5px);color:var(--dm);line-height:1.55}
-.vicio{border:1px solid var(--ln);border-radius:10px;
-padding:clamp(10px,1.7vh,18px) 12px;min-height:clamp(66px,9vh,104px);
+.vicio{border:1px solid var(--ln);border-radius:10px;padding:clamp(10px,1.7vh,18px) 12px;
 background:var(--p2);display:flex;flex-direction:column;gap:4px;text-align:left;
-transition:.15s;min-width:0;justify-content:flex-start}
+transition:.15s;min-width:0}
 .vicio:hover{border-color:var(--cy);transform:translateY(-2px)}
 .vicio .cod{font-family:Consolas,monospace;font-size:9px;font-weight:800;letter-spacing:.08em}
 .vicio .nome{font-size:clamp(10px,.92vw,12.5px);font-weight:600;line-height:1.28}
-.vicio .dica{font-size:clamp(9.4px,.82vw,11px);color:var(--dm);
-font-family:Consolas,monospace;line-height:1.4;
-white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vicio .dica{font-size:clamp(9.4px,.82vw,11px);color:var(--dm);line-height:1.4}
+.pe{font-size:10.5px;color:var(--dm);line-height:1.55;border-top:1px solid var(--ln);
+padding-top:clamp(8px,1.2vh,12px);margin-top:auto}
+.pe b{color:var(--tx);font-weight:600}
 
-.lado{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:clamp(8px,1.2vh,14px);
-min-height:0;padding:0;border:none;background:none;overflow:visible}
-.caixa{border:1px solid var(--ln);border-radius:14px;background:var(--p1);padding:11px 12px;
-display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.caixa h4{font-size:10.5px;font-weight:700;display:flex;align-items:center;gap:7px;
-margin-bottom:8px;flex-wrap:wrap}
-.caixa h4 .dot{width:6px;height:6px;border-radius:50%;background:var(--cy);flex:none}
-.nova{display:flex;gap:6px}
-.nova input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--ln);border-radius:9px;
-padding:8px 10px;color:var(--tx);font-size:11px;outline:none}
-.nova input:focus{border-color:var(--cy)}
-.existentes{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0;margin-top:8px}
-.pes{border:1px solid var(--ln);border-radius:9px;padding:6px 9px;background:var(--p2);
-display:flex;align-items:center;gap:8px}
-.pes:hover{border-color:var(--cy)}
-.pes .nome{font-size:10.5px;font-weight:700;flex:1;overflow:hidden;
-text-overflow:ellipsis;white-space:nowrap}
-.pes .meta{font-family:Consolas,monospace;font-size:8.6px;color:var(--dm);white-space:nowrap}
-.pes a{font-size:9.5px;color:var(--cy);white-space:nowrap}
-.vazio{font-size:10px;color:var(--dm);padding:9px;text-align:center;
-border:1px dashed var(--ln);border-radius:9px}
-.conv p{font-size:9.8px;color:var(--dm);line-height:1.5;
-display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-
-footer{display:flex;align-items:center;gap:14px;font-size:10px;color:var(--dm);min-width:0}
+footer{display:flex;align-items:center;gap:14px;font-size:10.5px;color:var(--dm);min-width:0}
 footer .fim{white-space:nowrap}
-footer a{color:var(--cy)}
-footer a:hover{color:var(--tx)}
 
 #veu{position:fixed;inset:0;background:rgba(3,5,10,.74);backdrop-filter:blur(6px);
 display:none;align-items:center;justify-content:center;padding:24px;z-index:80}
@@ -164,18 +132,14 @@ padding:2px 6px;border-radius:6px}
 background:var(--p2);border-left:2px solid var(--cy);border-radius:0 8px 8px 0;
 padding:9px 12px;margin:11px 0;line-height:1.6}
 #gaveta .volta{font-size:10.5px;color:var(--dm);margin-top:14px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gn);
-color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12px;
-display:none;z-index:90}
 
 @media (max-width:1080px){
   .hero{grid-template-columns:1fr}
-  .painel{grid-template-columns:1fr 1fr}
-  .lado{grid-column:1/-1;grid-template-columns:1fr 1fr;grid-template-rows:auto}
+  .painel{grid-template-columns:1fr}
 }
 @media (max-height:740px){
   h1{font-size:clamp(21px,2.4vw,30px)}
-  .mcard p,.vicio .dica,.conv p{display:none}
+  .mcard p,.vicio .dica{display:none}
   .sub{font-size:11px}
   .nota{font-size:10px}
 }
@@ -188,11 +152,6 @@ display:none;z-index:90}
   <div class="logo">◈ PRACINHA<b>LAB</b></div>
   <span class="tag"><i></i> laboratório de ciência documental</span>
   <div class="spacer"></div>
-  <nav class="nav">
-    <a href="/catalogo">biblioteca</a>
-    <a href="/esteira">esteira</a>
-    <a href="/simulador">simulador</a>
-  </nav>
   <a class="btn ghost" href="/entrar">entrar</a>
 </header>
 
@@ -200,12 +159,12 @@ display:none;z-index:90}
   <section>
     <h1>Ler o documento.<br>Encontrar o que <span>não fecha</span>.</h1>
     <p class="sub">
-      O Pracinha Lab recebe as peças de um caso, extrai o fato primordial de cada uma
-      e mostra, com citação de página e linha, onde a versão institucional omite,
-      contradiz ou contorna o que já estava registrado.
+      Uma ferramenta de leitura documental. Recebe as peças, extrai o fato primordial
+      de cada uma e mostra, com citação de página e linha, onde a peça institucional
+      omite, contradiz ou contorna o que já estava registrado.
     </p>
     <div class="cta">
-      <button class="btn pri" id="btnIniciar">iniciar pesquisa →</button>
+      <a class="btn pri" href="/entrar">começar →</a>
       <button class="link" data-gaveta="metodo">entender o método</button>
     </div>
   </section>
@@ -218,15 +177,14 @@ display:none;z-index:90}
       <span class="D">D</span>
     </div>
     <div class="nota">
-      <b style="color:var(--gn)">A</b> é a realidade fática — o direito que todo mundo
-      tem e o Estado já reconhece em documento.
-      <b style="color:var(--cy)">B¹</b> é a tese do cidadão.
-      <b style="color:var(--vi)">B₂</b> é a tese do Estado diante da mesma realidade.
+      <b style="color:var(--gn)">A</b> é o fato registrado em documento primário.
+      <b style="color:var(--cy)">B¹</b> é a tese da parte.
+      <b style="color:var(--vi)">B₂</b> é a manifestação da instituição sobre o mesmo fato.
       <b style="color:var(--or)">D</b> é a decisão.
     </div>
     <div class="delta">
       a barra não é divisão: é o confronto B¹ × B₂ — cada rodada abre um novo par, B³ × B₄<br>
-      δ = desvio entre <b>A</b> e <b>D</b>
+      δ = o que de <b>A</b> a decisão não enfrentou
     </div>
   </aside>
 </main>
@@ -235,7 +193,7 @@ display:none;z-index:90}
   <article class="bloco">
     <h2>o método pracinha <button class="link" data-gaveta="metodo">ler tudo</button></h2>
     <h3>Quatro lugares. Nenhum achado sem citação.</h3>
-    <p class="mini">cada documento é lido uma vez, na ordem em que entrou</p>
+    <p class="mini">cada peça é lida uma vez, na ordem em que entrou</p>
     <div class="cards4">
       <button class="mcard A" data-gaveta="A">
         <span class="k">A</span>
@@ -245,11 +203,11 @@ display:none;z-index:90}
       <button class="mcard B1" data-gaveta="B1">
         <span class="k">B¹</span>
         <h4>tese da parte</h4>
-        <p>O que o cidadão afirma, pede e prova. A versão que será confrontada.</p>
+        <p>O que a parte afirma, pede e prova. A versão que será confrontada.</p>
       </button>
       <button class="mcard B2" data-gaveta="B2">
         <span class="k">B₂</span>
-        <h4>resposta institucional</h4>
+        <h4>manifestação institucional</h4>
         <p>O que o órgão alega, cala ou contorna. Omissão também é resposta.</p>
       </button>
       <button class="mcard D" data-gaveta="D">
@@ -265,70 +223,48 @@ display:none;z-index:90}
   <article class="bloco">
     <h2>o que procuramos <button class="link" data-gaveta="vicios">ler tudo</button></h2>
     <h3>Seis vícios, sempre localizados.</h3>
-    <p class="mini">clique num código para ver o exemplo</p>
+    <p class="mini">clique num código para ver a definição</p>
     <div class="cards6">
       <button class="vicio" data-gaveta="CRO">
         <span class="cod" style="color:var(--rd)">CRO</span>
         <span class="nome">cronologia impossível</span>
-        <span class="dica">doc de 11/06 cita peça de 12/06</span>
+        <span class="dica">fato posterior à peça que o narra</span>
       </button>
       <button class="vicio" data-gaveta="CTR">
         <span class="cod" style="color:var(--yl)">CTR</span>
         <span class="nome">contradição de registro</span>
-        <span class="dica">06/06/1972 × 02/06/1972</span>
+        <span class="dica">mesmo campo, dois valores, sem retificação</span>
       </button>
       <button class="vicio" data-gaveta="OMS">
         <span class="cod" style="color:var(--vi)">OMS</span>
         <span class="nome">omissão</span>
-        <span class="dica">laudo citado no B.O. e ignorado</span>
+        <span class="dica">prova anterior que a peça não enfrenta</span>
       </button>
       <button class="vicio" data-gaveta="GEN">
         <span class="cod" style="color:var(--or)">GEN</span>
         <span class="nome">alegação genérica</span>
-        <span class="dica">“indefiro” sem motivo</span>
+        <span class="dica">conclusão sem fato, data ou fundamento</span>
       </button>
       <button class="vicio" data-gaveta="DES">
         <span class="cod" style="color:var(--cy)">DES</span>
         <span class="nome">desvio</span>
-        <span class="dica">decide sobre outro pedido</span>
+        <span class="dica">decide objeto diverso do pedido</span>
       </button>
       <button class="vicio" data-gaveta="ARI">
         <span class="cod" style="color:var(--gn)">ARI</span>
         <span class="nome">aritmética incompatível</span>
-        <span class="dica">“nove meses” → 122 dias</span>
+        <span class="dica">intervalo escrito que não fecha</span>
       </button>
     </div>
     <p class="pe"><b>sem opinião sobre o mérito:</b> o método aponta onde a peça não
-      sustenta o que diz e entrega o trecho. Um caso basta para expor o mecanismo;
-      a frequência não é afirmada.</p>
+      sustenta o que diz e entrega o trecho exato para conferência.</p>
   </article>
-
-  <div class="lado">
-    <section class="caixa">
-      <h4><span class="dot"></span> pesquisas</h4>
-      <div class="nova">
-        <input id="nomePesquisa" placeholder="nome do caso — ex.: pracinhas_1944">
-        <button class="btn pri" id="btnNova">iniciar</button>
-      </div>
-      <div class="existentes" id="existentes">
-        <div class="vazio">carregando…</div>
-      </div>
-    </section>
-    <section class="caixa conv">
-      <h4><span class="dot" style="background:var(--vi)"></span> convergência
-        <button class="link" data-gaveta="convergencia">ler tudo</button></h4>
-      <p>Cada desvio isolado é defensável. O padrão está no conjunto — quando desvios
-         que deveriam ser aleatórios convergem sempre na mesma direção.</p>
-    </section>
-  </div>
 </section>
 
 <footer>
   <span class="fim">◈ Pracinha Lab — método A + B¹/B₂ = D</span>
   <div class="spacer"></div>
-  <a href="/catalogo">biblioteca</a>
-  <a href="/esteira">esteira</a>
-  <a href="/entrar">conta</a>
+  <span>cada achado sai com documento, página e linha</span>
 </footer>
 
 <div id="veu">
@@ -342,26 +278,15 @@ display:none;z-index:90}
     <div class="volta">clique fora ou no × para voltar</div>
   </div>
 </div>
-<div id="toast"></div>
 
 <script>
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-
-function toast(msg, erro) {
-  const t = $("#toast");
-  t.textContent = msg;
-  t.style.background = erro ? "var(--rd)" : "var(--gn)";
-  t.style.display = "block";
-  clearTimeout(t._h);
-  t._h = setTimeout(() => t.style.display = "none", 2600);
-}
 
 const TEXTOS = {
   metodo: {
     cod: "método",
     titulo: "A + B¹/B₂ = D",
-    corpo: `<p>Cada documento é lido uma vez, na ordem em que entrou. O que é fato vira
+    corpo: `<p>Cada peça é lida uma vez, na ordem em que entrou. O que é fato vira
       <b style="color:var(--gn)">A</b>. O que é tese da parte vira
       <b style="color:var(--cy)">B¹</b>. O que é manifestação da instituição vira
       <b style="color:var(--vi)">B₂</b>. O que decide vira <b style="color:var(--or)">D</b> —
@@ -376,26 +301,26 @@ const TEXTOS = {
     titulo: "fato primordial",
     corpo: `<p>O registro que não pode ser alterado: certidão, laudo, boletim, data, valor.
       Só entra em A o que tem documento primário.</p>
+      <p>É o dado bruto da realidade — o que já está reconhecido em documento, antes de
+      qualquer leitura sobre ele.</p>
       <div class="exemplo">como se cita: <b>documento · página · linha</b><br>
-      o valor entra como está no documento, sem arredondar nem interpretar</div>
-      <p>É a realidade fática — o direito que todo mundo tem e o Estado já reconhece em
-      documento.</p>`
+      o valor entra como está no documento, sem arredondar nem interpretar</div>`
   },
   B1: {
     cod: "B¹",
     titulo: "tese da parte",
-    corpo: `<p>O que o cidadão afirma, pede e prova. É a versão que será confrontada com a
-      do Estado — par a par.</p>
+    corpo: `<p>O que a parte afirma, pede e prova. É a versão que será confrontada com a
+      da instituição — par a par.</p>
       <div class="exemplo">como se cita: <b>documento · página · linha</b><br>
       o que foi pedido, com as palavras da peça, não com resumo</div>`
   },
   B2: {
     cod: "B₂",
-    titulo: "resposta institucional",
+    titulo: "manifestação institucional",
     corpo: `<p>O que o órgão alega, cala ou contorna. Omissão também é resposta — e é onde
-      o método mais encontra.</p>
-      <div class="exemplo">exemplo de resposta que não enfrenta: “Indefiro o pedido.”<br>
-      sem fato, data, prova ou fundamento no próprio trecho</div>`
+      a leitura mais encontra.</p>
+      <div class="exemplo">resposta que não enfrenta o fato:<br>
+      sem data, sem prova e sem fundamento no próprio trecho</div>`
   },
   D: {
     cod: "D",
@@ -409,59 +334,49 @@ const TEXTOS = {
     titulo: "seis vícios, sempre localizados",
     corpo: `<p>O método não opina sobre o mérito. Ele aponta onde a peça não sustenta o que
       diz, e entrega o trecho exato para conferência.</p>
-      <p>Não é instrumento de medida estatística: um caso basta para expor o mecanismo;
-      a frequência não é afirmada.</p>`
+      <p>Não é instrumento de medida estatística: cada achado vale pelo trecho que o
+      sustenta, não pela quantidade.</p>`
   },
   CRO: {
     cod: "CRO",
     titulo: "cronologia impossível",
     corpo: `<p>Fato posterior ao documento, decisão anterior à peça que decide, datas fora
       de ordem.</p>
-      <div class="exemplo">documento de 11/06 cita peça de 12/06</div>`
+      <div class="exemplo">a peça assinada em 11/06 narra ato de 12/06</div>`
   },
   CTR: {
     cod: "CTR",
     titulo: "contradição de registro",
     corpo: `<p>Mesmo campo com valores distintos entre peças, sem retificação formal.</p>
-      <div class="exemplo">nascimento 06/06/1972 × 02/06/1972</div>`
+      <div class="exemplo">o mesmo dado aparece com dois valores e nenhuma peça retifica</div>`
   },
   OMS: {
     cod: "OMS",
     titulo: "omissão",
     corpo: `<p>Pedido, prova ou condição que existia antes e a peça institucional não
       enfrenta.</p>
-      <div class="exemplo">laudo citado no B.O. e ignorado na decisão</div>`
+      <div class="exemplo">a prova é citada na peça anterior e desaparece da decisão</div>`
   },
   GEN: {
     cod: "GEN",
     titulo: "alegação genérica",
     corpo: `<p>Conclusão ou imputação sem fato, data, prova ou fundamento no próprio
       trecho.</p>
-      <div class="exemplo">“indefiro” sem motivo identificável</div>`
+      <div class="exemplo">conclusão que não indica o fato em que se apoia</div>`
   },
   DES: {
     cod: "DES",
     titulo: "desvio",
     corpo: `<p>Resposta que muda o escopo, decide outro objeto ou inverte a autoria do que
       foi dito.</p>
-      <div class="exemplo">decide sobre outro pedido, não o formulado</div>`
+      <div class="exemplo">decide sobre objeto diverso do que foi formulado</div>`
   },
   ARI: {
     cod: "ARI",
     titulo: "aritmética incompatível",
     corpo: `<p>Conta de datas que não fecha: idade × nascimento, duração escrita × intervalo
       real.</p>
-      <div class="exemplo">“nove meses depois” → 122 dias</div>`
-  },
-  convergencia: {
-    cod: "convergência",
-    titulo: "o que separa o vício do padrão",
-    corpo: `<p>Cada desvio isolado é defensável: certidão divergente pode ser erro de
-      digitação, ofício pode ser escrito com pressa, negativa pode invocar autonomia.</p>
-      <p>O padrão está no conjunto — quando desvios que deveriam ser aleatórios convergem
-      sempre na mesma direção, sobre o mesmo tipo de cidadão.</p>
-      <p>O critério de refutação é o inverso: um único caso em que os mesmos desvios atinjam
-      por igual quem tem renda, vínculo e registro consistente desfaz a leitura.</p>`
+      <div class="exemplo">o intervalo escrito não corresponde às datas registradas</div>`
   }
 };
 
@@ -481,36 +396,6 @@ document.querySelectorAll("[data-gaveta]").forEach(b => {
 $("#gFechar").onclick = fechar;
 $("#veu").onclick = e => { if (e.target.id === "veu") fechar(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
-
-const slug = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-  .replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "pesquisa";
-
-function iniciar() {
-  const nome = slug($("#nomePesquisa").value);
-  location.href = "/catalogo?caso=" + encodeURIComponent(nome);
-}
-$("#btnNova").onclick = iniciar;
-$("#nomePesquisa").onkeydown = e => { if (e.key === "Enter") iniciar(); };
-$("#btnIniciar").onclick = () => { $("#nomePesquisa").focus(); };
-
-async function carregar() {
-  try {
-    const r = await fetch("/api/pesquisas");
-    const j = await r.json();
-    const lista = (j.pesquisas || []).slice(0, 40);
-    $("#existentes").innerHTML = lista.length ? lista.map(p => `
-      <div class="pes">
-        <span class="nome">${esc(p.caso)}</span>
-        <span class="meta">${p.documentos} doc · ${p.achados} achado(s)</span>
-        <a href="/esteira?caso=${encodeURIComponent(p.caso)}">esteira</a>
-        <a href="/catalogo?caso=${encodeURIComponent(p.caso)}">docs</a>
-      </div>`).join("")
-      : `<div class="vazio">nenhuma pesquisa ainda — comece acima</div>`;
-  } catch (e) {
-    $("#existentes").innerHTML = `<div class="vazio">não foi possível carregar</div>`;
-  }
-}
-carregar();
 </script>
 </body>
 </html>
