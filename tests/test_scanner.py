@@ -364,3 +364,42 @@ class PapelInferidoTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FatoMacroTest(unittest.TestCase):
+    """Camada macro: o fato declarado no topo desce e é conferido documento a documento."""
+
+    FATO = {"id": "f1", "titulo": "Lei Complementar 101 de 2000 responsabilidade fiscal"}
+
+    def test_documento_que_silencia_sobre_o_fato_macro(self):
+        est = Esteira("caso")
+        est.fatos_macro = [self.FATO]
+        rel = est.processar(doc(
+            id="doc_01", tipo="ofício", papel="B2", titulo="Ofício resposta",
+            texto="OFÍCIO 12/2024\nEm 10 de março de 2024, a secretaria informa "
+                  "que não há registros sobre o assunto.\nNada mais a declarar."))
+        self.assertTrue(any(a.padrao == "MAC" for a in rel.achados))
+
+    def test_documento_que_enfrenta_o_fato_macro(self):
+        est = Esteira("caso")
+        est.fatos_macro = [self.FATO]
+        rel = est.processar(doc(
+            id="doc_01", tipo="parecer", papel="D", titulo="Parecer",
+            texto="PARECER\nA Lei Complementar 101 de 2000, que trata da "
+                  "responsabilidade fiscal, foi observada no exercício."))
+        self.assertFalse(any(a.padrao == "MAC" for a in rel.achados))
+
+    def test_sem_fato_macro_nao_gera_achado(self):
+        est = Esteira("caso")
+        rel = est.processar(doc(
+            id="doc_01", tipo="ofício", papel="B2", titulo="Ofício",
+            texto="OFÍCIO\nNada a informar."))
+        self.assertFalse(any(a.padrao == "MAC" for a in rel.achados))
+
+    def test_fato_macro_sobrevive_ao_salvar_e_carregar(self):
+        est = Esteira("caso", "tese")
+        est.fatos_macro = [self.FATO]
+        est.processar(doc(id="doc_01", tipo="ofício", papel="B2",
+                          titulo="Ofício", texto="OFÍCIO\nNada a informar."))
+        volta = Esteira.from_dict(est.to_dict())
+        self.assertEqual(volta.fatos_macro, [self.FATO])

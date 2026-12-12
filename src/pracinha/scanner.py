@@ -38,6 +38,7 @@ PADROES = {
     "DES": "desvio / inversão",
     "ARI": "aritmética incompatível (datas/durações)",
     "AUS": "ausente no texto (não é contradição)",
+    "MAC": "fato macro não enfrentado pelo documento",
 }
 
 SEVERIDADES = ("alta", "media", "baixa", "observacao")
@@ -356,6 +357,7 @@ class Esteira:
         self._pares: set[tuple] = set()
         self._n = 0
         self._corpus_institucional = ""
+        self.fatos_macro: list[dict] = []
 
     # -- entrada ---------------------------------------------------------
     def processar(self, doc: Documento) -> "RelatorioDoc":
@@ -373,6 +375,7 @@ class Esteira:
         achados += self._desvio(doc)
         achados += self._aritmetica(doc)
         achados += self._salto_causal(doc, dz)
+        achados += self._fato_macro(doc)
 
         for a in achados:
             self._n += 1
@@ -741,6 +744,36 @@ class Esteira:
                 "que a comprove.", metadados={"tipo": "causal"}))
         return out
 
+    _STOP_MACRO = {"sobre", "entre", "desde", "contra", "depois", "antes",
+                   "pelos", "pelas", "como", "onde", "ainda", "mesmo", "todos",
+                   "todas", "outros", "outras", "federal", "estadual", "brasil"}
+
+    def _fato_macro(self, doc: Documento) -> list[Achado]:
+        """Fato declarado no topo do caso (camada macro) e silenciado no documento."""
+        if not self.fatos_macro:
+            return []
+        texto = normalizar(doc.texto)
+        out: list[Achado] = []
+        for fato in self.fatos_macro:
+            titulo = str(fato.get("titulo") or "").strip()
+            termos = {t for t in re.findall(r"[a-z0-9]{5,}", normalizar(titulo))
+                      if t not in self._STOP_MACRO}
+            if not termos:
+                continue
+            presentes = sum(1 for t in termos if t in texto)
+            if presentes / len(termos) >= 0.4:
+                continue
+            out.append(Achado(
+                0, "MAC-01", "MAC", "media",
+                Local(doc.id, "", 1, titulo), titulo,
+                "o fato declarado no topo do caso não é enfrentado pelo "
+                "documento: ele silencia sobre o registro que deveria conter.",
+                metadados={"fato_id": fato.get("id", ""),
+                           "fonte": fato.get("fonte", ""),
+                           "termos_presentes": presentes,
+                           "termos": len(termos)}))
+        return out
+
     def _generico(self, doc: Documento) -> list[Achado]:
         """Alegação genérica é vício da tese institucional: A e B¹ descrevem,
         o Estado decide. Só B₂/B₄ e D podem incorrer nele."""
@@ -1093,6 +1126,7 @@ class Esteira:
         return {
             "caso": self.caso_id,
             "tese": self.tese,
+            "fatos_macro": list(self.fatos_macro),
             "documentos": [_doc(d) for d in self.docs],
             "A": [f.to_dict() for f in self.fatos.values()],
             "B1": [_doc(d) for d in self.docs if d.papel == "B1"],
@@ -1324,11 +1358,14 @@ class Esteira:
     # -- persistência -------------------------------------------------------
     def to_dict(self) -> dict:
         return {"caso": self.caso_id,
+                "tese": self.tese,
+                "fatos_macro": list(self.fatos_macro),
                 "documentos": [d.to_dict() for d in self.docs]}
 
     @classmethod
     def from_dict(cls, d: dict) -> "Esteira":
         est = cls(d.get("caso", "caso"), str(d.get("tese") or ""))
+        est.fatos_macro = list(d.get("fatos_macro") or [])
         for raw in d.get("documentos", []):
             est.processar(Documento.from_dict(raw))
         return est

@@ -30,6 +30,7 @@ table.fatos tr.linhaFato{cursor:pointer}
 table.fatos tr.linhaFato:hover{background:var(--p1)}
 table.fatos td.data{font-family:Consolas,monospace;color:var(--cy);white-space:nowrap}
 table.fatos td.tit{max-width:640px}
+table.fatos td.chk{width:26px}
 .badge{font-family:Consolas,monospace;font-size:10px;padding:3px 8px;border-radius:20px;
 border:1px solid var(--ln);color:var(--dm)}
 .badge.ok{color:var(--gn);border-color:var(--gn)}
@@ -145,7 +146,8 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
         <div class="stat"><div class="n" id="sSel">0</div><div class="l">selecionados</div></div>
         <div class="stat"><div class="n" id="sAna">0</div><div class="l">analisados</div></div>
         <div class="stat"><div class="n" id="sAch">0</div><div class="l">achados</div></div>
-        <div class="stat"><div class="n" id="sFat">0</div><div class="l">fatos (A)</div></div>
+        <div class="stat"><div class="n" id="sFat">0</div><div class="l">A dos docs</div></div>
+        <div class="stat"><div class="n" id="sMac">0</div><div class="l">fatos macro</div></div>
       </div>
       <div class="ptitle">tese do caso (B¹)</div>
       <textarea id="tese" rows="4" placeholder="o que você quer provar com este caso — o fato que a auditoria vai confrontar"></textarea>
@@ -175,7 +177,7 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const caso = () => ($("#caso").value.trim() || "acervo");
-let pessoais = [], curados = [], fatos = [], aba = "recepcao", atual = null;
+let pessoais = [], curados = [], fatos = [], macroFatos = [], aba = "recepcao", atual = null;
 
 function toast(msg, erro) {
   const t = $("#toast");
@@ -213,6 +215,7 @@ async function carregar() {
     curados = c.documentos || [];
     fatos = f.documentos || [];
     const est = await api("/api/esteira?caso=" + encodeURIComponent(caso()));
+    macroFatos = (est.estado || {}).fatos_macro || [];
     const caixa = $("#tese");
     if (caixa && document.activeElement !== caixa) caixa.value = (est.estado || {}).tese || "";
   } catch(e) { toast(e.message, true); pessoais = []; curados = []; fatos = []; }
@@ -274,6 +277,7 @@ function render() {
   $("#sAna").textContent = pessoais.filter(d => d.status === "analisado").length;
   $("#sAch").textContent = pessoais.reduce((s, d) => s + (d.achados || 0), 0);
   $("#sFat").textContent = pessoais.filter(d => d.papel === "A").length;
+  $("#sMac").textContent = macroFatos.length;
   $("#btnAnalisar").textContent = `▶ analisar (${sel.length})`;
   $("#btnAnalisar").disabled = !sel.length;
   $("#listaSel").innerHTML = sel.length
@@ -320,8 +324,14 @@ function render() {
     corpo.innerHTML = `<div class="ptitle" style="margin-top:0">fatos · registros primários</div>
       <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
         Só o que o documento declara como fato: leis, decretos, portarias, tratados,
-        certidões. Sem inferência, sem tese, sem achado. Serve de referência externa —
-        o <b>A de cada caso</b> é o que o próprio documento do caso declara.</div>
+        certidões. Aqui você <b>declara os fatos da camada macro</b>: eles descem para
+        o caso e a fórmula confere, em cada documento, se o fato foi enfrentado.
+        O <b>A do documento</b> continua sendo o que o próprio documento afirma.</div>
+      <div class="acoes" style="margin-bottom:10px">
+        <button class="pri" id="btnMacro" disabled>declarar como fato macro (0)</button>
+        <span style="font-size:11px;color:var(--dm)">camada macro: o fato desce para o
+          caso e a fórmula confere, documento por documento, se ele foi enfrentado</span>
+      </div>
       ${filtros("buscaF")}
       <div id="gradeFatos">${gradeFatos(fatos)}</div>`;
     ligarFiltro("buscaF", list => { $("#gradeFatos").innerHTML = gradeFatos(list); }, fatos);
@@ -349,23 +359,47 @@ function gradeFatos(list) {
   if (!list.length) return `<div class="vazio">nenhum fato no acervo — rode o coletor.</div>`;
   const linhas = list.map(d => {
     const url = (d.triagem || {}).url || "";
+    const macro = macroFatos.some(m => m.id === d.id);
     return `<tr class="linhaFato" data-id="${esc(d.id)}">
+      <td class="chk"><input type="checkbox" data-fato="${esc(d.id)}" ${macro ? "disabled" : ""}></td>
       <td class="data">${esc(d.data_documento || "—")}</td>
       <td class="tit">${esc(d.titulo || d.nome_arquivo)}</td>
       <td><span class="badge">${esc(d.tipo || "?")}</span></td>
-      <td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">fonte ↗</a>` : "—"}</td>
+      <td>${macro ? '<span class="badge ok">macro</span>'
+                  : (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">fonte ↗</a>` : "—")}</td>
     </tr>`;
   }).join("");
   return `<table class="fatos">
-    <thead><tr><th>data</th><th>fato registrado</th><th>tipo</th><th>fonte</th></tr></thead>
+    <thead><tr><th></th><th>data</th><th>fato registrado</th><th>tipo</th><th>fonte</th></tr></thead>
     <tbody>${linhas}</tbody></table>`;
 }
 
 function ligarFatos() {
+  const marcar = () => {
+    const n = document.querySelectorAll("[data-fato]:checked").length;
+    const b = $("#btnMacro");
+    if (b) { b.textContent = `declarar como fato macro (${n})`; b.disabled = !n; }
+  };
+  document.querySelectorAll("[data-fato]").forEach(c => c.onchange = marcar);
   document.querySelectorAll(".linhaFato").forEach(tr => tr.onclick = e => {
-    if (e.target.tagName === "A") return;
+    if (e.target.tagName === "A" || e.target.tagName === "INPUT") return;
     abrir(tr.dataset.id, true);
   });
+  const b = $("#btnMacro");
+  if (b) b.onclick = async () => {
+    const ids = [...document.querySelectorAll("[data-fato]:checked")].map(c => c.dataset.fato);
+    if (!ids.length) return;
+    const novos = fatos.filter(d => ids.includes(d.id)).map(d => ({
+      id: d.id, titulo: d.titulo || d.nome_arquivo, data: d.data_documento,
+      fonte: (d.triagem || {}).fonte || "", url: (d.triagem || {}).url || ""}));
+    const juntos = [...macroFatos, ...novos.filter(n => !macroFatos.some(m => m.id === n.id))];
+    b.disabled = true;
+    try {
+      await api("/api/esteira/fatos", {caso: caso(), fatos: juntos});
+      toast(`${novos.length} fato(s) declarados na camada macro`);
+      await carregar();
+    } catch(e) { toast(e.message, true); b.disabled = false; }
+  };
 }
 
 function ligarCards() {

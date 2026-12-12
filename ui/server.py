@@ -321,6 +321,26 @@ class Handler(BaseHTTPRequestHandler):
                                  "direcao": est.resumo_final().get("direcao")})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
+        elif url.path == "/api/esteira/fatos":
+            try:
+                caso = _slug(body.get("caso", "caso"))
+                fatos = [{"id": str(f.get("id", "")),
+                          "titulo": str(f.get("titulo", "")),
+                          "data": f.get("data"),
+                          "fonte": str(f.get("fonte", "")),
+                          "url": str(f.get("url", ""))}
+                         for f in (body.get("fatos") or [])]
+                antiga = _esteira(caso)
+                nova = Esteira(caso, antiga.tese)
+                nova.fatos_macro = fatos
+                for doc in antiga.docs:
+                    nova.processar(Documento.from_dict(doc.to_dict()))
+                ESTEIRAS[caso] = nova
+                _salvar(nova)
+                self._json(200, {"ok": True, "fatos_macro": fatos,
+                                 "final": nova.resumo_final()})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
         elif url.path == "/api/esteira/reset":
             try:
                 caso = _slug(body.get("caso", "caso"))
