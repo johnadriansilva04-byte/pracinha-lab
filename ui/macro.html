@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pracinha Lab — fórmula macro</title>
+<title>Pracinha Lab — resumo</title>
 <style>
 :root{--bg:#07090f;--p1:#0d1220;--p2:#111a2e;--ln:#1c2740;--tx:#dbe4f5;--dm:#7d8aa8;
 --cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa;--or:#fb923c}
@@ -28,7 +28,7 @@ border-radius:12px;padding:12px 14px;margin-bottom:8px}
 .nums{display:flex;gap:14px;font-size:11px;color:var(--dm);margin-bottom:8px}
 .nums b{color:var(--tx);font-family:Consolas,monospace}
 .pad{display:flex;align-items:center;gap:8px;font-size:11.5px;margin-top:4px}
-.pad .cod{font-family:Consolas,monospace;color:var(--or);min-width:64px}
+.pad .cod{font-size:11px;color:var(--or);min-width:150px}
 .bar{height:6px;border-radius:6px;background:var(--p2);flex:1;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--rd))}
 .rec{background:var(--p1);border:1px solid rgba(251,191,36,.35);border-radius:12px;
@@ -41,7 +41,7 @@ padding:10px 14px;margin-bottom:8px}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="logo">◈ PRACINHA<b>LAB</b> · FÓRMULA MACRO</div>
+    <div class="logo">◈ PRACINHA<b>LAB</b> · RESUMO</div>
     <div class="spacer"></div>
     <a href="/catalogo">catálogo →</a>
     <a href="/esteira">esteira →</a>
@@ -50,19 +50,19 @@ padding:10px 14px;margin-bottom:8px}
   <div class="leitura" id="leitura">carregando…</div>
   <div id="fechada"></div>
 
-  <div class="ptitle">casos na esteira · A + B¹/B₂ = D</div>
+  <div class="ptitle">casos</div>
   <div class="casos" id="casos"></div>
 
   <div class="ptitle">padrões que se repetem entre casos</div>
   <div id="recorrentes"></div>
 
-  <div class="ptitle">confronto com o a principal · o que subiu da micro</div>
+  <div class="ptitle">o que cada caso respondeu à pergunta</div>
   <div id="confronto"></div>
 
-  <div class="ptitle">fatos confirmados · subiram da micro</div>
+  <div class="ptitle">confirmado</div>
   <div id="confirmados"></div>
 
-  <div class="ptitle">só daquele caso</div>
+  <div class="ptitle">padrões exclusivos</div>
   <div id="exclusivos"></div>
 </div>
 
@@ -70,6 +70,10 @@ padding:10px 14px;margin-bottom:8px}
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
   c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const PAD = {CRO:"cronologia impossível", CTR:"contradição de registro",
+  OMS:"omissão", GEN:"alegação genérica", DES:"desvio", ARI:"aritmética",
+  AUS:"ausente no texto", MAC:"não enfrenta o fato declarado"};
 
 async function carregar() {
   const r = await fetch("/api/macro");
@@ -84,13 +88,13 @@ async function carregar() {
     const max = Math.max(1, ...pads.map(p => p[1]));
     return `<div class="caso" style="${c.aprovado ? "border-color:rgba(52,211,153,.5)" : ""}">
       <div class="nome">${esc(id)}${c.aprovado ? ' <span style="color:var(--gn);font-size:10px">aprovado</span>' : ""}</div>
-      <div class="tese ${c.tese ? "" : "vazia"}">${c.tese ? esc(c.tese) : "sem tese declarada (B¹)"}</div>
+      <div class="tese ${c.tese ? "" : "vazia"}">${c.tese ? esc(c.tese) : "sem pergunta declarada"}</div>
       <div class="nums">
         <span>documentos <b>${c.documentos || 0}</b></span>
         <span>achados <b>${c.achados || 0}</b></span>
       </div>
       ${pads.length ? pads.map(([cod, n]) => `<div class="pad">
-        <span class="cod">${esc(cod)}</span>
+        <span class="cod" title="${esc(cod)}">${esc(PAD[cod] || cod)}</span>
         <span class="bar"><i style="width:${Math.round(100 * n / max)}%"></i></span>
         <span>${n}</span></div>`).join("")
         : '<div style="font-size:11px;color:var(--dm)">nenhum achado ainda</div>'}
@@ -99,7 +103,7 @@ async function carregar() {
 
   $("#recorrentes").innerHTML = (j.recorrentes || []).length
     ? j.recorrentes.map(r => `<div class="rec">
-        <div class="p">${esc(r.padrao)}</div>
+        <div class="p">${esc(PAD[r.padrao] || r.padrao)}</div>
         <div class="d">aparece em ${r.casos.length} casos (${r.casos.map(esc).join(", ")}) ·
           ${r.ocorrencias} ocorrência(s) somadas</div></div>`).join("")
     : '<div class="vazio">nenhum padrão repetido entre casos até agora.</div>';
@@ -114,11 +118,11 @@ async function carregar() {
   }
 
   const cf = j.confronto || {};
-  const vered = {convergente:["enfrenta o A principal","var(--gn)"],
-                 divergente:["cita e afasta o A principal","var(--rd)"],
+  const vered = {convergente:["responde à pergunta","var(--gn)"],
+                 divergente:["afasta a pergunta","var(--rd)"],
                  parcial:["enfrenta em parte","var(--yl)"],
-                 silente:["silencia sobre o A principal","var(--rd)"],
-                 "sem A principal":["sem A principal declarado","var(--dm)"]};
+                 silente:["não trata da pergunta","var(--rd)"],
+                 "sem pergunta":["sem pergunta declarada","var(--dm)"]};
   const ccasos = Object.entries(cf.casos || {});
   const sint = cf.sintese || [];
   $("#confronto").innerHTML = (ccasos.length || sint.length)
@@ -133,7 +137,7 @@ async function carregar() {
       }).join("")
       + (sint.length ? `<div class="leitura">${sint.map(x =>
           `${esc(x.fato)} — enfrentado por <b>${x.n}</b> de <b>${x.de}</b> caso(s)`).join("<br>")}</div>` : "")
-    : '<div class="vazio">aprove um caso no resultado para subir a B¹ e a B₂ ao confronto.</div>';
+    : '<div class="vazio">aprove um caso no veredito para entrar aqui.</div>';
 
   const conf = j.confirmados || [];
   const porCaso = {};
@@ -144,7 +148,7 @@ async function carregar() {
         <div class="d">${itens.slice(0, 3).map(i =>
           esc(((i.B1 || [])[0] || (i.B2 || [])[0] || "").slice(0, 110))).join(" · ")}</div>
       </div>`).join("")
-    : '<div class="vazio">nenhum fato confirmado ainda — aprove um caso no resultado.</div>';
+    : '<div class="vazio">nenhum caso aprovado ainda.</div>';
 
   const ex = j.exclusivos || {};
   $("#exclusivos").innerHTML = Object.keys(ex).length

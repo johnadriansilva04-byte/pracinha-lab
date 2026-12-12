@@ -49,7 +49,7 @@ class CompararTest(unittest.TestCase):
         self.assertIn("CTR", padroes)
         ctr = next(r for r in j["recorrentes"] if r["padrao"] == "CTR")
         self.assertEqual(ctr["casos"], ["caso1", "caso2"])
-        self.assertIn("CTR", j["leitura"])
+        self.assertIn("contradição de dado/registro", j["leitura"])
 
     def test_casos_sem_recorrencia(self):
         a = Esteira("a")

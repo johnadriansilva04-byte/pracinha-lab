@@ -116,9 +116,9 @@ def comparar(esteiras: list[Esteira]) -> dict:
     if not total:
         leitura = "Nenhum caso na estante."
     elif recorrentes:
-        partes = [f"{x['padrao']} em {len(x['casos'])} de {total} casos"
+        partes = [f"{PADROES.get(x['padrao'], x['padrao'])} em {len(x['casos'])} de {total} casos"
                   for x in recorrentes]
-        leitura = ("Recorrência entre casos: " + "; ".join(partes) +
+        leitura = ("O que se repete entre os casos: " + "; ".join(partes) +
                    ". É contagem de ocorrências citadas, não inferência estatística.")
     else:
         leitura = (f"Nenhum padrão se repete entre os {total} casos analisados; "

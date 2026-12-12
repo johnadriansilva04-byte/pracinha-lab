@@ -1,8 +1,8 @@
-"""Confronto macro: o que sobe de cada caso contra o A principal.
+"""Confronto: o que sobe de cada caso contra os fatos declarados.
 
 Cada caso aprovado sobe a sua B¹ (tese) e a sua B₂ (manifestação institucional).
 Aqui esses pares são confrontados com os fatos declarados no topo da pesquisa —
-o A principal. O veredito é textual: cobre, cobre em parte ou silencia.
+os fatos declarados. O veredito é textual: cobre, cobre em parte ou silencia.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def confrontar(fatos: list[dict], subidas: list[dict]) -> dict:
                            "faltando": sorted(t - {x for x in t if x in texto})[:6]})
         total = len(linhas)
         if not fatos:
-            veredito = "sem A principal"
+            veredito = "sem pergunta"
         elif any(x["afastado"] for x in linhas):
             veredito = "divergente"
         elif total and cobertos == total:

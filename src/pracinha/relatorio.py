@@ -76,13 +76,13 @@ def rascunho(est: Esteira, pesquisa: dict | None = None,
     # 1 introdução
     out += ["## 1 INTRODUÇÃO", "",
             f"O caso `{est.caso_id}` reúne {len(est.docs)} documento(s). "
-            f"Os fatos macro declarados no topo da pesquisa são "
+            f"Os fatos declarados no topo da pesquisa são "
             f"{len(est.fatos_macro)}. A esteira leu cada documento na ordem em "
             "que entrou e aplicou a fórmula do método: os fatos que o documento "
             "declara (A), a tese da parte (B¹), a manifestação da instituição "
             "(B₂) e a decisão (D). O que não fecha aparece como achado.", ""]
     for f in est.fatos_macro:
-        out.append(f"- fato macro: **{f.get('titulo', '')}**"
+        out.append(f"- fato declarado: **{f.get('titulo', '')}**"
                    + (f" ({f.get('data')})" if f.get("data") else "")
                    + (f" — fonte: {f.get('url') or f.get('fonte')}" if (f.get("url") or f.get("fonte")) else ""))
     out += [""]
@@ -133,7 +133,7 @@ def rascunho(est: Esteira, pesquisa: dict | None = None,
             continue
         vistos.add(a.padrao)
         pedido = {
-            "MAC": "juntar aos autos o documento que enfrente o fato macro, ou "
+            "MAC": "juntar aos autos o documento que enfrente o fato declarado, ou "
                    "retificar a peça que o afastou",
             "OMS": "suprir a omissão apontada e trazer o documento que a preenche",
             "CTR": "retificar formalmente o dado contraditório",
@@ -153,7 +153,7 @@ def rascunho(est: Esteira, pesquisa: dict | None = None,
         out.append(f"- {f.get('titulo', '')}. {fonte}"
                    + (f". Disponível em: {url}" if url else "") + ".")
     if not est.fatos_macro:
-        out.append("- (nenhum fato macro declarado)")
+        out.append("- (nenhum fato declarado)")
     out += ["", "---", "",
             "Rascunho gerado pelo Pracinha Lab a partir dos documentos do caso. "
             "Não é peça processual: o pesquisador revisa, corrige e assume a "
@@ -171,12 +171,12 @@ def pesquisa_completa(casos: list[Esteira], pesquisa: dict, confronto: dict,
            f"**{pergunta}**", "",
            f"Casos: {len(casos)} · fatos principais: {len(pesquisa.get('fatos', []))}",
            "", f"{cidade} — {_date.today().year}", "", "---", "",
-           "## CONFRONTO MACRO — O QUE SUBIU DA MICRO", ""]
-    veredito = {"convergente": "enfrenta o A principal",
-                "parcial": "enfrenta em parte",
-                "silente": "silencia sobre o A principal",
-                "divergente": "cita e afasta o A principal",
-                "sem A principal": "sem A principal declarado"}
+           "## O QUE CADA CASO RESPONDEU À PERGUNTA", ""]
+    veredito = {"convergente": "responde à pergunta",
+                "parcial": "responde em parte",
+                "silente": "não trata da pergunta",
+                "divergente": "afasta a pergunta",
+                "sem pergunta": "sem pergunta declarada"}
     for caso, dados in sorted((confronto.get("casos") or {}).items()):
         out.append(f"- **{caso}** — {veredito.get(dados['veredito'], dados['veredito'])} "
                    f"({dados['cobertos']}/{dados['total']} fatos)")

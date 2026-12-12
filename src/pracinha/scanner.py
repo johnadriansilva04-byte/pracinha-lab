@@ -39,7 +39,7 @@ PADROES = {
     "DES": "desvio / inversão",
     "ARI": "aritmética incompatível (datas/durações)",
     "AUS": "ausente no texto (não é contradição)",
-    "MAC": "fato macro não enfrentado pelo documento",
+    "MAC": "não enfrenta o fato declarado",
 }
 
 SEVERIDADES = ("alta", "media", "baixa", "observacao")
@@ -800,7 +800,7 @@ class Esteira:
                     0, "MAC-02", "MAC", "alta",
                     Local(doc.id, afastou.secao, afastou.linha, afastou.texto),
                     afastou.texto,
-                    "o documento cita o fato macro e afasta a obrigação que ele "
+                    "o documento cita o fato declarado e afasta a obrigação que ele "
                     "impõe: o registro diverge do parâmetro que deveria observar.",
                     metadados=dict(base, divergencia=True)))
             elif razao < 0.4:

@@ -257,7 +257,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const PAD = {CRO:"cronologia",CTR:"contradição",OMS:"omissão",GEN:"genérica",
              DES:"desvio",ARI:"aritmética",AUS:"ausente",
-             MAC:"fato macro não enfrentado"};
+             MAC:"não enfrenta o fato declarado"};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let FILA = [], FILA_I = 0;

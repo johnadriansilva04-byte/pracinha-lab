@@ -131,7 +131,7 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
     <span id="backend" class="badge">…</span>
     <div class="spacer"></div>
     <a href="/esteira">esteira de análise →</a>
-    <a href="/macro">fórmula macro →</a>
+    <a href="/macro">resumo →</a>
     <a href="/resultado?caso=" id="lnkResultado">resultado →</a>
   </div>
 
@@ -154,7 +154,7 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
         <div class="stat"><div class="n" id="sAna">0</div><div class="l">analisados</div></div>
         <div class="stat"><div class="n" id="sAch">0</div><div class="l">achados</div></div>
         <div class="stat"><div class="n" id="sFat">0</div><div class="l">A dos docs</div></div>
-        <div class="stat"><div class="n" id="sMac">0</div><div class="l">fatos macro</div></div>
+        <div class="stat"><div class="n" id="sMac">0</div><div class="l">fatos declarados</div></div>
       </div>
       <div class="ptitle">tese do caso (B¹)</div>
       <textarea id="tese" rows="4" placeholder="o que você quer provar com este caso — o fato que a auditoria vai confrontar"></textarea>
@@ -343,24 +343,24 @@ function render() {
     }, pessoais);
   } else if (aba === "fatos") {
     corpo.innerHTML = `<div class="macrobox">
-        <div class="ptitle" style="margin-top:0">pesquisa · camada macro (B¹)</div>
+        <div class="ptitle" style="margin-top:0">pesquisa · a pergunta</div>
         <textarea id="pergunta" rows="3" placeholder="a pergunta que você quer responder — ex.: provar que tal órgão fazia parte do esquema eugênico"></textarea>
         <div class="acoes" style="margin-top:6px">
           <button class="pri" id="btnPergunta">salvar e distribuir aos casos</button>
-          <span style="font-size:11px;color:var(--dm)">a pergunta desce para cada caso
-            e diz o que procurar em cada documento</span>
+          <span style="font-size:11px;color:var(--dm)">a pergunta vale para todos os casos
+e diz o que procurar em cada documento</span>
         </div>
       </div>
       <div class="ptitle">fatos · registros primários</div>
       <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
         Só o que o documento declara como fato: leis, decretos, portarias, tratados,
-        certidões. Aqui você <b>declara os fatos da camada macro</b>: eles descem para
-        o caso e a fórmula confere, em cada documento, se o fato foi enfrentado.
+        certidões. Aqui você <b>declara os fatos</b>: eles entram em todos os casos e a
+        fórmula confere, documento por documento, se o fato foi enfrentado.
         O <b>A do documento</b> continua sendo o que o próprio documento afirma.</div>
       <div class="acoes" style="margin-bottom:10px">
-        <button class="pri" id="btnMacro" disabled>declarar como fato macro (0)</button>
-        <span style="font-size:11px;color:var(--dm)">camada macro: o fato desce para o
-          caso e a fórmula confere, documento por documento, se ele foi enfrentado</span>
+        <button class="pri" id="btnMacro" disabled>declarar como fato (0)</button>
+        <span style="font-size:11px;color:var(--dm)">o fato entra em todos os casos e a fórmula confere, documento por documento,
+          se ele foi enfrentado</span>
       </div>
       ${filtros("buscaF")}
       <div id="gradeFatos">${gradeFatos(fatos)}</div>`;
@@ -395,7 +395,7 @@ function gradeFatos(list) {
       <td class="data">${esc(d.data_documento || "—")}</td>
       <td class="tit">${esc(d.titulo || d.nome_arquivo)}</td>
       <td><span class="badge">${esc(d.tipo || "?")}</span></td>
-      <td>${macro ? '<span class="badge ok">macro</span>'
+      <td>${macro ? '<span class="badge ok">declarado</span>'
                   : (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">fonte ↗</a>` : "—")}</td>
     </tr>`;
   }).join("");
@@ -408,7 +408,7 @@ function ligarFatos() {
   const marcar = () => {
     const n = document.querySelectorAll("[data-fato]:checked").length;
     const b = $("#btnMacro");
-    if (b) { b.textContent = `declarar como fato macro (${n})`; b.disabled = !n; }
+    if (b) { b.textContent = `declarar como fato (${n})`; b.disabled = !n; }
   };
   document.querySelectorAll("[data-fato]").forEach(c => c.onchange = marcar);
   document.querySelectorAll(".linhaFato").forEach(tr => tr.onclick = e => {
