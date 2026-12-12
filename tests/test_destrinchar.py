@@ -1,4 +1,8 @@
+import sys
 import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from pracinha.destrinchar import destrinchar
 from pracinha.scanner import Documento, Esteira
@@ -59,6 +63,20 @@ class DestrincharTest(unittest.TestCase):
         self.assertTrue(any("Recomenda-se" in t for t in dp["real"]))
         self.assertTrue(dp["metodo"])
         self.assertTrue(dp["divergencia"])
+
+    def test_documento_fiel_fecha_em_acordo(self):
+        texto = """OFÍCIO 12/2026
+        Consta do laudo 45/2026, juntado em 03/02/2026, que o imóvel foi
+        vistoriado em 02/02/2026.
+        Conclui-se que a vistoria ocorreu em 02/02/2026, conforme laudo 45/2026."""
+        est = Esteira("fiel")
+        rel = est.processar(Documento.from_dict({
+            "id": "doc_01", "tipo": "ofício", "papel": "A",
+            "titulo": "Ofício 12/2026", "data_documento": "2026-02-03",
+            "texto": texto}))
+        self.assertEqual(rel.achados, [])
+        self.assertTrue(rel.d_paralelo["acordo"])
+        self.assertFalse(rel.d_paralelo["divergencia"])
 
     def test_auditoria_formula_b1_a_partir_do_achado(self):
         est = Esteira("et")

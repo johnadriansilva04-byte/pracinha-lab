@@ -22,7 +22,11 @@ _D = re.compile(
     r"\b(decido|decide|julgo|julga|defiro|defere|indefiro|indefere|determino|"
     r"determina|homologo|homologa|condeno|condena|absolvo|absolve|arquivo|"
     r"arquiva|mando|manda|recomenda-se|recomendo|recomenda|deve-se|"
-    r"é preciso|faz-se necessário|encaminhe-se|intime-se|cite-se)\b")
+    r"é preciso|faz-se necessário|encaminhe-se|intime-se|cite-se|"
+    r"resta indeferido|resta deferido)\b")
+
+# conclusão que declara o resultado (não a tese causal, que fica em B)
+_CONCLUSAO = re.compile(r"\b(conclui-se|concluo|conclui|resulta|resta)\b")
 
 # voz institucional: quem responde em nome do órgão
 _B2 = re.compile(
@@ -35,7 +39,7 @@ _B2 = re.compile(
 _B1 = re.compile(
     r"\b(requer|requeiro|requer-se|solicito|solicita|peço|pede|pretendo|"
     r"pretende|entendo|entende|sustento|sustenta|alego|alega|argumenta|"
-    r"defendo|defende|conclui-se|concluo|conclui|a causa foi|a causa é|"
+    r"defendo|defende|a causa foi|a causa é|"
     r"trata-se de|foi o|foi a|em razão de|por causa de|devido a)\b")
 
 # fato narrado: estado ou acontecimento, com âncora concreta
@@ -78,7 +82,13 @@ def destrinchar(texto: str, voz: Optional[str] = None) -> dict:
         if len(t) < 25:
             continue
         n = normalizar(t)
-        if _D.search(n):
+        if _CONCLUSAO.search(n):
+            if _CAUSAL.search(n):
+                saida["B1"].append(_item(tr, causal=True,
+                                         documentado=bool(_FONTE.search(n))))
+            else:
+                saida["D"].append(_item(tr))
+        elif _D.search(n):
             saida["D"].append(_item(tr))
         elif _B2.search(n):
             saida["B2"].append(_item(tr, causal=bool(_CAUSAL.search(n)),

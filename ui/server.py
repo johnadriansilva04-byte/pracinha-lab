@@ -15,6 +15,7 @@ from urllib.parse import urlparse, parse_qs
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import sim_service
+from pracinha import calibracao
 from pracinha.catalogo import (abrir_catalogo, analisar_selecionados, catalogar,
                                copiar_para_caso, garantir_biblioteca)
 from pracinha.dossie import comparar, dossie_markdown
@@ -104,6 +105,11 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("esteira.html")
         elif url.path == "/catalogo":
             self._pagina("catalogo.html")
+        elif url.path == "/calibracao":
+            self._pagina("calibracao.html")
+        elif url.path == "/api/calibracao":
+            rep = int((qs.get("repeticoes") or ["1"])[0] or 1)
+            self._json(200, calibracao.rodar(rep))
         elif url.path == "/api/casos":
             self._json(200, sim_service.listar_casos())
         elif url.path == "/api/esteira":

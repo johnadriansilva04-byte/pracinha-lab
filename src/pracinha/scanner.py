@@ -430,12 +430,13 @@ class Esteira:
             t = self._D_METODO.get(a.padrao)
             if t and t not in metodo:
                 metodo.append(t)
-        if not metodo:
-            metodo = ["o resultado declarado é compatível com o que A e B¹ "
-                      "sustentam; nenhuma correção de resultado."]
-        return {"real": real, "metodo": metodo,
-                "divergencia": bool(achados),
-                "sem_resultado": not real}
+        acordo = not achados
+        if acordo:
+            principal = (dz.get("resumo") or {}).get("principal")
+            metodo = ([principal] if principal else
+                      ["o resultado declarado é o que A sustenta."])
+        return {"real": real, "metodo": metodo, "acordo": acordo,
+                "divergencia": not acordo, "sem_resultado": not real}
 
     def _b1_sugerido(self, doc: Documento, achados: list[Achado],
                      dz: dict) -> list[dict]:

@@ -464,7 +464,9 @@ function dParaleloHtml(d) {
   return `<h3>D paralelo — o que o documento diz que é × o que o método diz que deveria ser</h3>
     <div class="formula">${col("D · o documento diz", d.real, "não declara resultado")}
     ${col("D · o método diz", d.metodo, "—")}</div>
-    ${d.divergencia ? '<div class="delta">o resultado declarado não é o que A e B¹ sustentam — a diferença está nos achados acima.</div>' : ""}`;
+    ${d.divergencia
+      ? '<div class="delta">o resultado declarado não é o que A e B¹ sustentam — a diferença está nos achados acima.</div>'
+      : '<div class="delta" style="border-color:rgba(46,204,143,.5);color:var(--gn)">acordo: a fórmula chega ao mesmo resultado que o documento declarou.</div>'}`;
 }
 
 function b1SugeridoHtml(itens) {
