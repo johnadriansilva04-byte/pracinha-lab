@@ -88,19 +88,23 @@ display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 min-height:0;margin-block:auto}
 .cards6{display:grid;grid-template-columns:1fr 1fr 1fr;gap:clamp(7px,1.2vh,12px);
 min-height:0;margin-block:auto}
-.mcard{border:1px solid var(--ln);border-radius:12px;padding:clamp(11px,1.8vh,20px) 14px;
+.mcard{border:1px solid var(--ln);border-radius:12px;
+padding:clamp(13px,2.2vh,26px) 16px;min-height:clamp(96px,15vh,158px);
 background:var(--p2);text-align:left;transition:.16s;display:flex;flex-direction:column;
 gap:6px;min-width:0}
-.mcard:hover{border-color:var(--cy);transform:translateY(-2px)}
+.mcard:hover{border-color:var(--cy);transform:translateY(-2px);
+box-shadow:0 14px 34px rgba(34,211,238,.10)}
 .mcard .k{font-family:Consolas,monospace;font-weight:800;font-size:clamp(15px,1.5vw,20px);line-height:1}
 .mcard.A .k{color:var(--gn)}.mcard.B1 .k{color:var(--cy)}
 .mcard.B2 .k{color:var(--vi)}.mcard.D .k{color:var(--or)}
 .mcard h4{font-size:clamp(11px,1vw,13px);font-weight:700}
 .mcard p{font-size:clamp(10.5px,.9vw,12.5px);color:var(--dm);line-height:1.55}
-.vicio{border:1px solid var(--ln);border-radius:10px;padding:clamp(10px,1.7vh,18px) 12px;
+.vicio{border:1px solid var(--ln);border-radius:10px;
+padding:clamp(12px,2vh,22px) 13px;min-height:clamp(76px,11vh,118px);
 background:var(--p2);display:flex;flex-direction:column;gap:4px;text-align:left;
 transition:.15s;min-width:0}
-.vicio:hover{border-color:var(--cy);transform:translateY(-2px)}
+.vicio:hover{border-color:var(--cy);transform:translateY(-2px);
+box-shadow:0 12px 28px rgba(34,211,238,.09)}
 .vicio .cod{font-family:Consolas,monospace;font-size:9px;font-weight:800;letter-spacing:.08em}
 .vicio .nome{font-size:clamp(10px,.92vw,12.5px);font-weight:600;line-height:1.28}
 .vicio .dica{font-size:clamp(9.4px,.82vw,11px);color:var(--dm);line-height:1.4}
