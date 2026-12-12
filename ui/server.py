@@ -343,6 +343,8 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("catalogo.html")
         elif url.path == "/entrar":
             self._pagina("entrar.html")
+        elif url.path == "/caso":
+            self._pagina("caso.html")
         elif url.path == "/api/saude":
             self._json(200, {
                 "estante": _cat().backend,
@@ -356,6 +358,12 @@ class Handler(BaseHTTPRequestHandler):
                 "supabase_key": bool(os.environ.get("SUPABASE_KEY")
                                      or os.environ.get("SUPABASE_SERVICE_KEY")),
             })
+        elif url.path == "/api/caso-de-estudo":
+            arquivo = DADOS / "caso_estudo.json"
+            if arquivo.exists():
+                self._json(200, json.loads(arquivo.read_text("utf-8")))
+            else:
+                self._json(200, {"publicado": False})
         elif url.path == "/api/orcid":
             self._json(200, {"registro": cracha.REGISTRO,
                              "explicacao": cracha.EXPLICACAO,

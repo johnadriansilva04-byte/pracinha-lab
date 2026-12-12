@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pracinha Lab — caso de estudo</title>
+<style>
+:root{--bg:#07090f;--p1:#0d1220;--p2:#111a2e;--ln:#1c2740;--tx:#dbe4f5;--dm:#7d8aa8;
+--cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa;--or:#fb923c}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif;
+min-height:100vh;line-height:1.6}
+a{color:var(--cy);text-decoration:none}
+.wrap{max-width:1000px;margin:0 auto;padding:22px 22px 60px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:26px;flex-wrap:wrap}
+.logo{font-family:Consolas,monospace;font-weight:800;letter-spacing:.12em;font-size:15px}
+.logo b{color:var(--cy)}
+.spacer{flex:1}
+.btn{border:1px solid var(--ln);background:var(--p1);border-radius:9px;padding:7px 13px;
+font-size:12px;font-weight:700;color:var(--tx)}
+.btn:hover{border-color:var(--cy)}
+h1{font-size:clamp(22px,3vw,34px);letter-spacing:-.02em;line-height:1.15;margin-bottom:8px}
+.sub{color:var(--dm);font-size:13px;max-width:70ch}
+.aviso{margin:18px 0 26px;border:1px solid rgba(251,191,36,.28);border-radius:12px;
+background:rgba(251,191,36,.06);padding:11px 14px;font-size:11.5px;color:#e8d9a8}
+.bloco{border:1px solid var(--ln);border-radius:14px;background:var(--p1);
+padding:16px 18px;margin-bottom:14px}
+.bloco h2{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dm);
+margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.bloco h2 .k{font-family:Consolas,monospace;font-size:12px;letter-spacing:0}
+.k.A{color:var(--gn)}.k.B1{color:var(--cy)}.k.B2{color:var(--vi)}
+.k.D{color:var(--or)}.k.d{color:var(--rd)}
+.item{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid rgba(28,39,64,.55);
+font-size:13px}
+.item:last-child{border-bottom:none}
+.item .txt{flex:1}
+.item .cit{font-family:Consolas,monospace;font-size:10.5px;color:var(--cy);
+white-space:nowrap;align-self:flex-start;padding-top:2px}
+.vicio{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid rgba(28,39,64,.55);
+font-size:13px}
+.vicio:last-child{border-bottom:none}
+.vicio .cod{font-family:Consolas,monospace;font-size:9.5px;font-weight:800;
+letter-spacing:.1em;border:1px solid var(--ln);border-radius:6px;padding:2px 6px;
+height:fit-content;white-space:nowrap}
+.vazio{border:1px dashed var(--ln);border-radius:14px;padding:34px 20px;text-align:center;
+color:var(--dm);font-size:13px}
+.vazio b{color:var(--tx);display:block;margin-bottom:6px;font-size:15px}
+footer{margin-top:26px;font-size:10.5px;color:var(--dm)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">◈ PRACINHA<b>LAB</b></div>
+    <div class="spacer"></div>
+    <a class="btn" href="/">início</a>
+    <a class="btn" href="/entrar">entrar</a>
+  </div>
+
+  <div id="conteudo"><div class="vazio">carregando…</div></div>
+
+  <footer>um caso basta para mostrar o mecanismo. o método não afirma frequência.</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function itens(lista) {
+  if (!lista || !lista.length) return "";
+  return lista.map(i => `<div class="item">
+      <div class="txt">${esc(i.texto || i.fato || i.tese || i.achado)}</div>
+      <div class="cit">${esc(i.citacao || "")}</div>
+    </div>`).join("");
+}
+
+function bloco(chave, classe, titulo, lista) {
+  if (!lista || !lista.length) return "";
+  return `<section class="bloco">
+    <h2><span class="k ${classe}">${chave}</span> ${titulo}</h2>${itens(lista)}</section>`;
+}
+
+function desenhar(d) {
+  if (!d || d.publicado === false) {
+    $("#conteudo").innerHTML = `<div class="vazio">
+      <b>nenhum caso publicado ainda</b>
+      o caso de estudo entra aqui quando o primeiro dossiê for concluído na esteira.
+      <br><br><a href="/entrar">entrar e subir os documentos</a></div>`;
+    return;
+  }
+  const vicios = (d.vicios || []).map(v => `<div class="vicio">
+      <span class="cod">${esc(v.codigo)}</span>
+      <div class="txt"><b>${esc(v.nome)}</b> — ${esc(v.achado)}</div>
+      <div class="cit">${esc(v.citacao || "")}</div>
+    </div>`).join("");
+
+  $("#conteudo").innerHTML = `
+    <h1>${esc(d.titulo || "caso de estudo")}</h1>
+    <p class="sub">${esc(d.resumo || "")}</p>
+    <div class="aviso">${esc(d.aviso || "")}</div>
+    ${bloco("A", "A", "fatos e registros primários", d.A)}
+    ${bloco("B¹", "B1", "tese da parte", d.B1)}
+    ${bloco("B₂", "B2", "manifestação da instituição", d.B2)}
+    ${bloco("D", "D", "decisão", d.D)}
+    ${d.delta && d.delta.length ? `<section class="bloco">
+      <h2><span class="k d">δ</span> o que de A a decisão não enfrentou</h2>
+      ${itens(d.delta)}</section>` : ""}
+    ${vicios ? `<section class="bloco"><h2>vícios localizados</h2>${vicios}</section>` : ""}
+    ${d.documentos && d.documentos.length ? `<section class="bloco">
+      <h2>documentos citados</h2>
+      ${d.documentos.map(x => `<div class="item"><div class="txt">
+        <b>${esc(x.id)}</b> — ${esc(x.tipo)}${x.data ? " · " + esc(x.data) : ""}</div></div>`).join("")}
+    </section>` : ""}`;
+}
+
+fetch("/api/caso-de-estudo").then(r => r.json()).then(desenhar)
+  .catch(() => desenhar({publicado: false}));
+</script>
+</body>
+</html>
