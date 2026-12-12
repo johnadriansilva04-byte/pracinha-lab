@@ -132,6 +132,7 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
     <div class="spacer"></div>
     <a href="/esteira">esteira de análise →</a>
     <a href="/macro">fórmula macro →</a>
+    <a href="/resultado?caso=" id="lnkResultado">resultado →</a>
   </div>
 
   <div class="tabs">
@@ -184,7 +185,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const caso = () => ($("#caso").value.trim() || "acervo");
 let pessoais = [], curados = [], fatos = [], macroFatos = [], pesquisa = {pergunta: "", fatos: []},
-    aba = "recepcao", atual = null;
+    aba = "recepcao", atual = null, autoFeito = false;
 
 function toast(msg, erro) {
   const t = $("#toast");
@@ -226,6 +227,14 @@ async function carregar() {
     const perg = $("#pergunta");
     if (perg && document.activeElement !== perg) perg.value = pesquisa.pergunta || "";
     const est = await api("/api/esteira?caso=" + encodeURIComponent(caso()));
+    if (!autoFeito && pessoais.some(d => d.status !== "analisado")) {
+      autoFeito = true;
+      const j = await api("/api/caso/rodar", {caso: caso()});
+      if (j.analisados) {
+        toast(`${j.analisados} documento(s) analisados automaticamente`);
+        return carregar();
+      }
+    }
     const caixa = $("#tese");
     if (caixa && document.activeElement !== caixa) caixa.value = (est.estado || {}).tese || "";
   } catch(e) { toast(e.message, true); pessoais = []; curados = []; fatos = []; }
@@ -288,6 +297,8 @@ function render() {
   $("#sAch").textContent = pessoais.reduce((s, d) => s + (d.achados || 0), 0);
   $("#sFat").textContent = pessoais.filter(d => d.papel === "A").length;
   $("#sMac").textContent = macroFatos.length;
+  const lr = $("#lnkResultado");
+  if (lr) lr.href = "/resultado?caso=" + encodeURIComponent(caso());
   $("#btnAnalisar").textContent = `▶ analisar (${sel.length})`;
   $("#btnAnalisar").disabled = !sel.length;
   $("#listaSel").innerHTML = sel.length
@@ -571,7 +582,8 @@ async function subir(files) {
       const j = await r.json();
       if (j.erro) throw new Error(j.erro);
       const t = j.documento.triagem || {};
-      toast(`${f.name} → ${t.tipo_sugerido} (${t.confianca})${t.tema ? " · " + t.tema : ""}`);
+      const n = ((j.analise || {}).final || {}).achados_total || 0;
+      toast(`${f.name} → ${t.tipo_sugerido} · analisado${n ? ` · ${n} achado(s)` : " · sem achado"}`);
     } catch(e) { toast(`${f.name}: ${e.message}`, true); }
   }
   await carregar();

@@ -159,6 +159,8 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("catalogo.html")
         elif url.path == "/macro":
             self._pagina("macro.html")
+        elif url.path == "/resultado":
+            self._pagina("resultado.html")
         elif url.path == "/calibracao":
             self._pagina("calibracao.html")
         elif url.path == "/api/calibracao":
@@ -309,7 +311,17 @@ class Handler(BaseHTTPRequestHandler):
                     autor=(qs.get("autor") or [""])[0],
                     data_documento=(qs.get("data") or [None])[0] or None,
                 )
-                self._json(200, {"documento": linha})
+                resultado = None
+                caso_upload = (qs.get("caso") or [""])[0]
+                if caso_upload and (qs.get("auto") or ["1"])[0] != "0":
+                    caso_upload = _slug(caso_upload)
+                    copia = copiar_para_caso(_cat(), linha["id"], caso_upload)
+                    est = _esteira(caso_upload)
+                    feitos = analisar_selecionados(_cat(), est, [copia["id"]])
+                    _salvar(est)
+                    resultado = {"copia": copia["id"], "analisados": feitos,
+                                 "final": est.resumo_final()}
+                self._json(200, {"documento": linha, "analise": resultado})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
             return
@@ -437,6 +449,19 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/catalogo/remover":
             try:
                 self._json(200, {"ok": _cat().remover(body.get("id", ""))})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+        elif url.path == "/api/caso/rodar":
+            try:
+                caso = _slug(body.get("caso", "acervo"))
+                est = _esteira(caso)
+                ids = [d["id"] for d in _cat().listar(acervo="pessoal", caso=caso)
+                       if d.get("status") != "analisado"]
+                feitos = analisar_selecionados(_cat(), est, ids) if ids else []
+                _salvar(est)
+                self._json(200, {"caso": caso, "analisados": len(feitos),
+                                 "final": est.resumo_final(),
+                                 "texto_final": texto_final(est)})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
         elif url.path == "/api/catalogo/analisar":
