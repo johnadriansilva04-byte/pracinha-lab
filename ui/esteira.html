@@ -130,6 +130,20 @@ h3{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--cy);
 .lista{margin:0;padding-left:16px;font-size:12px;line-height:1.7}
 .lista li{margin-bottom:2px}
 .vazio{color:var(--dm);font-size:12px;padding:14px;text-align:center;border:1px dashed var(--ln);border-radius:10px}
+/* painel entre casos */
+.painel{position:fixed;inset:0;background:rgba(4,7,12,.9);z-index:85;display:none;
+align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.painel.on{display:flex}
+.painel-box{background:var(--p1);border:1px solid var(--ln);border-radius:14px;
+padding:18px 20px;max-width:860px;width:92%;max-height:82vh;overflow:auto}
+.painel-box h2{font-size:14px;margin-bottom:4px}
+.painel-box .sub{font-size:11px;color:var(--dm);margin-bottom:12px}
+table.pad{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:12px}
+table.pad th,table.pad td{border-bottom:1px solid var(--ln);padding:6px 8px;text-align:left}
+table.pad th{color:var(--dm);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase}
+table.pad td.n{font-family:Consolas,monospace;color:var(--cy)}
+.leitura{font-size:12px;line-height:1.6;background:var(--p2);border-left:3px solid var(--gn);
+border-radius:8px;padding:10px 12px;margin-top:8px}
 /* resumo final */
 .final{background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:18px 20px}
 .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
@@ -154,7 +168,9 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
     <button id="btnExemplo">▶ rodar exemplo</button>
     <div class="spacer"></div>
     <button id="btnFinal">resumo final</button>
-    <a href="/">← simulador</a>
+    <button id="btnDossie">dossiê</button>
+    <button id="btnCasos">entre casos</button>
+    <a href="/catalogo">acervo →</a>
   </div>
 
   <div class="layout">
@@ -197,6 +213,11 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
     <div class="scan-name" id="scanName"></div></div>
   <div><div class="scan-title">lendo documento · extraindo fatos</div>
     <div class="scan-chips" id="scanChips"></div></div>
+</div></div>
+<div id="painelCasos" class="painel"><div class="painel-box">
+  <h2>padrões entre casos</h2>
+  <div class="sub">recorrência de ocorrências citadas — contagem descritiva, sem inferência estatística</div>
+  <div id="painelCorpo"></div>
 </div></div>
 <div id="toast"></div>
 
@@ -456,9 +477,35 @@ $("#btnFinal").onclick = async () => {
   renderFinal(j.final);
   document.querySelector(".final")?.scrollIntoView({behavior:"smooth"});
 };
+$("#btnDossie").onclick = () => {
+  window.open("/api/esteira/dossie?caso=" + encodeURIComponent(caso()), "_blank");
+};
+$("#btnCasos").onclick = async () => {
+  const j = await api("/api/padroes");
+  const casos = Object.keys(j.casos || {});
+  const pads = [...new Set(casos.flatMap(c => Object.keys(j.casos[c].padroes || {})))];
+  const linha = c => `<tr><td>${esc(c)}</td><td class="n">${j.casos[c].documentos}</td>
+    <td class="n">${j.casos[c].achados}</td>
+    ${pads.map(p => `<td class="n">${j.casos[c].padroes[p] || ""}</td>`).join("")}</tr>`;
+  const rec = (j.recorrentes || []).map(r =>
+    `<li><b>${esc(r.padrao)}</b> · ${r.ocorrencias} ocorrência(s) em ${r.casos.length} caso(s):
+     ${esc(r.casos.join(", "))}</li>`).join("");
+  $("#painelCorpo").innerHTML = `
+    <table class="pad"><thead><tr><th>caso</th><th>docs</th><th>achados</th>
+      ${pads.map(p => `<th>${esc(p)}</th>`).join("")}</tr></thead>
+      <tbody>${casos.map(linha).join("")}</tbody></table>
+    ${rec ? `<h2 style="font-size:12px;margin:10px 0 6px">padrões recorrentes</h2><ul style="font-size:11.5px;line-height:1.7;margin-left:18px">${rec}</ul>` : ""}
+    <div class="leitura">${esc(j.leitura || "")}</div>`;
+  $("#painelCasos").classList.add("on");
+};
+$("#painelCasos").onclick = e => {
+  if (e.target.id === "painelCasos") $("#painelCasos").classList.remove("on");
+};
 $("#caso").onchange = () => carregar();
 carregarExemplos().then(() => {
-  const ex = new URLSearchParams(location.search).get("exemplo");
+  const params = new URLSearchParams(location.search);
+  if (params.get("caso")) $("#caso").value = params.get("caso");
+  const ex = params.get("exemplo");
   if (ex && (window._exemplos || {})[ex]) {
     $("#exemplo").value = ex;
     rodarExemplo();

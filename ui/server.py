@@ -1,7 +1,8 @@
 """Servidor local do Laboratório Pracinha — zero dependências (só stdlib).
 
-Serve o simulador (/), a cidade ao vivo (/live) e a esteira de auditoria
-documental (/esteira), com estado de cada caso persistido em ui/esteira/.
+Páginas: / (simulador), /live (cidade ao vivo), /esteira (auditoria),
+/catalogo (porta de recepção e estante de documentos).
+A estante usa Supabase quando SUPABASE_URL/SUPABASE_KEY existem; senão SQLite.
 """
 
 import json
@@ -14,17 +15,28 @@ from urllib.parse import urlparse, parse_qs
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import sim_service
+from pracinha.catalogo import abrir_catalogo, analisar_selecionados, catalogar
+from pracinha.dossie import comparar, dossie_markdown
 from pracinha.scanner import Documento, Esteira, texto_final
 
 BASE = Path(__file__).resolve().parent
 EST_DIR = BASE / "esteira"
 EXEMPLOS = BASE / "exemplos" / "esteira_exemplos.json"
 ESTEIRAS: dict[str, Esteira] = {}
+CATALOGO = None
+LIMITE_UPLOAD = 25 * 1024 * 1024
 
 
 def _slug(valor: str) -> str:
     limpo = "".join(c for c in valor.lower() if c.isalnum() or c in "_-")
     return limpo or "caso"
+
+
+def _cat():
+    global CATALOGO
+    if CATALOGO is None:
+        CATALOGO = abrir_catalogo(BASE / "catalogo.db")
+    return CATALOGO
 
 
 def _esteira(caso: str) -> Esteira:
@@ -36,6 +48,19 @@ def _esteira(caso: str) -> Esteira:
         else:
             ESTEIRAS[caso] = Esteira(caso)
     return ESTEIRAS[caso]
+
+
+def _todos_casos() -> list[Esteira]:
+    vistos: dict[str, Esteira] = dict(ESTEIRAS)
+    if EST_DIR.exists():
+        for path in sorted(EST_DIR.glob("*.json")):
+            if path.stem not in vistos:
+                try:
+                    vistos[path.stem] = Esteira.from_dict(
+                        json.loads(path.read_text("utf-8")))
+                except Exception:
+                    continue
+    return list(vistos.values())
 
 
 def _salvar(est: Esteira) -> None:
@@ -56,27 +81,30 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         self._send(code, json.dumps(obj, ensure_ascii=False, default=list))
 
+    def _pagina(self, nome: str):
+        self._send(200, (BASE / nome).read_text("utf-8"),
+                   "text/html; charset=utf-8")
+
     def do_GET(self):
         url = urlparse(self.path)
+        qs = parse_qs(url.query)
         if url.path in ("/", "/index.html"):
-            self._send(200, (BASE / "index.html").read_text("utf-8"),
-                       "text/html; charset=utf-8")
+            self._pagina("index.html")
         elif url.path == "/live":
-            self._send(200, (BASE / "live.html").read_text("utf-8"),
-                       "text/html; charset=utf-8")
+            self._pagina("live.html")
         elif url.path == "/esteira":
-            self._send(200, (BASE / "esteira.html").read_text("utf-8"),
-                       "text/html; charset=utf-8")
+            self._pagina("esteira.html")
+        elif url.path == "/catalogo":
+            self._pagina("catalogo.html")
         elif url.path == "/api/casos":
             self._json(200, sim_service.listar_casos())
         elif url.path == "/api/esteira":
-            caso = (parse_qs(url.query).get("caso") or ["caso"])[0]
+            caso = (qs.get("caso") or ["caso"])[0]
             est = _esteira(caso)
             self._json(200, {"estado": est.estado(),
                              "final": est.resumo_final(),
                              "texto_final": texto_final(est)})
         elif url.path == "/api/esteira/doc":
-            qs = parse_qs(url.query)
             alvo = (qs.get("id") or [""])[0]
             est = _esteira((qs.get("caso") or ["caso"])[0])
             replay = Esteira(est.caso_id)
@@ -95,13 +123,75 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, json.loads(EXEMPLOS.read_text("utf-8")))
             else:
                 self._json(200, {})
+        elif url.path == "/api/esteira/dossie":
+            caso = (qs.get("caso") or ["caso"])[0]
+            est = _esteira(caso)
+            self._send(200, dossie_markdown(est),
+                       "text/markdown; charset=utf-8")
+        elif url.path == "/api/padroes":
+            try:
+                self._json(200, comparar(_todos_casos()))
+            except Exception as e:
+                self._json(500, {"erro": str(e)})
+        elif url.path == "/api/catalogo":
+            caso = (qs.get("caso") or [None])[0]
+            try:
+                self._json(200, {"backend": _cat().backend,
+                                 "documentos": _cat().listar(caso)})
+            except Exception as e:
+                self._json(500, {"erro": str(e)})
+        elif url.path == "/api/catalogo/doc":
+            try:
+                linha = _cat().obter((qs.get("id") or [""])[0])
+                if linha is None:
+                    self._json(404, {"erro": "documento não encontrado"})
+                else:
+                    self._json(200, {"documento": linha})
+            except Exception as e:
+                self._json(500, {"erro": str(e)})
+        elif url.path == "/api/catalogo/status":
+            try:
+                ok, onde = _cat().disponivel()
+                self._json(200, {"backend": _cat().backend, "ok": ok,
+                                 "onde": onde,
+                                 "supabase_configurado": bool(
+                                     os.environ.get("SUPABASE_URL"))})
+            except Exception as e:
+                self._json(500, {"erro": str(e)})
         else:
             self._send(404, "{}")
 
     def do_POST(self):
         url = urlparse(self.path)
-        n = int(self.headers.get("Content-Length", 0))
-        body = json.loads(self.rfile.read(n) or b"{}")
+        qs = parse_qs(url.query)
+        n = int(self.headers.get("Content-Length", 0) or 0)
+
+        if url.path == "/api/catalogo/upload":
+            if n > LIMITE_UPLOAD:
+                self._json(413, {"erro": "arquivo acima de 25 MB"})
+                return
+            bruto = self.rfile.read(n) if n else b""
+            try:
+                linha = catalogar(
+                    _cat(),
+                    (qs.get("caso") or ["acervo"])[0],
+                    (qs.get("nome") or ["documento.txt"])[0],
+                    bruto,
+                    tipo=(qs.get("tipo") or [None])[0] or None,
+                    titulo=(qs.get("titulo") or [""])[0],
+                    autor=(qs.get("autor") or [""])[0],
+                    data_documento=(qs.get("data") or [None])[0] or None,
+                )
+                self._json(200, {"documento": linha})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+            return
+
+        bruto = self.rfile.read(n) if n else b""
+        try:
+            body = json.loads(bruto or b"{}")
+        except Exception:
+            body = {}
 
         if url.path == "/api/casos/novo":
             try:
@@ -145,6 +235,39 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"ok": True, "caso": caso})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
+        elif url.path == "/api/catalogo/selecionar":
+            try:
+                status = "selecionado" if body.get("selecionado") else "na_estante"
+                for doc_id in body.get("ids", []):
+                    _cat().atualizar(doc_id, {"status": status})
+                self._json(200, {"ok": True})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+        elif url.path == "/api/catalogo/atualizar":
+            try:
+                campos = {k: v for k, v in (body.get("campos") or {}).items()
+                          if k in ("titulo", "tipo", "papel", "autor",
+                                   "data_documento", "data_fato")}
+                self._json(200, {"documento": _cat().atualizar(
+                    body.get("id", ""), campos)})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+        elif url.path == "/api/catalogo/remover":
+            try:
+                self._json(200, {"ok": _cat().remover(body.get("id", ""))})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+        elif url.path == "/api/catalogo/analisar":
+            try:
+                caso = _slug(body.get("caso", "acervo"))
+                est = _esteira(caso)
+                resultado = analisar_selecionados(_cat(), est, body.get("ids", []))
+                _salvar(est)
+                self._json(200, {"resultado": resultado,
+                                 "caso": caso,
+                                 "final": est.resumo_final()})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
         else:
             self._send(404, "{}")
 
@@ -154,5 +277,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     porta = int(os.environ.get("PORT", "8377"))
-    print(f"Pracinha Lab -> http://localhost:{porta}  (esteira: /esteira)")
+    print(f"Pracinha Lab -> http://localhost:{porta}  "
+          f"(esteira: /esteira · acervo: /catalogo)")
     HTTPServer(("0.0.0.0", porta), Handler).serve_forever()

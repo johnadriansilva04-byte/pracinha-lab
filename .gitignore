@@ -11,3 +11,6 @@ __pycache__/
 
 # estado da esteira de auditoria
 ui/esteira/
+
+# estante local
+ui/catalogo.db

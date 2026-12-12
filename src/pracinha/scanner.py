@@ -297,6 +297,40 @@ def _contem_valor(texto_norm: str, valor: str) -> bool:
     return False
 
 
+TIPOS_REGISTRO = ("certidao", "registro", "ata", "laudo", "boletim",
+                  "relatorio", "estudo", "diploma", "escritura", "carta",
+                  "censo", "anuari", "mapa", "fotografia", "documento",
+                  "manuscrito", "inventario", "artigo")
+TIPOS_MANIFESTACAO = ("oficio", "manifestacao", "parecer", "portaria",
+                      "comunicado", "nota tecnica", "resposta", "informacao")
+
+
+def inferir_papel(tipo: str, titulo: str, autor: str, texto: str) -> Optional[str]:
+    """Palpite conservador de papel (A/B1/B2/D), só quando o texto dá sinal."""
+    tipo_n = normalizar(tipo)
+    titulo_n = normalizar(titulo)
+    autor_n = normalizar(autor)
+    n_dec = sum(1 for tr in sentencas(texto) if contem(tr.texto, CONCLUSAO))
+    n_ped = sum(1 for tr in sentencas(texto) if contem(tr.texto, PEDIDO))
+    institucional = any(m in autor_n for m in (
+        "ministerio", "secretaria", "departamento", "instituto", "tribunal",
+        "vara", "juizo", "prefeitura", "governo", "universidade", "comissao",
+        "conselho", "defensoria", "procuradoria"))
+
+    if n_dec and any(m in tipo_n or m in titulo_n for m in
+                     ("decis", "despacho", "sentenca", "acordao", "julgado")):
+        return "D"
+    if any(m in tipo_n for m in TIPOS_MANIFESTACAO):
+        return "B2"
+    if n_ped and not institucional and not any(m in tipo_n for m in TIPOS_REGISTRO):
+        return "B1"
+    if any(m in tipo_n for m in TIPOS_REGISTRO):
+        return "A"
+    if texto and (datas(texto) or numeros(texto) or entidades(texto, 1)):
+        return "A"
+    return None
+
+
 # ------------------------------------------------------------------- esteira
 
 class Esteira:
@@ -958,38 +992,8 @@ class Esteira:
                          max(d for d, _ in ds).isoformat()] if ds else None),
         }
 
-    TIPOS_REGISTRO = ("certidao", "registro", "ata", "laudo", "boletim",
-                      "relatorio", "estudo", "diploma", "escritura", "carta",
-                      "censo", "anuari", "mapa", "fotografia", "documento",
-                      "verbete", "verbete", "manuscrito", "inventario")
-    TIPOS_MANIFESTACAO = ("oficio", "manifestacao", "parecer", "portaria",
-                          "comunicado", "nota tecnica", "resposta", "informacao")
-
     def _inferir_papel(self, doc: Documento) -> Optional[str]:
-        """Palpite conservador de papel, só quando o próprio texto dá sinal."""
-        tipo = normalizar(doc.tipo)
-        titulo = normalizar(doc.titulo)
-        autor = normalizar(doc.autor)
-        n_dec = sum(1 for tr in sentencas(doc.texto) if contem(tr.texto, CONCLUSAO))
-        n_ped = sum(1 for tr in sentencas(doc.texto) if contem(tr.texto, PEDIDO))
-        institucional = any(m in autor for m in (
-            "ministerio", "secretaria", "departamento", "instituto", "tribunal",
-            "vara", "juizo", "prefeitura", "governo", "universidade", "comissao",
-            "conselho", "defensoria", "procuradoria"))
-
-        if n_dec and any(m in tipo or m in titulo for m in
-                         ("decis", "despacho", "sentenca", "acordao", "julgado")):
-            return "D"
-        if any(m in tipo for m in self.TIPOS_MANIFESTACAO):
-            return "B2"
-        if n_ped and not institucional and not any(m in tipo for m in self.TIPOS_REGISTRO):
-            return "B1"
-        if any(m in tipo for m in self.TIPOS_REGISTRO):
-            return "A"
-        if doc.texto and (datas(doc.texto) or numeros(doc.texto)
-                          or entidades(doc.texto, 1)):
-            return "A"
-        return None
+        return inferir_papel(doc.tipo, doc.titulo, doc.autor, doc.texto)
 
     # -- resumo / fórmula / mudanças -----------------------------------------
     def _formula(self, doc: Documento) -> dict:
