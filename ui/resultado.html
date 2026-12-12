@@ -23,7 +23,7 @@ border:1px solid var(--ln);color:var(--dm)}
 
 .linha{position:relative;height:250px;margin-bottom:14px;overflow:hidden;
 transition:height .5s ease}
-.linha.fim{height:150px}
+.linha.fim{height:96px}
 .linha.fim .bolao{display:none}
 background:radial-gradient(120% 100% at 50% 120%,#0b1220 0%,#05070c 60%);
 border:1px solid var(--ln);border-radius:14px}
@@ -39,14 +39,19 @@ letter-spacing:.16em;text-transform:uppercase;color:#4b5a75}
 white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 transition:transform .45s ease-in,opacity .45s}
 .palco{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.bolao{position:relative;width:80px;height:80px;border-radius:50%;background:var(--dm);
+.bolao{position:relative;width:80px;height:80px;border-radius:50%;
+background:radial-gradient(circle at 34% 30%,#fdfefe,#dfe6f2 70%,#c3cee0);
 display:flex;align-items:center;justify-content:center;margin-top:36px;
-box-shadow:0 0 0 7px rgba(255,255,255,.03),0 0 34px rgba(34,211,238,.16);
-transition:transform .75s cubic-bezier(.4,0,.2,1),opacity .45s,background .3s}
-.bolao.limpa{background:var(--gn)}
-.bolao.CRO{background:#f87171}.bolao.CTR{background:#fb923c}.bolao.OMS{background:#fbbf24}
-.bolao.GEN{background:#a78bfa}.bolao.DES{background:#22d3ee}.bolao.ARI{background:#f87171}
-.bolao.MAC{background:#ef4444}
+box-shadow:0 0 0 7px rgba(255,255,255,.04),0 0 34px rgba(232,238,251,.2);
+transition:transform .75s cubic-bezier(.4,0,.2,1),opacity .45s,background .6s,box-shadow .6s}
+.bolao.verde{background:radial-gradient(circle at 34% 30%,#6ee7b7,#34d399 65%,#10b981);
+box-shadow:0 0 0 7px rgba(52,211,153,.12),0 0 34px rgba(52,211,153,.3)}
+.bolao.amarela{background:radial-gradient(circle at 34% 30%,#fde68a,#fbbf24 65%,#f59e0b);
+box-shadow:0 0 0 7px rgba(251,191,36,.12),0 0 34px rgba(251,191,36,.3)}
+.bolao.laranja{background:radial-gradient(circle at 34% 30%,#fdba74,#fb923c 65%,#f97316);
+box-shadow:0 0 0 7px rgba(251,146,60,.13),0 0 34px rgba(251,146,60,.32)}
+.bolao.vermelha{background:radial-gradient(circle at 34% 30%,#fca5a5,#f87171 65%,#ef4444);
+box-shadow:0 0 0 7px rgba(248,113,113,.14),0 0 34px rgba(248,113,113,.34)}
 .bolsao{width:48px;height:48px;border-radius:50%;background:rgba(3,6,12,.62);
 display:flex;align-items:center;justify-content:center;font-family:Consolas,monospace;
 font-size:17px;font-weight:700;color:#e8eefb}
@@ -55,6 +60,10 @@ font-size:17px;font-weight:700;color:#e8eefb}
 transition:background .3s,opacity .3s,transform .2s}
 .rodape{position:absolute;right:16px;bottom:13px;font-family:Consolas,monospace;
 font-size:11px;color:var(--dm);max-width:60%;text-align:right}
+.escala{position:absolute;right:74px;top:12px;display:flex;gap:12px;
+font-family:Consolas,monospace;font-size:10px;color:#4b5a75}
+.escala span{display:flex;align-items:center;gap:5px}
+.escala i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .pular{position:absolute;right:12px;top:10px;font-size:10.5px;padding:4px 10px;
 background:transparent;border:1px solid var(--ln);color:var(--dm);border-radius:8px}
 .depois{opacity:0;transform:translateY(8px);transition:opacity .6s,transform .6s}
@@ -122,6 +131,12 @@ input.nota:focus{outline:none;border-color:var(--cy)}
     <div class="frases" id="frases"></div>
     <div class="palco"><div class="bolao" id="bolao"><span class="bolsao" id="bolsao">0</span></div></div>
     <div class="prateleira" id="prateleira"></div>
+    <div class="escala">
+      <span><i style="background:#34d399"></i>limpo</span>
+      <span><i style="background:#fbbf24"></i>a conferir</span>
+      <span><i style="background:#fb923c"></i>atenção</span>
+      <span><i style="background:#f87171"></i>grave</span>
+    </div>
     <div class="rodape" id="rodape">preparando a esteira…</div>
     <button class="pular" id="pular">pular</button>
   </div>
@@ -181,10 +196,13 @@ function limpaVeredito(txt) {
     .join("\n").trim();
 }
 
-function corDoDoc(lista) {
-  if (!lista.length) return "limpa";
-  const grave = lista.find(a => a.severidade === "alta") || lista[0];
-  return grave.padrao || "limpa";
+const NIVEIS = {verde:"#34d399", amarela:"#fbbf24", laranja:"#fb923c", vermelha:"#f87171"};
+
+function nivelDoDoc(lista) {
+  if (!lista.length) return "verde";
+  if (lista.some(a => a.severidade === "alta")) return "vermelha";
+  if (lista.some(a => a.severidade === "media")) return "laranja";
+  return "amarela";
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -207,15 +225,14 @@ async function rodarLinha() {
 
   prateleira.innerHTML = docs.map(d => `<span class="slot" data-id="${esc(d.id)}"></span>`).join("");
   const slots = [...prateleira.querySelectorAll(".slot")];
-  const CORES = {limpa:"#34d399", CRO:"#f87171", CTR:"#fb923c", OMS:"#fbbf24",
-                 GEN:"#a78bfa", DES:"#22d3ee", ARI:"#f87171", MAC:"#ef4444"};
-  const pintar = (slot, cor) => { slot.style.background = CORES[cor] || "#7d8aa8"; };
+  const CORES = {verde:"#34d399", amarela:"#fbbf24", laranja:"#fb923c", vermelha:"#f87171"};
+  const pintar = (slot, nivel) => { slot.style.background = CORES[nivel] || "#7d8aa8"; };
 
   for (let i = 0; i < docs.length; i++) {
     const d = docs[i];
     frases.innerHTML = "";
     bolsao.textContent = "0";
-    bolao.className = "bolao " + d.cor;
+    bolao.className = "bolao branca";
     bolao.style.transform = "translateX(-170px) scale(.6)";
     bolao.style.opacity = "0";
     rodape.textContent = `documento ${i + 1} de ${docs.length} · ${d.titulo}`;
@@ -228,7 +245,7 @@ async function rodarLinha() {
     for (const frase of d.frases) {
       const el = document.createElement("div");
       el.className = "frase";
-      el.style.color = d.cor === "limpa" ? "var(--gn)" : "var(--tx)";
+      el.style.color = "var(--tx)";
       frases.appendChild(el);
       [...frases.children].slice(0, -3).forEach(x => x.remove());
       await digitar(el, frase);
@@ -243,13 +260,15 @@ async function rodarLinha() {
       bolsao.animate([{transform: "scale(1.45)"}, {transform: "scale(1)"}], {duration: 200});
     }
 
-    await esperar(180);
+    await esperar(160);
+    bolao.className = "bolao " + d.nivel;
+    await esperar(560);
     const slot = slots[i];
     const r1 = bolao.getBoundingClientRect(), r2 = slot.getBoundingClientRect();
     bolao.style.transform = `translate(${r2.left + r2.width / 2 - (r1.left + r1.width / 2)}px,`
       + ` ${r2.top + r2.height / 2 - (r1.top + r1.height / 2)}px) scale(.2)`;
     await esperar(620);
-    pintar(slot, d.cor);
+    pintar(slot, d.nivel);
     slot.style.opacity = "1";
     bolao.style.opacity = "0";
     await esperar(240);
@@ -302,7 +321,8 @@ async function carregar() {
       ? lista.map(a => `<span class="bola ${esc(a.padrao)}" title="${esc(a.codigo)} · ${esc(PAD[a.padrao] || a.padrao)}&#10;${esc(a.diz)}"></span>`).join("")
       : '<span class="bola limpa" title="nada a apontar neste documento"></span>';
     const fm = formulas[d.id] ? `<div class="formula">${esc(blocoFormula(formulas[d.id]))}</div>` : "";
-    return `<div class="doc" data-id="${esc(d.id)}">
+    return `<div class="doc" data-id="${esc(d.id)}"
+      style="border-left:3px solid ${NIVEIS[nivelDoDoc(lista)]}">
       <div class="linha1">
         <span class="pap ${esc(d.papel)}" title="${d.papel === "INDEFINIDO" ? "papel não identificado" : "papel na fórmula"}">${d.papel === "INDEFINIDO" ? "—" : esc(d.papel)}</span>
         <span class="tit">${esc(d.titulo || d.id)}</span>

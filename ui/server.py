@@ -117,26 +117,27 @@ def linha_producao(est: Esteira) -> dict:
     for doc in est.docs:
         rel = replay.processar(Documento.from_dict(doc.to_dict()))
         f = rel.formula or {}
-        frases = ["lendo: " + _curto(doc.titulo or doc.tipo, 46)]
-        papel = PAPEL_CURTO.get(doc.papel)
-        if papel:
-            frases.append("papel: " + papel)
-        for t in (f.get("A") or [])[:1]:
-            frases.append("diz: " + _curto(t, 50))
-        for chave, rot in (("B1", "alega"), ("B2", "órgão responde"), ("D", "decide")):
+        frases = []
+        for chave, vazio in (("A", "nada aqui"), ("B1", "nada aqui"),
+                             ("B2", "nada aqui"), ("D", "ainda não há")):
             itens = f.get(chave) or []
-            if itens:
-                frases.append(f"{rot}: " + _curto(itens[0], 50))
-        for a in rel.achados[:2]:
-            frases.append("achado: " + PADROES.get(a.padrao, a.padrao))
-        if not rel.achados:
-            frases.append("nada a apontar")
-        grave = next((a for a in rel.achados if a.severidade == "alta"),
-                     rel.achados[0] if rel.achados else None)
+            frases.append(f"{chave}: " + (_curto(itens[0], 52) if itens else vazio))
+        if rel.achados:
+            frases.append("resultado: " + PADROES.get(rel.achados[0].padrao,
+                                                     rel.achados[0].padrao))
+        else:
+            frases.append("resultado: limpo")
+        sev = {a.severidade for a in rel.achados}
+        if "alta" in sev:
+            nivel = "vermelha"
+        elif "media" in sev:
+            nivel = "laranja"
+        elif sev:
+            nivel = "amarela"
+        else:
+            nivel = "verde"
         docs.append({"id": doc.id, "titulo": doc.titulo or doc.tipo,
-                     "papel": doc.papel,
-                     "cor": grave.padrao if grave else "limpa",
-                     "frases": frases})
+                     "papel": doc.papel, "nivel": nivel, "frases": frases})
     return {"caso": est.caso_id, "total": len(docs), "docs": docs}
 
 
