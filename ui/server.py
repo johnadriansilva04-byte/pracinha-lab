@@ -23,7 +23,7 @@ from pracinha.extrair import normalizar
 from pracinha.macro import confrontar as confrontar_macro
 from pracinha.relatorio import pesquisa_completa as relatorio_completo
 from pracinha.relatorio import rascunho as rascunho_relatorio
-from pracinha.scanner import Documento, Esteira, texto_final
+from pracinha.scanner import PADROES, Documento, Esteira, texto_final
 
 BASE = Path(__file__).resolve().parent
 
@@ -99,6 +99,45 @@ def _distribuir(dados: dict) -> list[str]:
         _salvar(nova)
         tocados.append(est.caso_id)
     return tocados
+
+PAPEL_CURTO = {"A": "registro primário", "B1": "tese da parte",
+               "B2": "manifestação do órgão", "D": "decisão"}
+
+
+def _curto(texto: str, limite: int = 64) -> str:
+    t = " ".join(str(texto or "").split())
+    return t if len(t) <= limite else t[:limite].rstrip() + "…"
+
+
+def linha_producao(est: Esteira) -> dict:
+    """O que a esteira descobre, documento por documento, em frases curtas."""
+    replay = Esteira(est.caso_id, est.tese)
+    replay.fatos_macro = list(est.fatos_macro)
+    docs = []
+    for doc in est.docs:
+        rel = replay.processar(Documento.from_dict(doc.to_dict()))
+        f = rel.formula or {}
+        frases = ["lendo: " + _curto(doc.titulo or doc.tipo, 46)]
+        papel = PAPEL_CURTO.get(doc.papel)
+        if papel:
+            frases.append("papel: " + papel)
+        for t in (f.get("A") or [])[:1]:
+            frases.append("diz: " + _curto(t, 50))
+        for chave, rot in (("B1", "alega"), ("B2", "órgão responde"), ("D", "decide")):
+            itens = f.get(chave) or []
+            if itens:
+                frases.append(f"{rot}: " + _curto(itens[0], 50))
+        for a in rel.achados[:2]:
+            frases.append("achado: " + PADROES.get(a.padrao, a.padrao))
+        if not rel.achados:
+            frases.append("nada a apontar")
+        grave = next((a for a in rel.achados if a.severidade == "alta"),
+                     rel.achados[0] if rel.achados else None)
+        docs.append({"id": doc.id, "titulo": doc.titulo or doc.tipo,
+                     "papel": doc.papel,
+                     "cor": grave.padrao if grave else "limpa",
+                     "frases": frases})
+    return {"caso": est.caso_id, "total": len(docs), "docs": docs}
 
 
 def _esteira(caso: str) -> Esteira:
@@ -190,6 +229,9 @@ class Handler(BaseHTTPRequestHandler):
                              "final": est.resumo_final(),
                              "formulas": formulas,
                              "texto_final": texto_final(est)})
+        elif url.path == "/api/esteira/linha":
+            caso = (qs.get("caso") or ["caso"])[0]
+            self._json(200, linha_producao(_esteira(caso)))
         elif url.path == "/api/esteira/doc":
             alvo = (qs.get("id") or [""])[0]
             est = _esteira((qs.get("caso") or ["caso"])[0])
@@ -391,6 +433,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, out)
             except Exception as e:
                 self._json(500, {"erro": str(e)})
+        elif url.path == "/api/esteira/linha":
+            caso = (qs.get("caso") or ["caso"])[0]
+            self._json(200, linha_producao(_esteira(caso)))
         elif url.path == "/api/esteira/doc":
             try:
                 est = _esteira(body.get("caso", "caso"))

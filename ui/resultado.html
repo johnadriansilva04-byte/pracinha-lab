@@ -21,25 +21,44 @@ a{color:var(--cy);text-decoration:none;font-size:12px}
 border:1px solid var(--ln);color:var(--dm)}
 .selo.ok{color:var(--gn);border-color:rgba(52,211,153,.6)}
 
-.esteira{position:relative;background:var(--p1);border:1px solid var(--ln);border-radius:14px;
-padding:22px 18px 12px;margin-bottom:14px;overflow:hidden}
-.esteira .trilho{position:absolute;left:18px;right:18px;top:36px;height:2px;
-background:repeating-linear-gradient(90deg,var(--ln) 0 9px,transparent 9px 18px)}
-.esteira .trilho::after{content:"";position:absolute;top:-1px;width:70px;height:4px;border-radius:4px;
-background:linear-gradient(90deg,transparent,var(--cy),transparent);animation:corre 2.6s linear infinite}
-@keyframes corre{from{left:-70px}to{left:100%}}
-.fila{position:relative;display:flex;gap:9px;align-items:center;flex-wrap:wrap;min-height:26px}
-.bola{width:13px;height:13px;border-radius:50%;background:var(--dm);cursor:pointer;flex:0 0 auto;
-box-shadow:0 0 0 2px rgba(255,255,255,.05);animation:entra .45s ease both;
-animation-delay:calc(var(--i) * .42s);transition:transform .15s}
-.bola:hover{transform:scale(1.35)}
-.bola.passando{transform:scale(1.8);box-shadow:0 0 0 5px rgba(34,211,238,.22)}
-@keyframes entra{from{transform:translateX(-22px);opacity:0}to{transform:translateX(0);opacity:1}}
-.bola.limpa{background:var(--gn);opacity:.45}
-.bola.CRO{background:#f87171}.bola.CTR{background:#fb923c}.bola.OMS{background:#fbbf24}
-.bola.GEN{background:#a78bfa}.bola.DES{background:#22d3ee}.bola.ARI{background:#f87171}
-.bola.MAC{background:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.3)}
-.esteira .agora{font-family:Consolas,monospace;font-size:11px;color:var(--dm);margin-top:12px}
+.linha{position:relative;height:250px;margin-bottom:14px;overflow:hidden;
+transition:height .5s ease}
+.linha.fim{height:150px}
+.linha.fim .bolao{display:none}
+background:radial-gradient(120% 100% at 50% 120%,#0b1220 0%,#05070c 60%);
+border:1px solid var(--ln);border-radius:14px}
+.linha .trilho{position:absolute;left:0;right:0;top:158px;height:2px;
+background:repeating-linear-gradient(90deg,#1a2436 0 10px,transparent 10px 20px)}
+.linha .trilho::after{content:"";position:absolute;top:-1px;width:90px;height:4px;border-radius:4px;
+background:linear-gradient(90deg,transparent,var(--cy),transparent);animation:corre 2.2s linear infinite}
+@keyframes corre{from{left:-90px}to{left:100%}}
+.aviso{position:absolute;left:16px;top:12px;font-family:Consolas,monospace;font-size:10px;
+letter-spacing:.16em;text-transform:uppercase;color:#4b5a75}
+.frases{position:absolute;bottom:168px;left:0;right:0;padding:0 46px;text-align:center;z-index:2}
+.frase{font-family:Consolas,monospace;font-size:12.5px;line-height:1.7;color:var(--tx);
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+transition:transform .45s ease-in,opacity .45s}
+.palco{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.bolao{position:relative;width:80px;height:80px;border-radius:50%;background:var(--dm);
+display:flex;align-items:center;justify-content:center;margin-top:36px;
+box-shadow:0 0 0 7px rgba(255,255,255,.03),0 0 34px rgba(34,211,238,.16);
+transition:transform .75s cubic-bezier(.4,0,.2,1),opacity .45s,background .3s}
+.bolao.limpa{background:var(--gn)}
+.bolao.CRO{background:#f87171}.bolao.CTR{background:#fb923c}.bolao.OMS{background:#fbbf24}
+.bolao.GEN{background:#a78bfa}.bolao.DES{background:#22d3ee}.bolao.ARI{background:#f87171}
+.bolao.MAC{background:#ef4444}
+.bolsao{width:48px;height:48px;border-radius:50%;background:rgba(3,6,12,.62);
+display:flex;align-items:center;justify-content:center;font-family:Consolas,monospace;
+font-size:17px;font-weight:700;color:#e8eefb}
+.prateleira{position:absolute;left:16px;bottom:14px;display:flex;gap:7px;align-items:center}
+.prateleira .slot{width:14px;height:14px;border-radius:50%;background:#1c2740;opacity:.45;
+transition:background .3s,opacity .3s,transform .2s}
+.rodape{position:absolute;right:16px;bottom:13px;font-family:Consolas,monospace;
+font-size:11px;color:var(--dm);max-width:60%;text-align:right}
+.pular{position:absolute;right:12px;top:10px;font-size:10.5px;padding:4px 10px;
+background:transparent;border:1px solid var(--ln);color:var(--dm);border-radius:8px}
+.depois{opacity:0;transform:translateY(8px);transition:opacity .6s,transform .6s}
+.pronto .depois{opacity:1;transform:none}
 
 .nums{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .num{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:10px 16px;min-width:104px}
@@ -97,20 +116,24 @@ input.nota:focus{outline:none;border-color:var(--cy)}
   </div>
   <div class="pergunta" id="pergunta"></div>
 
-  <div class="esteira">
+  <div class="linha" id="linha">
+    <div class="aviso">aguarde · aplicando o método</div>
     <div class="trilho"></div>
-    <div class="fila" id="fila"></div>
-    <div class="agora" id="agora"></div>
+    <div class="frases" id="frases"></div>
+    <div class="palco"><div class="bolao" id="bolao"><span class="bolsao" id="bolsao">0</span></div></div>
+    <div class="prateleira" id="prateleira"></div>
+    <div class="rodape" id="rodape">preparando a esteira…</div>
+    <button class="pular" id="pular">pular</button>
   </div>
 
-  <div class="nums" id="nums"></div>
-  <div class="veredito" id="veredito">—</div>
+  <div class="depois nums" id="nums"></div>
+  <div class="depois veredito" id="veredito">—</div>
 
-  <div class="ptitle">documentos · clique para ver a fórmula aplicada</div>
-  <div id="docs"></div>
-  <div class="legenda" id="legenda"></div>
+  <div class="depois ptitle">documentos · clique para ver a fórmula aplicada</div>
+  <div class="depois" id="docs"></div>
+  <div class="depois legenda" id="legenda"></div>
 
-  <div class="barra">
+  <div class="depois barra">
     <button class="pri" id="btnAprovar">aprovar</button>
     <input class="nota" id="nota" placeholder="o que refazer? (opcional — ex.: revisar o papel do doc_02)">
     <button id="btnRefazer">refazer</button>
@@ -164,36 +187,82 @@ function corDoDoc(lista) {
   return grave.padrao || "limpa";
 }
 
-function montarEsteira(docs, porDoc) {
-  const fila = $("#fila");
-  fila.innerHTML = docs.map((d, i) => {
-    const lista = porDoc[d.id] || [];
-    const t = lista.length ? lista.map(a => PAD[a.padrao] || a.padrao).join(" · ") : "nada a apontar";
-    return `<span class="bola ${esc(corDoDoc(lista))}" style="--i:${i}" data-doc="${esc(d.id)}"
-      title="${esc(d.titulo || d.id)} — ${esc(t)}"></span>`;
-  }).join("") || '<span class="vazio">nenhum documento</span>';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let pularLinha = false;
+const esperar = ms => sleep(pularLinha ? 0 : ms);
 
-  fila.querySelectorAll(".bola").forEach(b => b.onclick = () => {
-    const alvo = document.querySelector(`.doc[data-id="${b.dataset.doc}"]`);
-    if (alvo) { alvo.classList.add("aberto"); alvo.scrollIntoView({behavior:"smooth", block:"center"}); }
-  });
+async function digitar(el, texto) {
+  for (let i = 1; i <= texto.length; i++) {
+    el.textContent = texto.slice(0, i) + "▌";
+    if (!pularLinha) await sleep(11);
+  }
+  el.textContent = texto;
+}
 
-  const bolas = [...fila.querySelectorAll(".bola")];
-  let i = 0;
-  const agora = $("#agora");
-  const passo = () => {
-    bolas.forEach(b => b.classList.remove("passando"));
-    if (i < docs.length) {
-      const d = docs[i], lista = porDoc[d.id] || [];
-      if (bolas[i]) bolas[i].classList.add("passando");
-      agora.textContent = `documento ${i + 1} de ${docs.length} · ${d.titulo || d.id}`
-        + (lista.length ? ` · ${PAD[lista[0].padrao] || lista[0].padrao}` : " · nada a apontar");
-      i++; setTimeout(passo, 420);
-    } else {
-      agora.textContent = `${docs.length} documento(s) na esteira · clique numa bola para ver a fórmula`;
+async function rodarLinha() {
+  const j = await api("/api/esteira/linha?caso=" + encodeURIComponent(caso));
+  const docs = j.docs || [];
+  const frases = $("#frases"), prateleira = $("#prateleira");
+  const bolao = $("#bolao"), bolsao = $("#bolsao"), rodape = $("#rodape");
+
+  prateleira.innerHTML = docs.map(d => `<span class="slot" data-id="${esc(d.id)}"></span>`).join("");
+  const slots = [...prateleira.querySelectorAll(".slot")];
+  const CORES = {limpa:"#34d399", CRO:"#f87171", CTR:"#fb923c", OMS:"#fbbf24",
+                 GEN:"#a78bfa", DES:"#22d3ee", ARI:"#f87171", MAC:"#ef4444"};
+  const pintar = (slot, cor) => { slot.style.background = CORES[cor] || "#7d8aa8"; };
+
+  for (let i = 0; i < docs.length; i++) {
+    const d = docs[i];
+    frases.innerHTML = "";
+    bolsao.textContent = "0";
+    bolao.className = "bolao " + d.cor;
+    bolao.style.transform = "translateX(-170px) scale(.6)";
+    bolao.style.opacity = "0";
+    rodape.textContent = `documento ${i + 1} de ${docs.length} · ${d.titulo}`;
+    await esperar(40);
+    bolao.style.opacity = "1";
+    bolao.style.transform = "translate(0,0) scale(1)";
+    await esperar(520);
+
+    let n = 0;
+    for (const frase of d.frases) {
+      const el = document.createElement("div");
+      el.className = "frase";
+      el.style.color = d.cor === "limpa" ? "var(--gn)" : "var(--tx)";
+      frases.appendChild(el);
+      [...frases.children].slice(0, -3).forEach(x => x.remove());
+      await digitar(el, frase);
+      await esperar(110);
+      const b = bolao.getBoundingClientRect(), l = el.getBoundingClientRect();
+      el.style.transform = `translate(${b.left + b.width / 2 - (l.left + l.width / 2)}px,`
+        + ` ${b.top + b.height / 2 - l.top}px) scale(.12)`;
+      el.style.opacity = "0";
+      await esperar(340);
+      el.remove();
+      bolsao.textContent = ++n;
+      bolsao.animate([{transform: "scale(1.45)"}, {transform: "scale(1)"}], {duration: 200});
     }
-  };
-  setTimeout(passo, 200);
+
+    await esperar(180);
+    const slot = slots[i];
+    const r1 = bolao.getBoundingClientRect(), r2 = slot.getBoundingClientRect();
+    bolao.style.transform = `translate(${r2.left + r2.width / 2 - (r1.left + r1.width / 2)}px,`
+      + ` ${r2.top + r2.height / 2 - (r1.top + r1.height / 2)}px) scale(.2)`;
+    await esperar(620);
+    pintar(slot, d.cor);
+    slot.style.opacity = "1";
+    bolao.style.opacity = "0";
+    await esperar(240);
+  }
+
+  frases.innerHTML = "";
+  $("#pular").style.display = "none";
+  $("#linha").classList.add("fim");
+  $("#linha").querySelector(".aviso").textContent = docs.length
+    ? `método aplicado · ${docs.length} documento(s)` : "esteira vazia";
+  rodape.textContent = docs.length
+    ? `${docs.length} documento(s) revisado(s) · clique num documento para ver a fórmula`
+    : "nenhum documento na esteira";
 }
 
 async function carregar() {
@@ -216,7 +285,6 @@ async function carregar() {
     (porDoc[id] = porDoc[id] || []).push(a);
   }
 
-  montarEsteira(docs, porDoc);
 
   const graves = ((f.achados_por_severidade || {}).alta) || 0;
   $("#nums").innerHTML = `
@@ -226,7 +294,7 @@ async function carregar() {
     <div class="num"><div class="n">${e.revisoes || 0}</div><div class="l">revisões</div></div>`;
 
   $("#veredito").textContent = limpaVeredito(j.texto_final) || "—";
-  $("#veredito").className = "veredito " + (graves ? "grave" : (f.achados_total ? "" : "ok"));
+  $("#veredito").className = "depois veredito " + (graves ? "grave" : (f.achados_total ? "" : "ok"));
 
   $("#docs").innerHTML = docs.length ? docs.map(d => {
     const lista = porDoc[d.id] || [];
@@ -252,6 +320,9 @@ async function carregar() {
     `<span><span class="bola ${esc(cod)}"></span>${esc(PAD[cod] || cod)} · ${n}</span>`).join("");
 
   $("#btnAprovar").textContent = e.aprovado ? "reabrir" : "aprovar";
+
+  try { await rodarLinha(); } catch (err) { console.warn(err); }
+  document.body.classList.add("pronto");
 }
 
 $("#btnAprovar").onclick = async () => {
@@ -271,6 +342,7 @@ $("#btnRefazer").onclick = async () => {
   } catch(e) { alert(e.message); }
 };
 
+$("#pular").onclick = () => { pularLinha = true; };
 carregar();
 </script>
 </body>
