@@ -786,9 +786,14 @@ def apagar_de_anonimos(cat: Catalogo, anon_ids: list[str]) -> int:
     if not alvos:
         return 0
     quantos = 0
+    from . import armazenamento
+
     for doc in cat.listar():
         if dono_de(doc) in alvos and not publico_de(doc):
+            arquivo = _triagem(doc).get("arquivo") or ""
             if cat.remover(doc["id"]):
+                if arquivo:
+                    armazenamento.apagar(arquivo)
                 quantos += 1
     return quantos
 

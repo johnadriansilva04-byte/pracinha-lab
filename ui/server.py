@@ -18,7 +18,7 @@ from urllib.parse import urlparse, parse_qs
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import sim_service
-from pracinha import calibracao, catalogo as estante
+from pracinha import armazenamento, calibracao, catalogo as estante
 from pracinha.contas import Contas
 from pracinha.catalogo import (abrir_catalogo, analisar_selecionados, catalogar,
                                copiar_para_caso, garantir_biblioteca)
@@ -336,6 +336,21 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("catalogo.html")
         elif url.path == "/entrar":
             self._pagina("entrar.html")
+        elif url.path == "/api/catalogo/arquivo":
+            doc_id = (qs.get("id") or [""])[0]
+            eu = self._eu()
+            doc = _cat().obter(doc_id)
+            if not doc:
+                self._json(404, {"erro": "documento não encontrado"})
+            elif estante.dono_de(doc) not in (eu["meu"], "") and not estante.publico_de(doc):
+                self._json(403, {"erro": "documento de outra pessoa"})
+            else:
+                caminho = (doc.get("triagem") or {}).get("arquivo") or ""
+                dados, tipo = armazenamento.baixar(caminho) if caminho else (b"", "")
+                if not dados:
+                    self._json(404, {"erro": "original não guardado"})
+                else:
+                    self._send(200, dados, tipo)
         elif url.path == "/api/eu":
             eu = self._eu()
             meus = [d for d in _cat().listar(None, "pessoal")
@@ -561,6 +576,14 @@ class Handler(BaseHTTPRequestHandler):
                     data_documento=(qs.get("data") or [None])[0] or None,
                     dono=self._eu()["meu"],
                 )
+                nome_arq = (qs.get("nome") or ["documento.txt"])[0]
+                caminho = armazenamento.caminho_do_original(
+                    linha["triagem"].get("dono", ""), linha["id"], nome_arq)
+                if armazenamento.enviar(caminho, bruto):
+                    tri = linha["triagem"]
+                    tri["arquivo"] = caminho
+                    _cat().atualizar(linha["id"], {"triagem": tri})
+                    linha = _cat().obter(linha["id"]) or linha
                 resultado = None
                 caso_upload = (qs.get("caso") or [""])[0]
                 if caso_upload and (qs.get("auto") or ["1"])[0] != "0":

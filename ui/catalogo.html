@@ -311,7 +311,9 @@ function card(d, opcoes = {}) {
       ${opcoes.curado ? "" : `<span class="st ${esc(st)}">${esc(st.replace("_", " "))}</span>`}
     </div>
     <h3>${esc(d.titulo || d.nome_arquivo || "sem título")}</h3>
-    <div class="file">${esc(d.nome_arquivo || "")}</div>
+    <div class="file">${esc(d.nome_arquivo || "")}${(d.triagem || {}).arquivo
+      ? ` · <a href="/api/catalogo/arquivo?id=${encodeURIComponent(d.id)}" target="_blank"
+          onclick="event.stopPropagation()">original ↗</a>` : ""}</div>
     <div class="chips">${fonte}${tema}${papel}
       <span class="chip num">${m.datas || 0} datas</span>
       <span class="chip num">${m.numeros || 0} números</span></div>
