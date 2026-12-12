@@ -161,3 +161,46 @@ class EstanteTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BibliotecaTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.cat = SQLiteCatalogo(Path(self.tmp.name) / "b.db")
+
+    def tearDown(self):
+        self.cat.conn.close()
+        self.tmp.cleanup()
+
+    def test_acervo_padrao_e_pessoal(self):
+        linha = catalogar(self.cat, "c", "a.txt", DECISAO.encode())
+        self.assertEqual(linha["acervo"], "pessoal")
+
+    def test_garantir_biblioteca_uma_vez(self):
+        from pracinha.catalogo import garantir_biblioteca
+        caminho = Path(self.tmp.name) / "bib.json"
+        caminho.write_text(json.dumps({"fonte": "teste", "documentos": [
+            {"id": "x", "titulo": "Estudo de eugenia", "tipo": "estudo",
+             "texto": "A eugenia defendia a seleção da população."}]}), "utf-8")
+        self.assertEqual(garantir_biblioteca(self.cat, caminho), 1)
+        self.assertEqual(garantir_biblioteca(self.cat, caminho), 0)
+        self.assertEqual(len(self.cat.listar(acervo="pracinha")), 1)
+
+    def test_copiar_para_caso(self):
+        from pracinha.catalogo import copiar_para_caso, garantir_biblioteca
+        caminho = Path(self.tmp.name) / "bib.json"
+        caminho.write_text(json.dumps({"documentos": [
+            {"id": "x", "titulo": "Certidão", "tipo": "certidão",
+             "texto": "CERTIDÃO\n\nNome: Ana\n"}]}), "utf-8")
+        garantir_biblioteca(self.cat, caminho)
+        curado = self.cat.listar(acervo="pracinha")[0]
+        novo = copiar_para_caso(self.cat, curado["id"], "caso9")
+        self.assertEqual(novo["caso"], "caso9")
+        self.assertEqual(novo["acervo"], "pessoal")
+        self.assertEqual(novo["origem_id"], curado["id"])
+        self.assertEqual(len(self.cat.listar("caso9")), 1)
+
+    def test_listar_filtra_acervo(self):
+        catalogar(self.cat, "c", "a.txt", DECISAO.encode())
+        self.assertEqual(len(self.cat.listar(acervo="pessoal")), 1)
+        self.assertEqual(self.cat.listar(acervo="pracinha"), [])

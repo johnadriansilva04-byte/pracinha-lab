@@ -16,6 +16,8 @@ create table if not exists public.documentos (
   texto         text,
   triagem       jsonb,
   temas         jsonb,
+  acervo        text not null default 'pessoal',
+  origem_id     text,
   status        text not null default 'na_estante',
   achados       integer not null default 0,
   criado_em     timestamptz not null default now(),
@@ -24,6 +26,7 @@ create table if not exists public.documentos (
 
 create index if not exists documentos_caso_idx on public.documentos (caso);
 create index if not exists documentos_status_idx on public.documentos (status);
+create index if not exists documentos_acervo_idx on public.documentos (acervo);
 
 -- Consultas úteis
 -- select id, titulo, tipo, status, achados from public.documentos

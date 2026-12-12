@@ -15,8 +15,10 @@ from urllib.parse import urlparse, parse_qs
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import sim_service
-from pracinha.catalogo import abrir_catalogo, analisar_selecionados, catalogar
+from pracinha.catalogo import (abrir_catalogo, analisar_selecionados, catalogar,
+                               copiar_para_caso, garantir_biblioteca)
 from pracinha.dossie import comparar, dossie_markdown
+from pracinha.extrair import normalizar
 from pracinha.scanner import Documento, Esteira, texto_final
 
 BASE = Path(__file__).resolve().parent
@@ -36,6 +38,10 @@ def _cat():
     global CATALOGO
     if CATALOGO is None:
         CATALOGO = abrir_catalogo(BASE / "catalogo.db")
+        try:
+            garantir_biblioteca(CATALOGO, BASE / "exemplos" / "biblioteca_pracinha.json")
+        except Exception as e:
+            print(f"biblioteca: {e}")
     return CATALOGO
 
 
@@ -131,6 +137,22 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/padroes":
             try:
                 self._json(200, comparar(_todos_casos()))
+            except Exception as e:
+                self._json(500, {"erro": str(e)})
+        elif url.path == "/api/biblioteca":
+            caso = (qs.get("caso") or [None])[0]
+            acervo = (qs.get("acervo") or [None])[0]
+            busca = normalizar((qs.get("q") or [""])[0])
+            try:
+                docs = _cat().listar(caso, acervo)
+                if busca:
+                    docs = [d for d in docs
+                            if busca in normalizar(" ".join(
+                                str(d.get(k) or "") for k in
+                                ("titulo", "nome_arquivo", "texto", "tipo")))]
+                self._json(200, {"backend": _cat().backend,
+                                 "acervo": acervo or "todos",
+                                 "documentos": docs})
             except Exception as e:
                 self._json(500, {"erro": str(e)})
         elif url.path == "/api/catalogo":
@@ -233,6 +255,13 @@ class Handler(BaseHTTPRequestHandler):
                 if path.exists():
                     path.unlink()
                 self._json(200, {"ok": True, "caso": caso})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+        elif url.path == "/api/biblioteca/copiar":
+            try:
+                novo = copiar_para_caso(_cat(), body.get("id", ""),
+                                        body.get("caso", "acervo"))
+                self._json(200, {"documento": novo})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
         elif url.path == "/api/catalogo/selecionar":

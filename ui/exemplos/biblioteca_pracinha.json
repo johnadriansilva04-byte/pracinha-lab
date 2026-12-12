@@ -1,0 +1,95 @@
+{
+  "fonte": "Acervo Pracinha — documentos de exemplo (sintéticos, para demonstração)",
+  "documentos": [
+    {
+      "id": "feb_relatorio",
+      "nome_arquivo": "relatorio_feb.txt",
+      "titulo": "Relatório sintético sobre a Força Expedicionária Brasileira",
+      "tipo": "relatório",
+      "papel": "A",
+      "autor": "Arquivo Histórico (exemplo)",
+      "data_documento": "1945-05-08",
+      "texto": "RELATÓRIO SOBRE A FORÇA EXPEDICIONÁRIA BRASILEIRA\n\nEm 02/07/1944 o primeiro escalão embarcou para a Itália.\nO contingente reunia 25 mil soldados.\nA tropa combateu em Monte Castello e em Montese.\nData de nascimento: 06/06/1920\nIdade: 24\n"
+    },
+    {
+      "id": "feb_boletim_1944",
+      "nome_arquivo": "boletim_1944.txt",
+      "titulo": "Boletim econômico sintético de 1944",
+      "tipo": "boletim",
+      "papel": "A",
+      "autor": "Ministério da Fazenda (exemplo)",
+      "data_documento": "1944-12-31",
+      "texto": "BOLETIM ECONÔMICO\n\nTaxa de inflação: 12%\nTaxa de desemprego: 8%\nO PIB cresceu 2% no período.\n"
+    },
+    {
+      "id": "feb_boletim_1945",
+      "nome_arquivo": "boletim_1945.txt",
+      "titulo": "Boletim econômico sintético de 1945",
+      "tipo": "boletim",
+      "papel": "A",
+      "autor": "Ministério da Fazenda (exemplo)",
+      "data_documento": "1945-12-31",
+      "texto": "BOLETIM ECONÔMICO\n\nTaxa de inflação: 9%\nTaxa de desemprego: 8%\n"
+    },
+    {
+      "id": "eugenia_estudo",
+      "nome_arquivo": "estudo_eugenia.txt",
+      "titulo": "Estudo sintético sobre eugenia e higiene racial",
+      "tipo": "estudo",
+      "papel": "A",
+      "autor": "Instituto de Pesquisa (exemplo)",
+      "data_documento": "1935-08-10",
+      "texto": "ESTUDO SOBRE EUGENIA\n\nA eugenia defendia a seleção e o aperfeiçoamento da população.\nO relatório propunha esterilização e branqueamento.\n"
+    },
+    {
+      "id": "certidao_modelo",
+      "nome_arquivo": "certidao_nascimento.txt",
+      "titulo": "Certidão sintética de nascimento",
+      "tipo": "certidão",
+      "papel": "A",
+      "autor": "Cartório de Registro Civil (exemplo)",
+      "data_documento": "1972-06-10",
+      "texto": "CERTIDÃO DE NASCIMENTO\n\nCertifico que o assento nº 12345 foi lavrado neste cartório.\nNome: Maria Aparecida de Souza\nData de nascimento: 06/06/1972\nNome da mãe: Antônia de Souza\n"
+    },
+    {
+      "id": "peticao_pracinhas",
+      "nome_arquivo": "peticao_pracinhas.txt",
+      "titulo": "Petição sintética — reconhecimento de pracinhas",
+      "tipo": "petição",
+      "papel": "B1",
+      "autor": "Associação de Veteranos (exemplo)",
+      "data_documento": "2026-09-01",
+      "texto": "PETIÇÃO\n\nRequer o reconhecimento dos pracinhas que combateram na Itália.\nRequer a juntada do relatório doc_01.\n"
+    },
+    {
+      "id": "decisao_modelo",
+      "nome_arquivo": "decisao_administrativa.txt",
+      "titulo": "Decisão administrativa sintética",
+      "tipo": "decisão",
+      "papel": "D",
+      "autor": "Ministério da Defesa (exemplo)",
+      "data_documento": "2026-09-20",
+      "texto": "DECISÃO\n\nIndefiro o pedido.\n"
+    },
+    {
+      "id": "laudo_modelo",
+      "nome_arquivo": "laudo_pericia.txt",
+      "titulo": "Laudo sintético de perícia médica",
+      "tipo": "laudo",
+      "papel": "A",
+      "autor": "Serviço de Perícia (exemplo)",
+      "data_documento": "2026-04-15",
+      "texto": "LAUDO DE PERÍCIA MÉDICA\n\nO periciado apresenta deficiência visual monocular.\nCID: H54.4\nData de nascimento: 06/06/1972\nIdade: 49\n"
+    },
+    {
+      "id": "lei_1945",
+      "nome_arquivo": "lei_1234_1945.txt",
+      "titulo": "Lei sintética nº 1.234/1945",
+      "tipo": "lei",
+      "papel": "A",
+      "autor": "Congresso Nacional (exemplo)",
+      "data_documento": "1945-10-01",
+      "texto": "LEI Nº 1.234, DE 1º DE OUTUBRO DE 1945\n\nArt. 1º Fica assegurado aos integrantes da Força Expedicionária Brasileira o direito à pensão especial.\nArt. 2º Esta lei entra em vigor na data de sua publicação.\n"
+    }
+  ]
+}

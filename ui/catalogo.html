@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pracinha Lab — acervo e catalogador</title>
+<title>Pracinha Lab — biblioteca e catalogador</title>
 <style>
 :root{--bg:#07090f;--p1:#0d1220;--p2:#111a2e;--ln:#1c2740;--tx:#dbe4f5;--dm:#7d8aa8;
 --cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa;--or:#fb923c}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh}
-.wrap{max-width:1500px;margin:0 auto;padding:16px}
-.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.wrap{max-width:1560px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .logo{font-family:Consolas,monospace;font-weight:800;font-size:18px;letter-spacing:.12em}
 .logo b{color:var(--cy)}
 .spacer{flex:1}
@@ -26,7 +26,12 @@ a{color:var(--cy);text-decoration:none;font-size:12px}
 border:1px solid var(--ln);color:var(--dm)}
 .badge.ok{color:var(--gn);border-color:var(--gn)}
 .badge.warn{color:var(--yl);border-color:var(--yl)}
-.layout{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
+.tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--ln);padding-bottom:10px;flex-wrap:wrap}
+.tab{background:none;border:1px solid transparent;color:var(--dm);padding:7px 13px;
+border-radius:9px;font-size:12px;font-weight:700}
+.tab.on{background:var(--p2);border-color:var(--ln);color:var(--cy)}
+.tab .n{font-family:Consolas,monospace;font-size:10px;color:var(--dm);margin-left:5px}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
 aside{position:sticky;top:10px}
 .ptitle{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dm);margin:12px 0 7px}
 #drop{border:2px dashed var(--ln);border-radius:14px;padding:26px 16px;text-align:center;
@@ -40,8 +45,9 @@ color:var(--dm);font-size:12.5px;transition:.2s;background:var(--p1);cursor:poin
 .stat .l{font-size:10px;color:var(--dm);margin-top:2px}
 .acoes{display:flex;gap:8px;margin-top:10px}
 .acoes button{flex:1;padding:10px}
-/* estante */
-.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.filtros{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.filtros input{flex:1;min-width:180px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
 .card{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:11px 12px;
 cursor:pointer;transition:.15s;position:relative}
 .card:hover{border-color:var(--cy);transform:translateY(-2px)}
@@ -66,14 +72,16 @@ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip.tema{color:var(--cy);border-color:rgba(34,211,238,.4)}
 .chip.papel{color:var(--vi);border-color:rgba(167,139,250,.4)}
 .chip.num{color:var(--yl);border-color:rgba(251,191,36,.4)}
+.chip.fonte{color:var(--gn);border-color:rgba(52,211,153,.4)}
 .card .foot{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:10px;color:var(--dm)}
 .card .foot .sp{flex:1}
 .card .del{background:none;border:none;color:var(--dm);font-size:12px;padding:2px}
 .card .del:hover{color:var(--rd)}
+.card .add{background:var(--p2);border:1px solid var(--ln);color:var(--cy);font-size:10.5px;
+padding:4px 9px;border-radius:7px}
 .sel{width:16px;height:16px;accent-color:var(--cy);cursor:pointer}
 .vazio{border:1px dashed var(--ln);border-radius:12px;padding:26px;text-align:center;
 color:var(--dm);font-size:12.5px;grid-column:1/-1}
-/* detalhe */
 .detalhe{background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:16px 18px;margin-top:14px}
 .detalhe h2{font-size:14px;margin-bottom:2px}
 .detalhe .sub{font-family:Consolas,monospace;font-size:10.5px;color:var(--dm);margin-bottom:10px}
@@ -85,38 +93,42 @@ padding:6px 9px;margin-bottom:5px;font-size:11.5px;line-height:1.45}
 .sinal .ln{font-family:Consolas,monospace;color:var(--dm);font-size:10px}
 .aviso{color:var(--yl);font-size:11px;margin-bottom:4px}
 pre.texto{background:var(--bg);border:1px solid var(--ln);border-radius:9px;padding:11px;
-font-family:Consolas,monospace;font-size:10.5px;line-height:1.5;max-height:260px;
+font-family:Consolas,monospace;font-size:10.5px;line-height:1.5;max-height:240px;
 overflow:auto;white-space:pre-wrap;color:var(--dm)}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gn);
 color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5px;display:none;z-index:60}
 #resultado{display:none;background:var(--p1);border:1px solid var(--gn);border-radius:12px;
 padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
 #resultado b{color:var(--gn)}
+.lista-sel{font-size:11px;color:var(--dm);line-height:1.7;max-height:150px;overflow:auto}
+.lista-sel div{display:flex;gap:6px}
+.lista-sel b{color:var(--tx);font-weight:600}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="logo">◈ PRACINHA<b>LAB</b> · ACERVO</div>
-    <input id="caso" value="pracinhas" style="width:170px" title="nome do caso">
+    <div class="logo">◈ PRACINHA<b>LAB</b> · BIBLIOTECA</div>
+    <input id="caso" value="pracinhas" style="width:170px" title="caso / assistido">
     <span id="backend" class="badge">…</span>
     <div class="spacer"></div>
     <a href="/esteira">esteira de análise →</a>
   </div>
 
+  <div class="tabs">
+    <button class="tab on" data-aba="recepcao">recepção</button>
+    <button class="tab" data-aba="triagem">triagem <span class="n" id="nTriagem"></span></button>
+    <button class="tab" data-aba="pessoal">biblioteca pessoal <span class="n" id="nPessoal"></span></button>
+    <button class="tab" data-aba="pracinha">biblioteca pracinha <span class="n" id="nPracinha"></span></button>
+  </div>
+
   <div class="layout">
+    <main id="conteudo"></main>
+
     <aside>
-      <div class="ptitle" style="margin-top:0">porta de recepção</div>
-      <div id="drop">
-        <div class="big">⇪</div>
-        <div>arraste os arquivos aqui<br>ou <b>clique para escolher</b></div>
-        <div style="font-size:10.5px;margin-top:6px;color:var(--dm)">
-          txt · md · csv · json · html · docx · pdf</div>
-        <input type="file" id="arquivos" multiple hidden
-               accept=".txt,.md,.csv,.tsv,.json,.html,.htm,.docx,.pdf">
-      </div>
+      <div class="ptitle" style="margin-top:0">meu caso · <span id="casoAtual">pracinhas</span></div>
       <div class="stats">
-        <div class="stat"><div class="n" id="sTotal">0</div><div class="l">na estante</div></div>
+        <div class="stat"><div class="n" id="sTotal">0</div><div class="l">na biblioteca</div></div>
         <div class="stat"><div class="n" id="sSel">0</div><div class="l">selecionados</div></div>
         <div class="stat"><div class="n" id="sAna">0</div><div class="l">analisados</div></div>
         <div class="stat"><div class="n" id="sAch">0</div><div class="l">achados</div></div>
@@ -125,20 +137,17 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
         <button id="btnSelTodos">selecionar todos</button>
         <button class="pri" id="btnAnalisar" disabled>▶ analisar (0)</button>
       </div>
+      <div class="ptitle">selecionados</div>
+      <div class="lista-sel" id="listaSel">—</div>
       <div id="resultado"></div>
       <div class="ptitle">como funciona</div>
       <div style="font-size:11px;line-height:1.6;color:var(--dm)">
-        Cada arquivo entra na estante com triagem automática: tipo, tema, papel
-        no método e sinais com linha. Você escolhe o que vai para a esteira,
-        caso por caso. O resultado da análise volta para a estante.
+        A <b>biblioteca pessoal</b> guarda o que você sobe neste caso, já triado.
+        A <b>biblioteca pracinha</b> é o acervo que o laboratório disponibiliza:
+        você escolhe documentos e eles entram no caso. A análise roda na esteira,
+        documento por documento.
       </div>
     </aside>
-
-    <main>
-      <div class="ptitle" style="margin-top:0">estante · <span id="casoAtual">pracinhas</span></div>
-      <div class="shelf" id="shelf"></div>
-      <div id="detalhe"></div>
-    </main>
   </div>
 </div>
 <div id="toast"></div>
@@ -147,13 +156,13 @@ padding:12px 14px;margin-top:12px;font-size:12px;line-height:1.6}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const caso = () => ($("#caso").value.trim() || "acervo");
-let docs = [], selecionados = new Set(), atual = null;
+let pessoais = [], curados = [], aba = "recepcao", atual = null;
 
 function toast(msg, erro) {
   const t = $("#toast");
   t.textContent = msg; t.style.background = erro ? "var(--rd)" : "var(--gn)";
   t.style.display = "block"; clearTimeout(t._h);
-  t._h = setTimeout(() => t.style.display = "none", 2600);
+  t._h = setTimeout(() => t.style.display = "none", 2800);
 }
 async function api(path, body) {
   const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"},
@@ -176,87 +185,198 @@ async function status() {
 async function carregar() {
   $("#casoAtual").textContent = caso();
   try {
-    const j = await api("/api/catalogo?caso=" + encodeURIComponent(caso()));
-    docs = j.documentos || [];
-  } catch(e) { docs = []; toast(e.message, true); }
+    const [p, c] = await Promise.all([
+      api("/api/biblioteca?acervo=pessoal&caso=" + encodeURIComponent(caso())),
+      api("/api/biblioteca?acervo=pracinha"),
+    ]);
+    pessoais = p.documentos || [];
+    curados = c.documentos || [];
+  } catch(e) { toast(e.message, true); pessoais = []; curados = []; }
   render();
 }
 
+function card(d, opcoes = {}) {
+  const tri = d.triagem || {};
+  const tipo = d.tipo || tri.tipo_sugerido || "?";
+  const temaVal = tri.tema || (d.temas || [])[0];
+  const tema = temaVal ? `<span class="chip tema">${esc(temaVal)}</span>` : "";
+  const papel = d.papel ?
+    `<span class="chip papel">${esc(d.papel === "B1" ? "B¹" : d.papel === "B2" ? "B₂" : d.papel)}</span>` : "";
+  const m = tri.metricas || {};
+  const st = d.status || "na_estante";
+  const fonte = opcoes.curado ? `<span class="chip fonte">acervo pracinha</span>` : "";
+  const sel = opcoes.selecionavel ?
+    `<input type="checkbox" class="sel" data-sel="${esc(d.id)}" ${st === "selecionado" ? "checked" : ""}>` : "";
+  const acao = opcoes.curado ?
+    `<button class="add" data-add="${esc(d.id)}">+ adicionar ao caso</button>` :
+    `<button class="del" data-del="${esc(d.id)}" title="remover">✕</button>`;
+  return `<div class="card ${atual === d.id ? "on" : ""}" data-id="${esc(d.id)}" data-curado="${opcoes.curado ? 1 : 0}">
+    <div class="head">${sel}
+      <span class="tipo ${esc(d.papel || "")}">${esc(tipo)}</span>
+      ${opcoes.curado ? "" : `<span class="st ${esc(st)}">${esc(st.replace("_", " "))}</span>`}
+    </div>
+    <h3>${esc(d.titulo || d.nome_arquivo || "sem título")}</h3>
+    <div class="file">${esc(d.nome_arquivo || "")}</div>
+    <div class="chips">${fonte}${tema}${papel}
+      <span class="chip num">${m.datas || 0} datas</span>
+      <span class="chip num">${m.numeros || 0} números</span></div>
+    <div class="foot"><span>${opcoes.curado ? "acervo do laboratório" : (d.achados || 0) + " achado(s)"}</span>
+      <span class="sp"></span>${acao}</div>
+  </div>`;
+}
+
+function grade(lista, opcoes = {}, vazio = "Nada aqui ainda.") {
+  if (!lista.length) return `<div class="vazio">${esc(vazio)}</div>`;
+  return `<div class="shelf">${lista.map(d => card(d, opcoes)).join("")}</div>`;
+}
+
+function filtros(id) {
+  return `<div class="filtros">
+    <input id="${id}" placeholder="buscar por título, tipo ou trecho…">
+    <select id="${id}_tipo"><option value="">todos os tipos</option>
+      ${[...new Set([...pessoais, ...curados].map(d => d.tipo).filter(Boolean))]
+        .sort().map(t => `<option>${esc(t)}</option>`).join("")}
+    </select></div>`;
+}
+
 function render() {
-  const sel = docs.filter(d => d.status === "selecionado");
-  $("#sTotal").textContent = docs.length;
+  const sel = pessoais.filter(d => d.status === "selecionado");
+  $("#nTriagem").textContent = pessoais.length ? `(${pessoais.length})` : "";
+  $("#nPessoal").textContent = pessoais.length ? `(${pessoais.length})` : "";
+  $("#nPracinha").textContent = curados.length ? `(${curados.length})` : "";
+  $("#sTotal").textContent = pessoais.length;
   $("#sSel").textContent = sel.length;
-  $("#sAna").textContent = docs.filter(d => d.status === "analisado").length;
-  $("#sAch").textContent = docs.reduce((s, d) => s + (d.achados || 0), 0);
+  $("#sAna").textContent = pessoais.filter(d => d.status === "analisado").length;
+  $("#sAch").textContent = pessoais.reduce((s, d) => s + (d.achados || 0), 0);
   $("#btnAnalisar").textContent = `▶ analisar (${sel.length})`;
   $("#btnAnalisar").disabled = !sel.length;
-  if (!docs.length) {
-    $("#shelf").innerHTML = `<div class="vazio">Estante vazia neste caso.
-      Suba um arquivo na porta de recepção — ele entra triado e fica aqui.</div>`;
-    return;
-  }
-  $("#shelf").innerHTML = docs.map(d => {
-    const tri = d.triagem || {};
-    const tipo = d.tipo || tri.tipo_sugerido || "?";
-    const tema = tri.tema ? `<span class="chip tema">${esc(tri.tema)}</span>` : "";
-    const papel = d.papel ? `<span class="chip papel">${esc(d.papel === "B1" ? "B¹" : d.papel === "B2" ? "B₂" : d.papel)}</span>` : "";
-    const m = tri.metricas || {};
-    const st = d.status || "na_estante";
-    return `<div class="card ${atual === d.id ? "on" : ""}" data-id="${esc(d.id)}">
-      <div class="head">
-        <input type="checkbox" class="sel" data-sel="${esc(d.id)}" ${st === "selecionado" ? "checked" : ""}>
-        <span class="tipo ${esc(d.papel || "")}">${esc(tipo)}</span>
-        <span class="st ${esc(st)}">${esc(st.replace("_", " "))}</span>
-      </div>
-      <h3>${esc(d.titulo || d.nome_arquivo || "sem título")}</h3>
-      <div class="file">${esc(d.nome_arquivo || "")}</div>
-      <div class="chips">${tema}${papel}
-        <span class="chip num">${m.datas || 0} datas</span>
-        <span class="chip num">${m.numeros || 0} números</span></div>
-      <div class="foot"><span>${d.achados || 0} achado(s)</span><span class="sp"></span>
-        <button class="del" data-del="${esc(d.id)}" title="remover">✕</button></div>
-    </div>`;
-  }).join("");
+  $("#listaSel").innerHTML = sel.length
+    ? sel.map(d => `<div><b>${esc(d.id.slice(0, 6))}</b><span>${esc((d.titulo || d.nome_arquivo || "").slice(0, 40))}</span></div>`).join("")
+    : "—";
 
+  const corpo = $("#conteudo");
+  if (aba === "recepcao") {
+    corpo.innerHTML = `<div class="ptitle" style="margin-top:0">porta de recepção · biblioteca pessoal de ${esc(caso())}</div>
+      <div id="drop"><div class="big">⇪</div>
+        <div>arraste os arquivos aqui<br>ou <b>clique para escolher</b></div>
+        <div style="font-size:10.5px;margin-top:6px;color:var(--dm)">
+          txt · md · csv · json · html · docx · pdf — a triagem classifica sozinha</div>
+        <input type="file" id="arquivos" multiple hidden
+               accept=".txt,.md,.csv,.tsv,.json,.html,.htm,.docx,.pdf"></div>
+      <div class="ptitle">últimos documentos que entraram</div>
+      ${grade(pessoais.slice(-4).reverse(), {}, "Nenhum documento neste caso ainda.")}`;
+    const drop = $("#drop");
+    drop.onclick = () => $("#arquivos").click();
+    $("#arquivos").onchange = e => { subir([...e.target.files]); e.target.value = ""; };
+    ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => {
+      e.preventDefault(); drop.classList.add("on");
+    }));
+    ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => {
+      e.preventDefault(); drop.classList.remove("on");
+    }));
+    drop.addEventListener("drop", e => subir([...e.dataTransfer.files]));
+  } else if (aba === "triagem") {
+    corpo.innerHTML = `<div class="ptitle" style="margin-top:0">triagem · o catalogador</div>
+      <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
+        O que cada documento é, de que trata e qual seu papel no método — com o sinal
+        e a linha que sustentaram a classificação. Clique para conferir e corrigir.</div>
+      ${grade(pessoais, {}, "Nada triado neste caso. Suba arquivos na recepção.")}`;
+  } else if (aba === "pessoal") {
+    corpo.innerHTML = `<div class="ptitle" style="margin-top:0">biblioteca pessoal · ${esc(caso())}</div>
+      ${filtros("busca")}
+      <div id="gradePessoal">${grade(pessoais, {selecionavel: true},
+        "Biblioteca vazia. Suba um documento na recepção.")}</div>`;
+    ligarFiltro("busca", list => {
+      $("#gradePessoal").innerHTML = grade(list, {selecionavel: true}, "Nenhum documento com esse filtro.");
+      ligarSelecao();
+    }, pessoais);
+  } else {
+    corpo.innerHTML = `<div class="ptitle" style="margin-top:0">biblioteca pracinha · acervo do laboratório</div>
+      <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
+        Documentos de exemplo para pesquisa. Ao adicionar, uma cópia entra na
+        biblioteca pessoal do caso e pode ir para a esteira.</div>
+      ${filtros("buscaP")}
+      <div id="gradePracinha">${grade(curados, {curado: true},
+        "Acervo indisponível.")}</div>`;
+    ligarFiltro("buscaP", list => {
+      $("#gradePracinha").innerHTML = grade(list, {curado: true}, "Nenhum documento com esse filtro.");
+      ligarBotoes();
+    }, curados);
+  }
+  ligarCards();
+  ligarSelecao();
+  ligarBotoes();
+  renderDetalhe();
+}
+
+function ligarCards() {
   document.querySelectorAll(".card").forEach(el => el.onclick = e => {
-    if (e.target.dataset.sel || e.target.dataset.del) return;
-    abrir(el.dataset.id);
+    if (e.target.dataset.sel || e.target.dataset.del || e.target.dataset.add) return;
+    abrir(el.dataset.id, el.dataset.curado === "1");
   });
+}
+
+function ligarSelecao() {
   document.querySelectorAll("[data-sel]").forEach(el => el.onchange = async e => {
     const id = e.target.dataset.sel;
-    if (e.target.checked) selecionados.add(id); else selecionados.delete(id);
     await api("/api/catalogo/selecionar", {ids: [id], selecionado: e.target.checked});
-    await carregar();
-  });
-  document.querySelectorAll("[data-del]").forEach(el => el.onclick = async e => {
-    e.stopPropagation();
-    if (!confirm("remover este documento da estante?")) return;
-    await api("/api/catalogo/remover", {id: el.dataset.del});
-    if (atual === el.dataset.del) { atual = null; $("#detalhe").innerHTML = ""; }
     await carregar();
   });
 }
 
-async function abrir(id) {
+function ligarBotoes() {
+  document.querySelectorAll("[data-del]").forEach(el => el.onclick = async e => {
+    e.stopPropagation();
+    if (!confirm("remover este documento da biblioteca?")) return;
+    await api("/api/catalogo/remover", {id: el.dataset.del});
+    if (atual === el.dataset.del) atual = null;
+    await carregar();
+  });
+  document.querySelectorAll("[data-add]").forEach(el => el.onclick = async e => {
+    e.stopPropagation();
+    try {
+      await api("/api/biblioteca/copiar", {id: el.dataset.add, caso: caso()});
+      toast("documento adicionado à biblioteca do caso");
+      await carregar();
+    } catch(err) { toast(err.message, true); }
+  });
+}
+
+function ligarFiltro(id, aplicar, base) {
+  const lista = base || pessoais;
+  const inp = $("#" + id), sel = $("#" + id + "_tipo");
+  const rodar = () => {
+    const q = (inp.value || "").toLowerCase().trim();
+    const tipo = sel.value;
+    aplicar(lista.filter(d => {
+      const alvo = `${d.titulo || ""} ${d.nome_arquivo || ""} ${d.tipo || ""} ${d.texto || ""}`.toLowerCase();
+      return (!q || alvo.includes(q)) && (!tipo || d.tipo === tipo);
+    }));
+  };
+  inp.oninput = rodar; sel.onchange = rodar;
+}
+
+async function abrir(id, curado) {
   atual = id;
+  document.querySelectorAll(".detalhe").forEach(el => el.remove());
   const j = await api("/api/catalogo/doc?id=" + encodeURIComponent(id));
   const d = j.documento, tri = d.triagem || {};
   const sinais = (tri.sinais || []).map(s =>
     `<div class="sinal"><span class="ln">${esc(s.termo)} · linha ${s.linha}</span><br>${esc(s.trecho)}</div>`).join("");
   const avisos = (tri.avisos || []).map(a => `<div class="aviso">⚠ ${esc(a)}</div>`).join("");
   const m = tri.metricas || {};
-  $("#detalhe").innerHTML = `<div class="detalhe">
+  const editavel = !curado;
+  $("#conteudo").insertAdjacentHTML("beforeend", `<div class="detalhe" id="det">
     <h2>${esc(d.titulo || d.nome_arquivo)}</h2>
     <div class="sub">${esc(d.nome_arquivo)} · ${m.caracteres || 0} caracteres · ${m.linhas || 0} linhas
-      · ${m.datas || 0} datas · ${m.numeros || 0} números · ${m.rotulos || 0} campos</div>
+      · ${m.datas || 0} datas · ${m.numeros || 0} números · ${m.rotulos || 0} campos
+      ${tri.fonte ? " · " + esc(tri.fonte) : ""}</div>
     ${avisos}
-    <div class="grid2">
+    ${editavel ? `<div class="grid2">
       <div class="campo"><label>tipo</label>
         <input id="e_tipo" value="${esc(d.tipo || tri.tipo_sugerido || "")}"></div>
       <div class="campo"><label>papel no método</label>
-        <select id="e_papel">
-          ${["A","B1","B2","D",""].map(p => `<option value="${p}" ${p === (d.papel || "") ? "selected" : ""}>${p || "não classificado"}</option>`).join("")}
-        </select></div>
+        <select id="e_papel">${["A","B1","B2","D",""].map(p => `<option value="${p}" ${p === (d.papel || "") ? "selected" : ""}>${p || "não classificado"}</option>`).join("")}</select></div>
       <div class="campo"><label>título</label>
         <input id="e_titulo" value="${esc(d.titulo || "")}"></div>
       <div class="campo"><label>autor / órgão</label>
@@ -265,28 +385,44 @@ async function abrir(id) {
     <div class="acoes" style="margin:4px 0 12px">
       <button id="btnSalvar">salvar triagem</button>
       <button class="pri" id="btnEnviar">enviar este à esteira</button>
-    </div>
+    </div>` : `<div class="acoes" style="margin:4px 0 12px">
+      <button class="pri" id="btnAddDet">+ adicionar ao caso</button></div>`}
     <div class="ptitle" style="margin-top:0">sinais que definiram o tipo</div>
     ${sinais || '<div style="font-size:11.5px;color:var(--dm)">sem sinais textuais</div>'}
     <div class="ptitle">texto extraído</div>
     <pre class="texto">${esc((d.texto || "").slice(0, 3000))}${(d.texto || "").length > 3000 ? "\n…" : ""}</pre>
-  </div>`;
+  </div>`);
+  if (editavel) {
+    $("#btnSalvar").onclick = async () => {
+      try {
+        await api("/api/catalogo/atualizar", {id, campos: {
+          tipo: $("#e_tipo").value.trim(), papel: $("#e_papel").value,
+          titulo: $("#e_titulo").value.trim(), autor: $("#e_autor").value.trim()}});
+        toast("triagem salva"); await carregar();
+      } catch(e) { toast(e.message, true); }
+    };
+    $("#btnEnviar").onclick = async () => {
+      try {
+        await api("/api/catalogo/selecionar", {ids: [id], selecionado: true});
+        await analisar([id]);
+      } catch(e) { toast(e.message, true); }
+    };
+  } else {
+    $("#btnAddDet").onclick = async () => {
+      try {
+        await api("/api/biblioteca/copiar", {id, caso: caso()});
+        toast("documento adicionado à biblioteca do caso");
+        await carregar();
+      } catch(e) { toast(e.message, true); }
+    };
+  }
+  $("#det").scrollIntoView({behavior: "smooth", block: "nearest"});
+}
 
-  $("#btnSalvar").onclick = async () => {
-    try {
-      await api("/api/catalogo/atualizar", {id, campos: {
-        tipo: $("#e_tipo").value.trim(), papel: $("#e_papel").value,
-        titulo: $("#e_titulo").value.trim(), autor: $("#e_autor").value.trim()}});
-      toast("triagem salva"); await carregar(); abrir(id);
-    } catch(e) { toast(e.message, true); }
-  };
-  $("#btnEnviar").onclick = async () => {
-    try {
-      await api("/api/catalogo/selecionar", {ids: [id], selecionado: true});
-      await analisar([id]);
-    } catch(e) { toast(e.message, true); }
-  };
-  render();
+function renderDetalhe() {
+  if (!atual) return;
+  const existe = [...pessoais, ...curados].some(d => d.id === atual);
+  if (!existe) atual = null;
 }
 
 async function analisar(ids) {
@@ -318,28 +454,26 @@ async function subir(files) {
   await carregar();
 }
 
-const drop = $("#drop");
-drop.onclick = () => $("#arquivos").click();
-$("#arquivos").onchange = e => { subir([...e.target.files]); e.target.value = ""; };
-["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => {
-  e.preventDefault(); drop.classList.add("on");
-}));
-["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => {
-  e.preventDefault(); drop.classList.remove("on");
-}));
-drop.addEventListener("drop", e => subir([...e.dataTransfer.files]));
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  aba = b.dataset.aba;
+  atual = null;
+  render();
+});
 
 $("#btnSelTodos").onclick = async () => {
-  const alvo = docs.filter(d => d.status !== "analisado");
+  const alvo = pessoais.filter(d => d.status !== "analisado");
   const marcar = alvo.some(d => d.status !== "selecionado");
+  if (!alvo.length) { toast("nada para selecionar"); return; }
   await api("/api/catalogo/selecionar", {ids: alvo.map(d => d.id), selecionado: marcar});
   await carregar();
 };
 $("#btnAnalisar").onclick = async () => {
-  const ids = docs.filter(d => d.status === "selecionado").map(d => d.id);
+  const ids = pessoais.filter(d => d.status === "selecionado").map(d => d.id);
   if (ids.length) await analisar(ids);
 };
-$("#caso").onchange = () => { atual = null; $("#detalhe").innerHTML = ""; carregar(); };
+$("#caso").onchange = () => { atual = null; carregar(); };
 
 status();
 carregar();

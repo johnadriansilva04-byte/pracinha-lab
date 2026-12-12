@@ -79,6 +79,8 @@ create table if not exists documentos (
   texto text,
   triagem text,
   temas text,
+  acervo text default 'pessoal',
+  origem_id text,
   status text default 'na_estante',
   achados integer default 0,
   criado_em text,
@@ -306,6 +308,15 @@ class SQLiteCatalogo(Catalogo):
         self.conn = sqlite3.connect(self.caminho)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA_SQLITE)
+        self._migrar()
+
+    def _migrar(self) -> None:
+        colunas = {r["name"] for r in self.conn.execute("pragma table_info(documentos)")}
+        for nome, tipo in (("acervo", "text default 'pessoal'"),
+                           ("origem_id", "text")):
+            if nome not in colunas:
+                self.conn.execute(f"alter table documentos add column {nome} {tipo}")
+        self.conn.commit()
 
     def _linha(self, row) -> dict:
         d = dict(row)
@@ -324,7 +335,8 @@ class SQLiteCatalogo(Catalogo):
                 linha[chave] = json.dumps(linha[chave], ensure_ascii=False)
         colunas = ("id", "caso", "nome_arquivo", "titulo", "tipo", "papel",
                    "autor", "data_documento", "data_fato", "texto", "triagem",
-                   "temas", "status", "achados", "criado_em", "analisado_em")
+                   "temas", "acervo", "origem_id", "status", "achados",
+                   "criado_em", "analisado_em")
         valores = [linha.get(c) for c in colunas]
         self.conn.execute(
             f"insert into documentos ({', '.join(colunas)}) "
@@ -332,13 +344,20 @@ class SQLiteCatalogo(Catalogo):
         self.conn.commit()
         return self.obter(linha["id"])
 
-    def listar(self, caso: Optional[str] = None) -> list[dict]:
+    def listar(self, caso: Optional[str] = None,
+               acervo: Optional[str] = None) -> list[dict]:
+        onde, args = [], []
         if caso:
-            cur = self.conn.execute(
-                "select * from documentos where caso = ? order by criado_em", (caso,))
-        else:
-            cur = self.conn.execute("select * from documentos order by criado_em")
-        return [self._linha(r) for r in cur.fetchall()]
+            onde.append("caso = ?")
+            args.append(caso)
+        if acervo:
+            onde.append("coalesce(acervo, 'pessoal') = ?")
+            args.append(acervo)
+        sql = "select * from documentos"
+        if onde:
+            sql += " where " + " and ".join(onde)
+        sql += " order by criado_em"
+        return [self._linha(r) for r in self.conn.execute(sql, args).fetchall()]
 
     def obter(self, doc_id: str) -> Optional[dict]:
         cur = self.conn.execute("select * from documentos where id = ?", (doc_id,))
@@ -406,8 +425,11 @@ class SupabaseCatalogo(Catalogo):
         res = self._req("POST", self.tabela, [linha], "return=representation")
         return res[0] if res else linha
 
-    def listar(self, caso: Optional[str] = None) -> list[dict]:
+    def listar(self, caso: Optional[str] = None,
+               acervo: Optional[str] = None) -> list[dict]:
         filtro = f"&caso=eq.{urllib.parse.quote(caso)}" if caso else ""
+        if acervo:
+            filtro += f"&acervo=eq.{urllib.parse.quote(acervo)}"
         return self._req("GET", f"{self.tabela}?select=*{filtro}&order=criado_em.asc") or []
 
     def obter(self, doc_id: str) -> Optional[dict]:
@@ -470,6 +492,67 @@ def catalogar(cat: Catalogo, caso: str, nome: str, dados: bytes,
         "texto": texto,
         "triagem": tri,
         "temas": [t for t, _ in temas_texto(texto)[:3]],
+        "acervo": "pessoal",
+        "status": "na_estante",
+    })
+
+
+def garantir_biblioteca(cat: Catalogo, caminho: str | Path) -> int:
+    """Carrega o acervo curado uma vez, se ainda não estiver na estante."""
+    if cat.listar(acervo="pracinha"):
+        return 0
+    path = Path(caminho)
+    if not path.exists():
+        return 0
+    dados = json.loads(path.read_text("utf-8"))
+    total = 0
+    for item in dados.get("documentos", []):
+        texto = item.get("texto", "")
+        tri = triar(item.get("nome_arquivo") or item.get("titulo", "documento"),
+                    texto, item.get("tipo"), item.get("titulo", ""),
+                    item.get("autor", ""))
+        tri["fonte"] = dados.get("fonte", "acervo Pracinha")
+        tri["avisos"] = list(tri.get("avisos", [])) + [
+            "documento de exemplo do acervo Pracinha — não é peça real"]
+        cat.inserir({
+            "caso": "",
+            "nome_arquivo": item.get("nome_arquivo") or f"{item['id']}.txt",
+            "titulo": item.get("titulo", ""),
+            "tipo": item.get("tipo", ""),
+            "papel": item.get("papel") or tri.get("papel_sugerido") or "",
+            "autor": item.get("autor", ""),
+            "data_documento": item.get("data_documento"),
+            "texto": texto,
+            "triagem": tri,
+            "temas": [t for t, _ in temas_texto(texto)[:3]],
+            "acervo": "pracinha",
+            "status": "na_estante",
+        })
+        total += 1
+    return total
+
+
+def copiar_para_caso(cat: Catalogo, doc_id: str, caso: str) -> dict:
+    """Leva um documento do acervo curado para a biblioteca pessoal do caso."""
+    origem = cat.obter(doc_id)
+    if origem is None:
+        raise ValueError("documento não encontrado")
+    if origem.get("acervo") != "pracinha" and origem.get("caso") == caso:
+        return origem
+    return cat.inserir({
+        "caso": caso,
+        "nome_arquivo": origem.get("nome_arquivo"),
+        "titulo": origem.get("titulo"),
+        "tipo": origem.get("tipo"),
+        "papel": origem.get("papel"),
+        "autor": origem.get("autor"),
+        "data_documento": origem.get("data_documento"),
+        "data_fato": origem.get("data_fato"),
+        "texto": origem.get("texto"),
+        "triagem": origem.get("triagem"),
+        "temas": origem.get("temas"),
+        "acervo": "pessoal",
+        "origem_id": origem.get("id"),
         "status": "na_estante",
     })
 
