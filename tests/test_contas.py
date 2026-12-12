@@ -12,6 +12,8 @@ from pracinha.catalogo import (SQLiteCatalogo, adotar, apagar_de_anonimos,
                                despublicar, visivel)
 from pracinha.contas import Contas
 
+ORCID = "0000-0002-1825-0097"
+
 
 class ContasTest(unittest.TestCase):
     def setUp(self):
@@ -22,27 +24,27 @@ class ContasTest(unittest.TestCase):
         self.pasta.cleanup()
 
     def test_criar_e_autenticar(self):
-        conta = self.contas.criar("Ana@Exemplo.com ", "segredo1", "Ana")
+        conta = self.contas.criar("Ana@Exemplo.com ", "segredo1", "Ana", ORCID)
         self.assertEqual(conta["email"], "ana@exemplo.com")
         self.assertEqual(conta["nome"], "Ana")
         self.assertIsNotNone(self.contas.autenticar("ana@exemplo.com", "segredo1"))
 
     def test_senha_errada_nao_entra(self):
-        self.contas.criar("ana@exemplo.com", "segredo1")
+        self.contas.criar("ana@exemplo.com", "segredo1", "", ORCID)
         self.assertIsNone(self.contas.autenticar("ana@exemplo.com", "outra"))
         self.assertIsNone(self.contas.autenticar("ninguem@exemplo.com", "segredo1"))
 
     def test_email_repetido_e_senha_curta(self):
-        self.contas.criar("ana@exemplo.com", "segredo1")
+        self.contas.criar("ana@exemplo.com", "segredo1", "", ORCID)
         with self.assertRaises(ValueError):
-            self.contas.criar("ana@exemplo.com", "segredo1")
+            self.contas.criar("ana@exemplo.com", "segredo1", "", ORCID)
         with self.assertRaises(ValueError):
-            self.contas.criar("bia@exemplo.com", "123")
+            self.contas.criar("bia@exemplo.com", "123", "", ORCID)
         with self.assertRaises(ValueError):
-            self.contas.criar("semarroba", "segredo1")
+            self.contas.criar("semarroba", "segredo1", "", ORCID)
 
     def test_senha_nao_fica_em_texto_puro(self):
-        self.contas.criar("ana@exemplo.com", "segredo1")
+        self.contas.criar("ana@exemplo.com", "segredo1", "", ORCID)
         linha = self.contas.conn.execute("select senha, sal from contas").fetchone()
         self.assertNotEqual(linha["senha"], "segredo1")
         self.assertGreater(len(linha["sal"]), 10)
@@ -51,14 +53,14 @@ class ContasTest(unittest.TestCase):
         anon = self.contas.abrir()
         self.assertIsNone(anon["conta_id"])
         self.assertTrue(anon["anon_id"])
-        conta = self.contas.criar("ana@exemplo.com", "segredo1")
+        conta = self.contas.criar("ana@exemplo.com", "segredo1", "", ORCID)
         propria = self.contas.abrir(conta["id"])
         self.assertEqual(self.contas.sessao(propria["token"])["conta_id"], conta["id"])
         self.assertIsNone(self.contas.sessao("token-inventado"))
 
     def test_anonimo_vira_conta(self):
         anon = self.contas.abrir()
-        conta = self.contas.criar("ana@exemplo.com", "segredo1")
+        conta = self.contas.criar("ana@exemplo.com", "segredo1", "", ORCID)
         self.contas.trocar_sessao(anon["token"], conta["id"])
         sessao = self.contas.sessao(anon["token"])
         self.assertEqual(sessao["conta_id"], conta["id"])

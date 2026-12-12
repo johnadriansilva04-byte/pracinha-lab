@@ -612,7 +612,8 @@ class Handler(BaseHTTPRequestHandler):
                 if acao == "criar":
                     conta = CONTAS.criar(corpo.get("email", ""),
                                          corpo.get("senha", ""),
-                                         corpo.get("nome", ""))
+                                         corpo.get("nome", ""),
+                                         corpo.get("orcid", ""))
                 elif acao == "orcid":
                     eu = self._eu()
                     if not eu["conta"]:

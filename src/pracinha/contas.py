@@ -70,20 +70,28 @@ class Contas:
 
     # ------------------------------------------------------------ conta
 
-    def criar(self, email: str, senha: str, nome: str = "") -> dict:
+    def criar(self, email: str, senha: str, nome: str = "",
+              orcid_numero: str = "") -> dict:
+        from . import orcid
+
         email = (email or "").strip().lower()
         if "@" not in email or "." not in email.split("@")[-1]:
             raise ValueError("e-mail inválido")
         if len(senha or "") < 6:
             raise ValueError("senha precisa de 6 caracteres ou mais")
+        if not orcid.valido(orcid_numero):
+            raise ValueError("ORCID obrigatório para criar conta — são 16 "
+                             "dígitos e o último é conferido; veja o '?' ao "
+                             "lado do campo se ainda não tem o seu")
+        numero = orcid.normalizar(orcid_numero)
         sal = secrets.token_hex(16)
         conta_id = uuid.uuid4().hex[:12]
         try:
             self.conn.execute(
-                "insert into contas (id, email, nome, sal, senha, criado_em) "
-                "values (?, ?, ?, ?, ?, ?)",
+                "insert into contas (id, email, nome, sal, senha, criado_em, "
+                "orcid) values (?, ?, ?, ?, ?, ?, ?)",
                 (conta_id, email, (nome or "").strip() or email.split("@")[0],
-                 sal, _hash(senha, sal), _iso(_agora())))
+                 sal, _hash(senha, sal), _iso(_agora()), numero))
             self.conn.commit()
         except sqlite3.IntegrityError:
             raise ValueError("este e-mail já tem conta")

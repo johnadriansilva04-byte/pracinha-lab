@@ -47,21 +47,33 @@ class ContaOrcidTest(unittest.TestCase):
     def setUp(self):
         self.pasta = tempfile.TemporaryDirectory()
         self.contas = Contas(Path(self.pasta.name) / "contas.db")
-        self.conta = self.contas.criar("ana@exemplo.com", "segredo1")
+        self.conta = self.contas.criar("ana@exemplo.com", "segredo1", "", OUTRO)
 
     def tearDown(self):
         self.pasta.cleanup()
 
-    def test_guarda_e_normaliza(self):
+    def test_conta_nasce_com_o_orcid(self):
+        self.assertEqual(self.conta["orcid"], OUTRO)
+
+    def test_troca_normaliza(self):
         conta = self.contas.definir_orcid(self.conta["id"], "0000000218250097")
         self.assertEqual(conta["orcid"], VALIDO)
+
+    def test_criar_sem_orcid_nao_abre_conta(self):
+        with self.assertRaises(ValueError):
+            self.contas.criar("bia@exemplo.com", "segredo1")
+
+    def test_criar_com_orcid_errado_nao_abre_conta(self):
+        with self.assertRaises(ValueError):
+            self.contas.criar("bia@exemplo.com", "segredo1", "",
+                              "0000-0002-1825-0098")
 
     def test_recusa_invalido(self):
         with self.assertRaises(ValueError):
             self.contas.definir_orcid(self.conta["id"], "0000-0002-1825-0098")
 
     def test_nao_aceita_o_mesmo_orcid_em_duas_contas(self):
-        outra = self.contas.criar("bia@exemplo.com", "segredo1")
+        outra = self.contas.criar("bia@exemplo.com", "segredo1", "", OUTRO)
         self.contas.definir_orcid(self.conta["id"], VALIDO)
         with self.assertRaises(ValueError):
             self.contas.definir_orcid(outra["id"], VALIDO)

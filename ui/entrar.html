@@ -46,6 +46,14 @@ text-transform:uppercase;color:var(--dm);margin-bottom:8px}
 .passos{margin:8px 0 0 16px;font-size:11.5px;color:var(--dm);line-height:1.7}
 .passos li{margin-bottom:2px}
 .link{color:var(--cy);font-size:11.5px}
+.ajuda{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;
+border-radius:50%;border:1px solid var(--ln);background:var(--p2);color:var(--dm);
+font-family:Consolas,monospace;font-size:10px;font-weight:700;cursor:pointer;
+margin-left:6px;padding:0;vertical-align:middle;line-height:1}
+.ajuda:hover{border-color:var(--cy);color:var(--cy)}
+.dica{background:var(--p2);border:1px solid var(--ln);border-radius:9px;
+padding:10px 12px;margin-top:8px;font-size:11.5px;color:var(--dm);line-height:1.65}
+.dica b{color:var(--tx);font-weight:600}
 </style>
 </head>
 <body>
@@ -67,6 +75,19 @@ text-transform:uppercase;color:var(--dm);margin-bottom:8px}
     <input id="email" type="email" autocomplete="email" placeholder="voce@email.com">
     <label>senha</label>
     <input id="senha" type="password" autocomplete="current-password" placeholder="mínimo 6 caracteres">
+
+    <div id="campoOrcid" style="display:none">
+      <label>ORCID (obrigatório)<button class="ajuda" id="ajudaOrcid"
+        type="button" title="o que é isso? como tiro o meu?">?</button></label>
+      <input id="orcid" placeholder="0000-0000-0000-0000">
+      <div class="dica" id="dicaOrcid" style="display:none">
+        <b>o que é:</b> o número que identifica o pesquisador — o seu nome
+        assinado com um crachá conferível. Sem ele a conta não abre.
+        <ol class="passos" id="passosCadastro"></ol>
+        <a class="link" href="https://orcid.org/register" target="_blank">
+          abrir o cadastro gratuito do ORCID →</a>
+      </div>
+    </div>
 
     <button class="enviar" id="enviar">entrar</button>
     <div class="recado" id="recado"></div>
@@ -112,6 +133,8 @@ document.querySelectorAll(".aba").forEach(b => b.onclick = () => {
   b.classList.add("on");
   acao = b.dataset.acao;
   $("#campoNome").style.display = acao === "criar" ? "block" : "none";
+  $("#campoOrcid").style.display = acao === "criar" ? "block" : "none";
+  if (acao !== "criar") $("#dicaOrcid").style.display = "none";
   $("#enviar").textContent = acao === "criar" ? "criar conta e entrar" : "entrar";
   $("#senha").autocomplete = acao === "criar" ? "new-password" : "current-password";
   recado("");
@@ -127,6 +150,7 @@ $("#enviar").onclick = async () => {
       email: $("#email").value,
       senha: $("#senha").value,
       nome: $("#nome").value,
+      orcid: $("#orcid").value,
     });
     const adotados = j.adotados || 0;
     recado(adotados
@@ -140,6 +164,17 @@ $("#enviar").onclick = async () => {
 };
 
 $("#senha").addEventListener("keydown", e => { if (e.key === "Enter") $("#enviar").click(); });
+
+$("#ajudaOrcid").onclick = async () => {
+  const caixa = $("#dicaOrcid");
+  const abrir = caixa.style.display === "none";
+  caixa.style.display = abrir ? "block" : "none";
+  if (!abrir || $("#passosCadastro").children.length) return;
+  try {
+    const ajuda = await api("/api/orcid");
+    $("#passosCadastro").innerHTML = ajuda.passos.map(p => `<li>${p}</li>`).join("");
+  } catch (e) { /* segue sem os passos */ }
+};
 
 (async () => {
   try {
