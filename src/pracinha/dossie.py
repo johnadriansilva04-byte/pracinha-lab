@@ -64,10 +64,11 @@ def dossie_markdown(est: Esteira) -> str:
 
     conv = r.get("convergencia", {})
     L += ["", "## 4. Convergência (contagem descritiva)", "",
-          f"- documentos com ao menos um achado: {conv.get('documentos_com_achado_pct', 0)}% "
-          f"({len(r['documentos_com_achados'])} de {r['n_documentos']})",
+          f"- documentos com ao menos um achado: "
+          f"{conv.get('documentos_com_achado', 0)} de {conv.get('documentos', 0)}",
           f"- padrão dominante: {conv.get('padrao_dominante') or '—'} "
-          f"em {conv.get('padrao_dominante_pct', 0)}% dos achados",
+          f"em {conv.get('padrao_dominante_ocorrencias', 0)} de "
+          f"{conv.get('achados', 0)} achados citados",
           f"- situação: {r['abertos']} aberto(s) · {r['resolvidos']} resolvido(s) por retificação"]
 
     if r.get("temas"):

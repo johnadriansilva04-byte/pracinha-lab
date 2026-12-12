@@ -207,6 +207,8 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
           <select id="f_papel">
             <option value="B1">B¹ · parte</option>
             <option value="B2">B₂ · instituição</option>
+            <option value="B3">B³ · réplica da parte</option>
+            <option value="B4">B₄ · instituição</option>
             <option value="D">D · decisão</option>
             <option value="A">A · registro primário</option>
             <option value="INDEFINIDO">não classificado</option>
@@ -244,6 +246,7 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
     <div class="pilulas" id="pilulas"></div>
   </div>
 </div>
+<div class="painel" id="painelCasos"><div class="painel-box" id="painelCorpo"></div></div>
 <div id="toast"></div>
 
 <script>
@@ -254,6 +257,85 @@ const PAD = {CRO:"cronologia",CTR:"contradição",OMS:"omissão",GEN:"genérica"
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let FILA = [], FILA_I = 0;
+let estado = null;
+const caso = () => ($("#caso").value.trim() || "caso");
+const rotuloPapel = p => ({B1:"B¹", B2:"B₂", B3:"B³", B4:"B₄"}[p] || p);
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:"POST",
+    headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)} : {});
+  const j = await r.json();
+  if (j.erro) throw new Error(j.erro);
+  return j;
+}
+
+function toast(msg, erro) {
+  const t = $("#toast");
+  t.textContent = msg; t.style.background = erro ? "var(--rd)" : "var(--gn)";
+  t.style.display = "block"; clearTimeout(t._h);
+  t._h = setTimeout(() => t.style.display = "none", 2600);
+}
+
+function formulaHtml(f) {
+  f = f || {};
+  const bloco = (chave, rotulo) => {
+    const itens = f[chave] || [];
+    return `<div class="fx ${chave}"><div class="t">${rotulo} (${itens.length})</div>
+      <ul>${itens.length ? itens.map(i => `<li>${esc(i)}</li>`).join("")
+                          : '<li style="color:var(--dm)">—</li>'}</ul></div>`;
+  };
+  const delta = f.delta != null
+    ? `<div class="delta">δ = <b>${Number(f.delta).toFixed(2)}</b> — desvio entre A e D
+       (0 = cobriu tudo, 1 = ignorou)</div>`
+    : (f.A_admissivel === false
+       ? `<div class="delta">A não admissível: sem registro primário, a fórmula não mede desvio.</div>` : "");
+  return `<div class="formula">${bloco("A","A · fatos")}${bloco("B1","B¹ · parte")}
+    ${bloco("B2","B₂ · instituição")}${bloco("B3","B³ · réplica")}
+    ${bloco("B4","B₄ · instituição")}${bloco("D","D · decisão")}${delta}</div>`;
+}
+
+function renderLista() {
+  $("#contador").textContent = estado.documentos.length;
+  const porDoc = {};
+  (estado.achados || []).forEach(a => {
+    const d = a.local.documento; (porDoc[d] = porDoc[d] || []).push(a.codigo.slice(0,3));
+  });
+  $("#lista").innerHTML = estado.documentos.map(d => {
+    const tags = (porDoc[d.id] || []).reduce((acc,c)=>(acc[c]=(acc[c]||0)+1,acc),{});
+    const tagHtml = Object.entries(tags).map(([c,n]) =>
+      `<span class="tag ${c}">${c} ${n}</span>`).join("");
+    return `<div class="doc" data-id="${esc(d.id)}">
+      <div class="badge ${esc(d.papel)}">${esc(rotuloPapel(d.papel))}</div>
+      <div class="info"><b>${esc(d.id)}</b><span>${esc(d.titulo || d.tipo)}</span></div>
+      <div class="tags">${tagHtml || '<span class="tag" style="color:var(--gn)">ok</span>'}</div>
+      <div class="ok">✓ revisado</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".doc").forEach(el =>
+    el.onclick = () => abrir(el.dataset.id));
+}
+
+async function abrir(id) {
+  document.querySelectorAll(".doc").forEach(el =>
+    el.classList.toggle("on", el.dataset.id === id));
+  const j = await api(`/api/esteira/doc?caso=${encodeURIComponent(caso())}&id=${encodeURIComponent(id)}`);
+  renderRelatorio(j.relatorio);
+}
+
+async function carregar(selecionarUltimo = true) {
+  const j = await api("/api/esteira?caso=" + encodeURIComponent(caso()));
+  estado = j.estado;
+  renderLista();
+  if (estado.documentos.length && selecionarUltimo) {
+    await abrir(estado.documentos.at(-1).id);
+  } else if (!estado.documentos.length) {
+    $("#painel").innerHTML =
+      `<div class="rep"><h2>Esteira vazia</h2><p class="sub">caso ${esc(caso())}</p>
+       <p class="vazio">Cole o primeiro documento no formulário ao lado e rode.
+       O motor devolve resumo, fragilidades localizadas e o que mudou no quadro.</p></div>`;
+  }
+  renderFinal(j.final);
+}
 
 function renderFila() {
   $("#fila").innerHTML = FILA.map((d, i) => {
@@ -332,7 +414,7 @@ function contextoHtml(c) {
 
 function renderRelatorio(rel) {
   const d = rel.documento, r = rel.resumo;
-  const papel = d.papel === "B1" ? "B¹" : d.papel === "B2" ? "B₂" : d.papel;
+  const papel = rotuloPapel(d.papel);
   const achados = (rel.achados || []).map(a => {
     const conf = (a.confronta || []).map(c =>
       `<span class="loc">↔ ${esc(c.documento)}${c.secao ? " §" + esc(c.secao) : ""}${c.linha ? ", linha " + c.linha : ""} — “${esc(c.trecho)}”</span>`).join("");
@@ -383,8 +465,9 @@ function renderFinal(f) {
     <div class="sub" style="font-family:Consolas,monospace;font-size:11px;color:var(--dm);margin-bottom:12px">
       ${f.n_documentos} documento(s): A ${p.A||0} · B¹ ${p.B1||0} · B₂ ${p.B2||0} · D ${p.D||0}</div>
     ${f.convergencia ? `<p style="font-size:12px;margin-bottom:10px">
-      Convergência: <b>${f.convergencia.documentos_com_achado_pct}%</b> dos documentos têm achado
-      ${f.convergencia.padrao_dominante ? `· padrão dominante <b>${esc(f.convergencia.padrao_dominante)}</b> em <b>${f.convergencia.padrao_dominante_pct}%</b> dos achados` : ""}
+      Convergência: <b>${f.convergencia.documentos_com_achado} de ${f.convergencia.documentos}</b>
+      documentos com achado
+      ${f.convergencia.padrao_dominante ? `· padrão dominante <b>${esc(f.convergencia.padrao_dominante)}</b> em <b>${f.convergencia.padrao_dominante_ocorrencias} de ${f.convergencia.achados}</b> achados citados` : ""}
     </p>` : ""}
     <div class="big">
       <div class="cell"><div class="k">achados</div><div class="v">${f.achados_total}</div></div>

@@ -1165,13 +1165,12 @@ class Esteira:
             "mais_imediatos": [a.to_dict() for a in imediatos[:8]],
             "temas": temas_caso,
             "convergencia": {
-                "documentos_com_achado_pct": (round(100 * n_docs_com / len(self.docs))
-                                              if self.docs else 0),
+                "documentos_com_achado": n_docs_com,
+                "documentos": len(self.docs),
+                "achados": total,
                 "padrao_dominante": dominante[0] if dominante else None,
-                "padrao_dominante_pct": (round(100 * dominante[1] / total)
-                                         if dominante else 0),
-                "por_padrao_pct": {k: round(100 * v / total)
-                                   for k, v in por_padrao.items()} if total else {},
+                "padrao_dominante_ocorrencias": dominante[1] if dominante else 0,
+                "por_padrao": dict(por_padrao),
             },
         }
 
@@ -1315,11 +1314,11 @@ def texto_final(est: Esteira) -> str:
                                    sorted(r["temas"].items(), key=lambda kv: -kv[1])))
     L.append("")
     L.append("CONVERGÊNCIA")
-    L.append(f"  documentos com achado .... {c['documentos_com_achado_pct']}% "
-             f"({len(r['documentos_com_achados'])} de {r['n_documentos']})")
+    L.append(f"  documentos com achado .... {c['documentos_com_achado']} "
+             f"de {c['documentos']} (contagem, não medida)")
     if c["padrao_dominante"]:
         L.append(f"  padrão dominante ......... {c['padrao_dominante']} "
-                 f"em {c['padrao_dominante_pct']}% dos achados")
+                 f"em {c['padrao_dominante_ocorrencias']} de {c['achados']} achados citados")
     L.append("")
     L.append(f"Pendências abertas: {r['pendencias_abertas']}")
     return "\n".join(L)
