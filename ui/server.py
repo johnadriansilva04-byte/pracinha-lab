@@ -95,6 +95,8 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         qs = parse_qs(url.query)
         if url.path in ("/", "/index.html"):
+            self._pagina("home.html")
+        elif url.path == "/simulador":
             self._pagina("index.html")
         elif url.path == "/live":
             self._pagina("live.html")
@@ -134,6 +136,36 @@ class Handler(BaseHTTPRequestHandler):
             est = _esteira(caso)
             self._send(200, dossie_markdown(est),
                        "text/markdown; charset=utf-8")
+        elif url.path == "/api/pesquisas":
+            try:
+                casos: dict[str, dict] = {}
+                for est in _todos_casos():
+                    r = est.resumo_final()
+                    casos[est.caso_id] = {
+                        "caso": est.caso_id,
+                        "documentos": r["n_documentos"],
+                        "analisados": r["n_documentos"],
+                        "achados": r["achados_total"],
+                        "temas": r.get("temas", {}),
+                        "atualizado": max((d.data_documento.isoformat()
+                                           for d in est.docs
+                                           if d.data_documento), default=""),
+                    }
+                for linha in _cat().listar():
+                    caso = linha.get("caso") or ""
+                    if not caso:
+                        continue
+                    item = casos.setdefault(caso, {"caso": caso, "documentos": 0,
+                                                   "analisados": 0, "achados": 0,
+                                                   "temas": {}, "atualizado": ""})
+                    item["documentos"] += 1
+                    if linha.get("status") == "analisado":
+                        item["analisados"] += 1
+                    item["achados"] = max(item["achados"], linha.get("achados") or 0)
+                self._json(200, {"pesquisas": sorted(casos.values(),
+                                                     key=lambda x: x["caso"])})
+            except Exception as e:
+                self._json(500, {"erro": str(e)})
         elif url.path == "/api/padroes":
             try:
                 self._json(200, comparar(_todos_casos()))

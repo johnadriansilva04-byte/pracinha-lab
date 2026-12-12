@@ -475,6 +475,8 @@ $("#btnAnalisar").onclick = async () => {
 };
 $("#caso").onchange = () => { atual = null; carregar(); };
 
+const params = new URLSearchParams(location.search);
+if (params.get("caso")) $("#caso").value = params.get("caso");
 status();
 carregar();
 </script>

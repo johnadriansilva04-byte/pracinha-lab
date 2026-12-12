@@ -221,10 +221,28 @@ def triar(nome: str, texto: str, tipo_declarado: Optional[str] = None,
           titulo: str = "", autor: str = "") -> dict:
     """Triagem do documento: o que ele é, de que trata e qual seu papel."""
     pontos, evidencias = _pontuar(nome, texto)
+
+    # artigo científico se reconhece pela estrutura, não por palavra solta no corpo
+    cabeca = "\n".join(texto.splitlines()[:40])
+    m_resumo = re.search(r"^\s*(resumo|resumen|abstract)\b", cabeca, re.I | re.M)
+    m_chave = re.search(r"palavras[- ]chave|palabras[- ]clave|\bkeywords\b",
+                        cabeca, re.I)
+    m_ref = re.search(r"^\s*(refer[eê]ncias|referencias|bibliografia)\b",
+                      texto, re.I | re.M)
+    estrutura_artigo = bool(m_resumo and m_chave)
+    if estrutura_artigo:
+        pontos["artigo_cientifico"] = 20 + (4 if m_ref else 0)
+        linha = cabeca[:m_resumo.start()].count("\n") + 1
+        evidencias["artigo_cientifico"] = {
+            "tipo": "artigo_cientifico", "termo": m_resumo.group(1).lower(),
+            "linha": linha,
+            "trecho": (texto.splitlines()[linha - 1] if texto.splitlines() else "")[:160]}
     ordenado = sorted(pontos.items(), key=lambda kv: -kv[1])
     if tipo_declarado:
         tipo = tipo_declarado
         confianca = "declarada"
+    elif estrutura_artigo:
+        tipo, confianca = "artigo_cientifico", "alta"
     elif ordenado:
         tipo, top = ordenado[0]
         segundo = ordenado[1][1] if len(ordenado) > 1 else 0
@@ -253,8 +271,11 @@ def triar(nome: str, texto: str, tipo_declarado: Optional[str] = None,
         "confianca": confianca,
         "papel_sugerido": papel,
         "tema": tema[0][0] if tema else None,
-        "sinais": sorted(evidencias.values(),
-                         key=lambda e: -pontos.get(e["tipo"], 0))[:4],
+        "sinais": (( [evidencias["artigo_cientifico"]] if estrutura_artigo else [] )
+                   + [e for e in sorted(evidencias.values(),
+                                        key=lambda e: -pontos.get(e["tipo"], 0))
+                      if not (estrutura_artigo
+                              and e["tipo"] == "artigo_cientifico")])[:4],
         "metricas": {
             "caracteres": len(texto),
             "linhas": len(texto.splitlines()),

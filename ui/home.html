@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pracinha Lab — ciência documental</title>
+<style>
+:root{--bg:#05070c;--p1:#0b101c;--p2:#101a2e;--ln:#1b2740;--tx:#e4ecfa;--dm:#7f8dab;
+--cy:#22d3ee;--gn:#34d399;--yl:#fbbf24;--rd:#f87171;--vi:#a78bfa;--or:#fb923c}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+/* fundo animado */
+.ceu{position:fixed;inset:0;z-index:-2;overflow:hidden}
+.ceu::before{content:"";position:absolute;inset:-20%;
+background-image:linear-gradient(rgba(34,211,238,.06) 1px,transparent 1px),
+linear-gradient(90deg,rgba(34,211,238,.06) 1px,transparent 1px);
+background-size:52px 52px;mask-image:radial-gradient(circle at 50% 20%,#000 20%,transparent 72%)}
+.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.35;animation:flutuar 18s ease-in-out infinite}
+.orb.a{width:420px;height:420px;background:#0891b2;top:-120px;left:-80px}
+.orb.b{width:380px;height:380px;background:#7c3aed;top:180px;right:-120px;animation-delay:-6s}
+.orb.c{width:300px;height:300px;background:#059669;bottom:-140px;left:35%;animation-delay:-11s}
+@keyframes flutuar{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(30px,-40px,0) scale(1.12)}}
+/* topo */
+.top{display:flex;align-items:center;gap:18px;padding:18px 0}
+.logo{font-family:Consolas,monospace;font-weight:800;letter-spacing:.14em;font-size:16px}
+.logo b{color:var(--cy)}
+.nav{display:flex;gap:18px;font-size:12.5px;color:var(--dm);margin-left:8px}
+.nav a:hover{color:var(--cy)}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ln);background:var(--p1);
+color:var(--tx);border-radius:10px;padding:9px 15px;font-size:12.5px;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--cy)}
+.btn.pri{background:linear-gradient(95deg,var(--cy),var(--vi));border:none;color:#03222a;
+box-shadow:0 8px 30px rgba(34,211,238,.25)}
+.btn.pri:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.ghost{background:none}
+/* hero */
+.hero{padding:56px 0 40px;display:grid;grid-template-columns:1.15fr .85fr;gap:34px;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.18em;
+text-transform:uppercase;color:var(--cy);border:1px solid rgba(34,211,238,.3);
+border-radius:20px;padding:5px 12px;margin-bottom:18px;background:rgba(34,211,238,.06)}
+.tag i{width:6px;height:6px;border-radius:50%;background:var(--cy);animation:pisca 1.6s infinite}
+@keyframes pisca{0%,100%{opacity:1}50%{opacity:.25}}
+h1{font-size:46px;line-height:1.08;letter-spacing:-.02em;font-weight:800}
+h1 span{background:linear-gradient(95deg,var(--cy),var(--vi));-webkit-background-clip:text;
+background-clip:text;color:transparent}
+.sub{color:var(--dm);font-size:14.5px;line-height:1.7;margin:18px 0 24px;max-width:520px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.formula{padding:26px 22px;border:1px solid var(--ln);border-radius:18px;background:
+linear-gradient(160deg,rgba(16,26,46,.9),rgba(8,12,22,.9));position:relative;overflow:hidden}
+.formula::after{content:"";position:absolute;left:0;right:0;height:2px;top:0;
+background:linear-gradient(90deg,transparent,var(--cy),transparent);animation:varrer 3.4s ease-in-out infinite}
+@keyframes varrer{0%,100%{top:4%}50%{top:96%}}
+.formula .fx{font-family:Consolas,monospace;font-size:26px;font-weight:800;letter-spacing:.04em;
+display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.formula .fx span{padding:4px 9px;border-radius:8px;border:1px solid transparent}
+.fx .A{color:var(--gn);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+.fx .B1{color:var(--cy);border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.08)}
+.fx .B2{color:var(--vi);border-color:rgba(167,139,250,.35);background:rgba(167,139,250,.08)}
+.fx .D{color:var(--or);border-color:rgba(251,146,60,.35);background:rgba(251,146,60,.08)}
+.formula .nota{font-size:11.5px;color:var(--dm);text-align:center;margin-top:14px;line-height:1.6}
+.delta{margin-top:16px;border-top:1px solid var(--ln);padding-top:12px;font-family:Consolas,monospace;
+font-size:11px;color:var(--dm);text-align:center}
+.delta b{color:var(--rd)}
+/* seções */
+section{padding:44px 0}
+h2{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--dm);margin-bottom:6px}
+h3{font-size:24px;letter-spacing:-.01em;margin-bottom:10px}
+.lead{color:var(--dm);font-size:13.5px;line-height:1.7;max-width:640px;margin-bottom:24px}
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.mcard{border:1px solid var(--ln);border-radius:14px;padding:16px;background:var(--p1);
+cursor:pointer;transition:.2s;position:relative;overflow:hidden}
+.mcard:hover{transform:translateY(-3px);border-color:var(--cy)}
+.mcard .k{font-family:Consolas,monospace;font-weight:800;font-size:18px}
+.mcard.A .k{color:var(--gn)}.mcard.B1 .k{color:var(--cy)}
+.mcard.B2 .k{color:var(--vi)}.mcard.D .k{color:var(--or)}
+.mcard h4{font-size:12.5px;margin:8px 0 6px}
+.mcard p{font-size:11.5px;color:var(--dm);line-height:1.55}
+.mcard .ex{margin-top:10px;font-family:Consolas,monospace;font-size:10.5px;color:var(--tx);
+background:var(--p2);border-radius:8px;padding:7px 9px;display:none;line-height:1.5}
+.mcard.on .ex{display:block}
+.mcard.on{border-color:var(--cy);background:var(--p2)}
+.cards6{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pcard{border:1px solid var(--ln);border-radius:13px;padding:15px;background:var(--p1)}
+.pcard .cod{font-family:Consolas,monospace;font-size:9.5px;font-weight:800;padding:3px 7px;
+border-radius:5px;background:var(--p2);border:1px solid var(--ln);display:inline-block}
+.pcard h4{font-size:12.5px;margin:9px 0 5px}
+.pcard p{font-size:11.5px;color:var(--dm);line-height:1.55}
+.pcard .ex{font-family:Consolas,monospace;font-size:10px;color:var(--dm);margin-top:8px;
+border-left:2px solid var(--ln);padding-left:8px;line-height:1.5}
+/* nova pesquisa */
+.pesquisa{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.painel{border:1px solid var(--ln);border-radius:16px;padding:18px;background:var(--p1)}
+.painel h4{font-size:12.5px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.painel h4 .dot{width:7px;height:7px;border-radius:50%;background:var(--cy)}
+.nova{display:flex;gap:8px;margin-top:6px}
+.nova input{flex:1;background:var(--bg);border:1px solid var(--ln);border-radius:10px;
+padding:11px 12px;color:var(--tx);font-size:12.5px;outline:none}
+.nova input:focus{border-color:var(--cy)}
+.hint{font-size:11px;color:var(--dm);margin-top:10px;line-height:1.6}
+.existentes{display:flex;flex-direction:column;gap:8px;max-height:250px;overflow:auto}
+.pes{border:1px solid var(--ln);border-radius:10px;padding:10px 12px;background:var(--p2);
+display:flex;align-items:center;gap:10px;transition:.15s}
+.pes:hover{border-color:var(--cy)}
+.pes .nome{font-size:12px;font-weight:700;flex:1}
+.pes .meta{font-family:Consolas,monospace;font-size:10px;color:var(--dm)}
+.pes a{font-size:11px;color:var(--cy)}
+.vazio{font-size:11.5px;color:var(--dm);padding:14px;text-align:center;border:1px dashed var(--ln);border-radius:10px}
+/* rodapé */
+footer{border-top:1px solid var(--ln);margin-top:30px;padding:22px 0 40px;display:flex;
+gap:16px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--dm)}
+footer a{color:var(--cy)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--gn);
+color:#03222a;padding:11px 20px;border-radius:10px;font-weight:700;font-size:12.5px;
+display:none;z-index:60}
+@media (max-width:900px){
+.hero{grid-template-columns:1fr;padding-top:30px}h1{font-size:34px}
+.cards4{grid-template-columns:1fr 1fr}.cards6{grid-template-columns:1fr}
+.pesquisa{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="ceu"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+
+<div class="wrap">
+  <div class="top">
+    <div class="logo">◈ PRACINHA<b>LAB</b></div>
+    <div class="nav">
+      <a href="#metodo">o método</a>
+      <a href="#procura">o que procuramos</a>
+      <a href="#pesquisas">pesquisas</a>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="btnEntrar">entrar</button>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="tag"><i></i> laboratório de ciência documental</div>
+      <h1>Ler o documento.<br>Encontrar o que <span>não fecha</span>.</h1>
+      <p class="sub">
+        O Pracinha Lab recebe as peças de um caso, extrai o fato primordial de cada uma
+        e mostra, com citação de página e linha, onde a versão institucional omite,
+        contradiz ou contorna o que já estava registrado.
+      </p>
+      <div class="cta">
+        <button class="btn pri" id="btnIniciar">iniciar pesquisa →</button>
+        <a class="btn" href="#metodo">entender o método</a>
+      </div>
+    </div>
+
+    <div class="formula">
+      <div class="fx">
+        <span class="A">A</span><span>+</span>
+        <span class="B1">B¹</span><span>/</span>
+        <span class="B2">B₂</span><span>=</span>
+        <span class="D">D</span>
+      </div>
+      <div class="nota">
+        <b style="color:var(--gn)">A</b> é a realidade fática — o direito que todo
+        mundo tem e o Estado já reconhece em documento.<br>
+        <b style="color:var(--cy)">B¹</b> é a tese do cidadão.
+        <b style="color:var(--vi)">B₂</b> é a tese do Estado diante da mesma realidade.
+        <b style="color:var(--or)">D</b> é a decisão.
+      </div>
+      <div class="delta">
+        a barra não é divisão: é o confronto B¹ × B₂ — e cada rodada
+        abre um novo par, B³ × B₄.<br>
+        δ = desvio entre <b>A</b> e <b>D</b>
+      </div>
+    </div>
+  </div>
+
+  <section id="metodo">
+    <h2>o método pracinha</h2>
+    <h3>Quatro lugares. Nenhum achado sem citação.</h3>
+    <p class="lead">
+      Cada documento é lido uma vez, na ordem em que entrou. O que é fato vira A.
+      O que é tese da parte vira B¹. O que é manifestação da instituição vira B₂.
+      O que decide vira D — e o que sobra de A sem resposta aparece como δ.
+      As teses se emparelham: B¹ contra B₂, B³ contra B₄, quantas rodadas o caso exigir.
+    </p>
+    <p class="lead" style="margin-top:-10px">
+      Uma condição de admissibilidade vale para A: o núcleo fático precisa ser
+      empírico e incontestável, amparado por documento primário. Se A é interpretação,
+      a fórmula não mede desvio — só compara teses.
+    </p>
+    <div class="cards4">
+      <div class="mcard A" data-card>
+        <div class="k">A</div>
+        <h4>fato primordial</h4>
+        <p>O registro que não pode ser alterado: certidão, laudo, boletim, data, valor.
+           Só entra em A o que tem documento primário.</p>
+        <div class="ex">Data de nascimento: 06/06/1972<br>origem: doc_01, linha 6</div>
+      </div>
+      <div class="mcard B1" data-card>
+        <div class="k">B¹</div>
+        <h4>tese da parte</h4>
+        <p>O que o cidadão afirma, pede e prova. É a versão que será confrontada
+           com a do Estado — par a par.</p>
+        <div class="ex">“Requer a retificação do registro civil…”<br>doc_03, linha 10</div>
+      </div>
+      <div class="mcard B2" data-card>
+        <div class="k">B₂</div>
+        <h4>resposta institucional</h4>
+        <p>O que o órgão alega, cala ou contorna. Omissão também é resposta — e é
+           onde o método mais encontra.</p>
+        <div class="ex">“Indefiro o pedido.”<br>sem fato, data ou prova no trecho</div>
+      </div>
+      <div class="mcard D" data-card>
+        <div class="k">D</div>
+        <h4>decisão</h4>
+        <p>O que foi decidido e quanto do fato primordial ficou sem enfrentamento.</p>
+        <div class="ex">δ = 1,00 → a decisão ignorou todo o A</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="procura">
+    <h2>o que procuramos</h2>
+    <h3>Seis vícios, sempre localizados.</h3>
+    <p class="lead">
+      O método não opina sobre o mérito. Ele aponta onde a peça não sustenta o que diz,
+      e entrega o trecho exato para conferência. Não é instrumento de medida estatística:
+      um caso basta para expor o mecanismo; a frequência não é afirmada.
+    </p>
+    <div class="cards6">
+      <div class="pcard"><span class="cod" style="color:var(--rd)">CRO</span>
+        <h4>cronologia impossível</h4>
+        <p>Fato posterior ao documento, decisão anterior à peça que decide, datas fora de ordem.</p>
+        <div class="ex">documento de 11/06 cita peça de 12/06</div></div>
+      <div class="pcard"><span class="cod" style="color:var(--yl)">CTR</span>
+        <h4>contradição de registro</h4>
+        <p>Mesmo campo com valores distintos entre peças, sem retificação formal.</p>
+        <div class="ex">nascimento 06/06/1972 × 02/06/1972</div></div>
+      <div class="pcard"><span class="cod" style="color:var(--vi)">OMS</span>
+        <h4>omissão</h4>
+        <p>Pedido, prova ou condição que existia antes e a peça institucional não enfrenta.</p>
+        <div class="ex">laudo citado no B.O. e ignorado na decisão</div></div>
+      <div class="pcard"><span class="cod" style="color:var(--or)">GEN</span>
+        <h4>alegação genérica</h4>
+        <p>Conclusão ou imputação sem fato, data, prova ou fundamento no próprio trecho.</p>
+        <div class="ex">“indefiro” sem motivo identificável</div></div>
+      <div class="pcard"><span class="cod" style="color:var(--cy)">DES</span>
+        <h4>desvio</h4>
+        <p>Resposta que muda o escopo, decide outro objeto ou inverte a autoria do que foi dito.</p>
+        <div class="ex">decide sobre outro pedido, não o formulado</div></div>
+      <div class="pcard"><span class="cod" style="color:var(--gn)">ARI</span>
+        <h4>aritmética incompatível</h4>
+        <p>Conta de datas que não fecha: idade × nascimento, duração escrita × intervalo real.</p>
+        <div class="ex">“nove meses depois” → 122 dias</div></div>
+    </div>
+  </section>
+
+  <section id="pesquisas">
+    <h2>pesquisas</h2>
+    <h3>Comece uma ou retome a que já existe.</h3>
+    <div class="pesquisa">
+      <div class="painel">
+        <h4><span class="dot"></span> nova pesquisa</h4>
+        <div class="nova">
+          <input id="nomePesquisa" placeholder="nome do caso — ex.: pracinhas_1944">
+          <button class="btn pri" id="btnNova">iniciar</button>
+        </div>
+        <div class="hint">
+          A pesquisa abre direto no catalogador, no caso 1. Suba os documentos,
+          confira a triagem e adicione quantos casos quiser. A análise roda
+          documento por documento, na esteira.
+        </div>
+      </div>
+      <div class="painel">
+        <h4><span class="dot" style="background:var(--gn)"></span> pesquisas existentes</h4>
+        <div class="existentes" id="existentes">
+          <div class="vazio">carregando…</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="convergencia">
+    <h2>convergência</h2>
+    <h3>O que separa o vício do padrão.</h3>
+    <p class="lead">
+      Cada desvio isolado é defensável: certidão divergente pode ser erro de digitação,
+      ofício pode ser escrito com pressa, negativa pode invocar autonomia. O padrão está
+      no conjunto — quando desvios que deveriam ser aleatórios convergem sempre na mesma
+      direção, sobre o mesmo tipo de cidadão. O critério de refutação é o inverso: um único
+      caso em que os mesmos desvios atinjam por igual quem tem renda, vínculo e registro
+      consistente desfaz a leitura.
+    </p>
+  </section>
+
+  <footer>
+    <span>◈ Pracinha Lab — método A + B¹/B₂ = D</span>
+    <div class="spacer"></div>
+    <a href="/catalogo">biblioteca</a>
+    <a href="/esteira">esteira</a>
+    <a href="/simulador">simulador</a>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg, erro) {
+  const t = $("#toast");
+  t.textContent = msg; t.style.background = erro ? "var(--rd)" : "var(--gn)";
+  t.style.display = "block"; clearTimeout(t._h);
+  t._h = setTimeout(() => t.style.display = "none", 2600);
+}
+const slug = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "pesquisa";
+
+document.querySelectorAll("[data-card]").forEach(c => c.onclick = () => {
+  const aberto = c.classList.contains("on");
+  document.querySelectorAll("[data-card]").forEach(x => x.classList.remove("on"));
+  if (!aberto) c.classList.add("on");
+});
+
+function iniciar() {
+  const nome = slug($("#nomePesquisa").value);
+  location.href = "/catalogo?caso=" + encodeURIComponent(nome);
+}
+$("#btnNova").onclick = iniciar;
+$("#nomePesquisa").onkeydown = e => { if (e.key === "Enter") iniciar(); };
+$("#btnIniciar").onclick = () => {
+  document.getElementById("pesquisas").scrollIntoView({behavior: "smooth"});
+  setTimeout(() => $("#nomePesquisa").focus(), 500);
+};
+$("#btnEntrar").onclick = () => toast("entrada com login será ligada em breve");
+
+async function carregar() {
+  try {
+    const r = await fetch("/api/pesquisas");
+    const j = await r.json();
+    const lista = j.pesquisas || [];
+    $("#existentes").innerHTML = lista.length ? lista.map(p => `
+      <div class="pes">
+        <div class="nome">${esc(p.caso)}</div>
+        <div class="meta">${p.documentos} doc · ${p.achados} achado(s)</div>
+        <a href="/esteira?caso=${encodeURIComponent(p.caso)}">esteira</a>
+        <a href="/catalogo?caso=${encodeURIComponent(p.caso)}">biblioteca</a>
+      </div>`).join("")
+      : `<div class="vazio">nenhuma pesquisa ainda — comece pela esquerda</div>`;
+  } catch(e) {
+    $("#existentes").innerHTML = `<div class="vazio">não foi possível carregar</div>`;
+  }
+}
+carregar();
+</script>
+</body>
+</html>

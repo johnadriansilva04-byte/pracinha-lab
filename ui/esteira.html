@@ -56,35 +56,57 @@ border:1px solid var(--ln);background:var(--bg);margin:0 5px 5px 0}
 .chip.ent{color:var(--vi);border-color:rgba(167,139,250,.4)}
 .chip.num{color:var(--yl);border-color:rgba(251,191,36,.4)}
 .chip.per{color:var(--gn);border-color:rgba(52,211,153,.4)}
-/* scanner animado */
-.scan{position:fixed;inset:0;background:rgba(4,7,12,.94);z-index:90;display:none;
-align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+/* scanner animado — fila, palco e prateleira */
+.scan{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#0a1424,#04070c 70%);
+z-index:90;display:none;flex-direction:column;justify-content:space-between;padding:22px 26px}
 .scan.on{display:flex}
-.scan-box{display:flex;gap:48px;align-items:center}
-.scan-doc{width:176px;height:228px;border-radius:10px;border:1px solid var(--cy);
+.scan-top{display:flex;flex-direction:column;gap:10px}
+.scan-title{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dm);
+font-family:Consolas,monospace}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:44px}
+.mini{width:52px;height:66px;border-radius:7px;border:1px solid var(--ln);background:var(--p1);
+position:relative;transition:.35s;opacity:.45;transform:scale(.86)}
+.mini::before{content:"";position:absolute;inset:8px 7px;border-radius:3px;
+background:repeating-linear-gradient(180deg,rgba(219,228,245,.22) 0 2px,transparent 2px 6px)}
+.mini span{position:absolute;bottom:-15px;left:0;right:0;text-align:center;font-size:8.5px;
+font-family:Consolas,monospace;color:var(--dm)}
+.mini.A{border-color:rgba(52,211,153,.6)}.mini.B1{border-color:rgba(34,211,238,.6)}
+.mini.B2{border-color:rgba(167,139,250,.6)}.mini.D{border-color:rgba(251,146,60,.6)}
+.mini.done{opacity:.22;transform:scale(.8)}
+.mini.atual{opacity:1;transform:scale(1.06);box-shadow:0 0 22px rgba(34,211,238,.35)}
+.palco{display:flex;flex-direction:column;align-items:center;gap:20px;flex:1;
+justify-content:center;position:relative}
+.doc-centro{width:150px;height:196px;border-radius:10px;border:1px solid var(--cy);
 background:linear-gradient(160deg,#12233a,#0a1220);position:relative;
-animation:girar 2.8s ease-in-out infinite;transform-style:preserve-3d;
-box-shadow:0 0 44px rgba(34,211,238,.35), inset 0 0 30px rgba(34,211,238,.08)}
-@keyframes girar{0%{transform:rotateY(-30deg) rotateX(7deg)}
-50%{transform:rotateY(30deg) rotateX(-5deg)}
-100%{transform:rotateY(-30deg) rotateX(7deg)}}
-.scan-doc::before{content:"";position:absolute;inset:16px;border-radius:4px;
-background:repeating-linear-gradient(180deg,rgba(219,228,245,.34) 0 2px,transparent 2px 9px)}
-.scan-doc::after{content:"";position:absolute;left:0;right:0;height:3px;top:0;
-background:linear-gradient(90deg,transparent,var(--cy),transparent);
-animation:varrer 1.6s ease-in-out infinite}
+animation:pulsar 2.2s ease-in-out infinite;
+box-shadow:0 0 46px rgba(34,211,238,.3), inset 0 0 26px rgba(34,211,238,.07);
+transition:transform .45s cubic-bezier(.4,0,.2,1), opacity .45s}
+.doc-centro::before{content:"";position:absolute;inset:15px;border-radius:4px;
+background:repeating-linear-gradient(180deg,rgba(219,228,245,.3) 0 2px,transparent 2px 8px)}
+.doc-centro::after{content:"";position:absolute;left:0;right:0;height:2px;top:0;
+background:linear-gradient(90deg,transparent,var(--cy),transparent);animation:varrer 1.5s ease-in-out infinite}
+@keyframes pulsar{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
 @keyframes varrer{0%{top:6%}50%{top:92%}100%{top:6%}}
-.scan-name{position:absolute;left:-46px;right:-46px;bottom:-36px;text-align:center;
-font-family:Consolas,monospace;font-size:11px;color:var(--cy);line-height:1.4}
-.scan-title{font-size:9.5px;letter-spacing:.2em;color:var(--dm);text-transform:uppercase;margin-bottom:10px}
-.scan-chips{display:flex;flex-direction:column;gap:7px;min-width:360px;max-width:560px}
-.chip-scan{background:var(--p1);border:1px solid var(--ln);border-left:3px solid var(--cy);
-border-radius:8px;padding:7px 11px;font-size:12px;line-height:1.4;animation:pop .35s ease}
-.chip-scan.data{border-left-color:var(--gn)}
-.chip-scan.numero{border-left-color:var(--yl)}
-.chip-scan.entidade{border-left-color:var(--vi)}
-.chip-scan.achado{border-left-color:var(--rd);color:#ffd9d9}
-@keyframes pop{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:none}}
+.doc-centro.saiu{transform:scale(.18) translateY(220px);opacity:0}
+.doc-nome{position:absolute;left:-70px;right:-70px;bottom:-30px;text-align:center;
+font-family:Consolas,monospace;font-size:10.5px;color:var(--cy);line-height:1.4}
+.legendas{min-height:96px;width:100%;max-width:640px;display:flex;flex-direction:column;
+gap:6px;align-items:center;justify-content:flex-end}
+.legenda{font-family:Consolas,monospace;font-size:12.5px;color:var(--tx);line-height:1.5;
+background:rgba(13,18,32,.85);border:1px solid var(--ln);border-left:2px solid var(--cy);
+border-radius:7px;padding:6px 11px;max-width:100%;animation:entrar .2s ease}
+.legenda::after{content:"▌";color:var(--cy);animation:pisca .8s steps(1) infinite}
+.legenda.saindo{opacity:0;transform:translateY(-8px);transition:.25s}
+@keyframes entrar{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pisca{0%,50%{opacity:1}51%,100%{opacity:0}}
+.prateleira{border-top:1px solid var(--ln);padding-top:12px;min-height:74px}
+.pilulas{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pilula{font-family:Consolas,monospace;font-size:10.5px;padding:6px 11px;border-radius:20px;
+border:1px solid var(--ln);background:var(--p1);color:var(--dm);animation:pop .35s ease}
+.pilula b{color:var(--tx)}
+.pilula.achou{border-color:rgba(248,113,113,.5);color:#ffd9d9}
+.pilula.ok{border-color:rgba(52,211,153,.5);color:#c9f7e5}
+@keyframes pop{from{opacity:0;transform:translateY(9px) scale(.8)}to{opacity:1;transform:none}}to{opacity:1;transform:none}}
 /* formulário */
 .form{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-top:12px}
 .form .row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
@@ -208,17 +230,20 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
     <main id="painel"></main>
   </div>
 </div>
-<div id="scan" class="scan"><div class="scan-box">
-  <div style="position:relative"><div class="scan-doc"></div>
-    <div class="scan-name" id="scanName"></div></div>
-  <div><div class="scan-title">lendo documento · extraindo fatos</div>
-    <div class="scan-chips" id="scanChips"></div></div>
-</div></div>
-<div id="painelCasos" class="painel"><div class="painel-box">
-  <h2>padrões entre casos</h2>
-  <div class="sub">recorrência de ocorrências citadas — contagem descritiva, sem inferência estatística</div>
-  <div id="painelCorpo"></div>
-</div></div>
+<div id="scan" class="scan">
+  <div class="scan-top">
+    <div class="scan-title">esteira · documento por documento</div>
+    <div class="fila" id="fila"></div>
+  </div>
+  <div class="palco">
+    <div class="doc-centro" id="docCentro"><div class="doc-nome" id="docNome"></div></div>
+    <div class="legendas" id="legendas"></div>
+  </div>
+  <div class="prateleira">
+    <div class="scan-title">revisados</div>
+    <div class="pilulas" id="pilulas"></div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -228,97 +253,70 @@ const PAD = {CRO:"cronologia",CTR:"contradição",OMS:"omissão",GEN:"genérica"
              DES:"desvio",ARI:"aritmética"};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function playScan(doc, rel) {
-  const el = $("#scan"), chips = $("#scanChips");
-  $("#scanName").textContent = `${doc.id || ""} · ${doc.titulo || doc.tipo || "documento"}`;
-  chips.innerHTML = "";
-  el.classList.add("on");
-  for (const it of (rel.resumo.destaques || []).slice(0, 6)) {
-    const d = document.createElement("div");
-    d.className = `chip-scan ${it.tipo}`;
-    d.textContent = it.texto;
-    chips.appendChild(d);
-    await sleep(330);
-  }
-  for (const a of (rel.achados || []).slice(0, 4)) {
-    const d = document.createElement("div");
-    d.className = "chip-scan achado";
-    d.textContent = `${a.id} ${a.codigo} · ${a.diz}`;
-    chips.appendChild(d);
-    await sleep(300);
-  }
-  await sleep(450);
-  el.classList.remove("on");
-}
-let estado = null;
+let FILA = [], FILA_I = 0;
 
-async function api(path, body) {
-  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"},
-                                       body: JSON.stringify(body)} : {});
-  const j = await r.json();
-  if (j.erro) throw new Error(j.erro);
-  return j;
-}
-function toast(msg, erro) {
-  const t = $("#toast");
-  t.textContent = msg; t.style.background = erro ? "var(--rd)" : "var(--gn)";
-  t.style.display = "block"; clearTimeout(t._h);
-  t._h = setTimeout(() => t.style.display = "none", 2600);
-}
-const caso = () => ($("#caso").value.trim() || "caso");
-
-async function carregar(selecionarUltimo = true) {
-  const j = await api("/api/esteira?caso=" + encodeURIComponent(caso()));
-  estado = j.estado;
-  renderLista();
-  atualizarId();
-  if (estado.documentos.length && selecionarUltimo) await abrir(estado.documentos.at(-1).id);
-  else if (!estado.documentos.length) $("#painel").innerHTML =
-    `<div class="rep"><h2>Esteira vazia</h2><p class="sub">caso ${esc(caso())}</p>
-     <p class="vazio">Cole o primeiro documento no formulário ao lado e rode.
-     O motor devolve resumo, fragilidades localizadas e o que mudou no quadro.</p></div>`;
-  renderFinal(j.final);
-}
-
-function renderLista() {
-  $("#contador").textContent = estado.documentos.length;
-  const porDoc = {};
-  (estado.achados || []).forEach(a => {
-    const d = a.local.documento; (porDoc[d] = porDoc[d] || []).push(a.codigo.slice(0,3));
-  });
-  $("#lista").innerHTML = estado.documentos.map(d => {
-    const tags = (porDoc[d.id] || []).reduce((acc,c)=>(acc[c]=(acc[c]||0)+1,acc),{});
-    const tagHtml = Object.entries(tags).map(([c,n]) => `<span class="tag ${c}">${c} ${n}</span>`).join("");
-    const papel = d.papel === "B1" ? "B¹" : d.papel === "B2" ? "B₂" : d.papel;
-    return `<div class="doc" data-id="${esc(d.id)}">
-      <div class="badge ${esc(d.papel)}">${esc(papel)}</div>
-      <div class="info"><b>${esc(d.id)}</b><span>${esc(d.titulo || d.tipo)}</span></div>
-      <div class="tags">${tagHtml || '<span class="tag" style="color:var(--gn)">ok</span>'}</div>
-      <div class="ok">✓ revisado</div>
-    </div>`;
+function renderFila() {
+  $("#fila").innerHTML = FILA.map((d, i) => {
+    const cls = i < FILA_I ? "done" : (i === FILA_I ? "atual" : "");
+    return `<div class="mini ${esc(d.papel || "")} ${cls}"><span>${esc(d.id)}</span></div>`;
   }).join("");
-  document.querySelectorAll(".doc").forEach(el =>
-    el.onclick = () => abrir(el.dataset.id));
 }
 
-async function abrir(id) {
-  document.querySelectorAll(".doc").forEach(el => el.classList.toggle("on", el.dataset.id === id));
-  const j = await api(`/api/esteira/doc?caso=${encodeURIComponent(caso())}&id=${encodeURIComponent(id)}`);
-  renderRelatorio(j.relatorio);
+function legendas(rel) {
+  const f = rel.formula || {}, ctx = rel.resumo?.contexto || {}, out = [];
+  if (f.A && f.A[0]) out.push(`fato A · ${f.A[0]}`);
+  if (f.A && f.A[1]) out.push(`também em A · ${f.A[1]}`);
+  if (ctx.periodo) out.push(`período localizado · ${ctx.periodo[0]} → ${ctx.periodo[1]}`);
+  (f.B1 || []).slice(0, 1).forEach(t => out.push(`B¹ · ${t}`));
+  (f.B2 || []).slice(0, 1).forEach(t => out.push(`B₂ · ${t}`));
+  (f.D || []).slice(0, 1).forEach(t => out.push(`D · ${t}`));
+  (rel.achados || []).slice(0, 3).forEach(a => out.push(`${a.id} ${a.codigo} · ${a.diz}`));
+  if (!(rel.achados || []).length) out.push("nenhum vício localizado neste documento");
+  return out.map(t => t.length > 88 ? t.slice(0, 86) + "…" : t).slice(0, 6);
 }
 
-function formulaHtml(f) {
-  f = f || {};
-  const bloco = (chave, rotulo) => {
-    const itens = f[chave] || [];
-    return `<div class="fx ${chave}"><div class="t">${rotulo} (${itens.length})</div>
-      <ul>${itens.length ? itens.map(i => `<li>${esc(i)}</li>`).join("")
-                          : '<li style="color:var(--dm)">—</li>'}</ul></div>`;
-  };
-  return `<div class="formula">${bloco("A","A · fatos")}${bloco("B1","B¹ · parte")}
-    ${bloco("B2","B₂ · instituição")}${bloco("D","D · decisão")}
-    ${f.delta != null ? `<div class="delta">δ = <b>${Number(f.delta).toFixed(2)}</b>
-      — fração de A não endereçada pela decisão (0 = cobriu tudo, 1 = ignorou)</div>` : ""}</div>`;
+async function digitar(el, texto) {
+  el.textContent = "";
+  for (const ch of texto) { el.textContent += ch; await sleep(7); }
+}
+
+async function playScan(doc, rel, indice) {
+  if (indice === undefined) { FILA = [{id: doc.id, papel: doc.papel}]; FILA_I = 0; }
+  else FILA_I = indice;
+  const el = $("#scan"), centro = $("#docCentro"), box = $("#legendas");
+  $("#docNome").textContent = `${doc.id} · ${doc.titulo || doc.tipo || "documento"}`;
+  centro.className = "doc-centro";
+  box.innerHTML = "";
+  renderFila();
+  el.classList.add("on");
+  await sleep(220);
+
+  for (const linha of legendas(rel)) {
+    const div = document.createElement("div");
+    div.className = "legenda";
+    box.appendChild(div);
+    await digitar(div, linha);
+    await sleep(200);
+    [...box.children].slice(0, -1).forEach(x => {
+      if (!x.classList.contains("saindo")) {
+        x.classList.add("saindo");
+        setTimeout(() => x.remove(), 260);
+      }
+    });
+  }
+  await sleep(220);
+
+  const n = (rel.achados || []).length;
+  const pilula = document.createElement("div");
+  pilula.className = "pilula " + (n ? "achou" : "ok");
+  pilula.innerHTML = `<b>${esc(doc.id)}</b> · ${n ? n + " achado(s)" : "limpo"}`;
+  $("#pilulas").appendChild(pilula);
+  centro.classList.add("saiu");
+  await sleep(430);
+  el.classList.remove("on");
+  centro.classList.remove("saiu");
+  box.innerHTML = "";
+  if (indice === undefined) { FILA = []; FILA_I = 0; $("#fila").innerHTML = ""; }
 }
 
 function contextoHtml(c) {
@@ -449,10 +447,13 @@ async function rodarExemplo() {
   $("#caso").value = $("#exemplo").value + "_demo";
   await api("/api/esteira/reset", {caso: caso()});
   await carregar(false);
-  for (const doc of ex.documentos) {
+  FILA = ex.documentos.map(d => ({id: d.id, papel: d.papel || ""}));
+  FILA_I = 0;
+  $("#pilulas").innerHTML = "";
+  for (const [i, doc] of ex.documentos.entries()) {
     try {
       const j = await api("/api/esteira/doc", {caso: caso(), documento: doc});
-      await playScan(j.relatorio.documento, j.relatorio);
+      await playScan(j.relatorio.documento, j.relatorio, i);
       await carregar(false);
       renderRelatorio(j.relatorio);
       const el = document.querySelector(`.doc[data-id="${doc.id}"]`);

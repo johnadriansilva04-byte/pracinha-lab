@@ -46,9 +46,15 @@ PAPEIS = {
     "A": "A — registro primário (fato de fé pública)",
     "B1": "B¹ — tese, pedido ou prova da parte",
     "B2": "B² — manifestação institucional",
+    "B3": "B³ — réplica da parte",
+    "B4": "B₄ — nova manifestação institucional",
     "D": "D — decisão, despacho ou encaminhamento",
     "INDEFINIDO": "não classificado (papel não declarado)",
 }
+
+# o método emparelha as teses: B ímpar é do cidadão, B par é do Estado.
+CIDADAO = {"B1", "B3", "B5"}
+ESTADO = {"B2", "B4", "B6"}
 
 
 # ------------------------------------------------------------------ dados
@@ -206,7 +212,8 @@ class Documento:
 
         doc_id = str(d.get("id") or "")
         papel = str(d.get("papel") or d.get("role") or "INDEFINIDO").upper()
-        papel = {"B¹": "B1", "B₂": "B2", "B-1": "B1"}.get(papel, papel)
+        papel = {"B¹": "B1", "B₂": "B2", "B³": "B3", "B₄": "B4",
+                 "B-1": "B1", "B-2": "B2"}.get(papel, papel)
         if papel not in PAPEIS:
             papel = "INDEFINIDO"
         return cls(
@@ -633,7 +640,11 @@ class Esteira:
         return out
 
     def _generico(self, doc: Documento) -> list[Achado]:
+        """Alegação genérica é vício da tese institucional: A e B¹ descrevem,
+        o Estado decide. Só B₂/B₄ e D podem incorrer nele."""
         out: list[Achado] = []
+        if doc.papel not in ESTADO and doc.papel != "D":
+            return out
         for a in doc.alegacoes:
             if a.tipo not in ("conclusao", "imputacao"):
                 continue
@@ -641,7 +652,7 @@ class Esteira:
                 continue
             if a.especifico is None and tem_especificidade(a.texto):
                 continue
-            grave = {"D": "alta", "B2": "media"}.get(doc.papel, "baixa")
+            grave = {"D": "alta"}.get(doc.papel, "media")
             out.append(Achado(
                 0, "GEN-01" if a.tipo == "conclusao" else "GEN-02", "GEN",
                 grave, a.local, a.texto,
@@ -745,6 +756,10 @@ class Esteira:
         for d, tr in ds:
             por_secao.setdefault(tr.secao, []).append((d, tr))
         for qtd, tr in duracoes(doc.texto):
+            if not re.search(r"\bprazo\b|\bem at[eé]\b|\bno prazo\b|"
+                             r"\bdura[cç][aã]o\b|\bdepois\b|\bap[oó]s\b|"
+                             r"\bdecorrid", normalizar(tr.texto)):
+                continue
             na_frase = [d for d, t in ds if t.linha == tr.linha]
             if not na_frase:
                 continue
@@ -815,7 +830,20 @@ class Esteira:
                 a.resolvido_por = doc.id
 
     # -- atualização do estado --------------------------------------------
+    @staticmethod
+    def _corte_cabecalho(doc: Documento) -> int:
+        """Linha a partir da qual começa o conteúdo: pula título, resumo e
+        palavras-chave, que não são fatos do caso."""
+        resumo = 0
+        for i, linha in enumerate(doc.texto.split("\n"), 1):
+            if re.match(r"^\s*(introdu[cç][aã]o|1\.?\s+introdu)", linha, re.I):
+                return i
+            if not resumo and re.match(r"^\s*(resumo|resumen|abstract)", linha, re.I):
+                resumo = i
+        return resumo
+
     def _atualizar(self, doc: Documento) -> None:
+        corte = self._corte_cabecalho(doc) if doc.papel == "A" else 0
         for r in doc.registros:
             chave = _campo_chave(r.campo)
             if chave:
@@ -823,6 +851,8 @@ class Esteira:
 
         if doc.papel == "A":
             for r in doc.registros:
+                if corte and r.local and r.local.linha and r.local.linha <= corte:
+                    continue
                 fid = f"{doc.id}:{normalizar(r.campo)}"
                 if fid not in self.fatos:
                     self.fatos[fid] = Fato(fid, f"{r.campo}: {r.valor}",
@@ -834,11 +864,24 @@ class Esteira:
                     self.fatos[fid] = Fato(fid, a.texto[:160],
                                            termos_de(a.texto, 6), doc.id,
                                            a.local, "condicao")
-            if not doc.registros:
+            if not [r for r in doc.registros
+                    if not (corte and r.local and r.local.linha
+                            and r.local.linha <= corte)]:
+                titulo_norm = normalizar(doc.titulo or "")
                 for tr in sentencas(doc.texto):
                     if len(self.fatos) >= 60:
                         break
                     if len(tr.texto) < 40:
+                        continue
+                    if corte and tr.linha <= corte:
+                        continue
+                    if re.match(r"^\s*(palavras|palabras|keywords|resumo|resumen|"
+                                r"abstract|nota de contribui)", tr.texto, re.I):
+                        continue
+                    if len(tr.texto) < 90 and not tr.texto.rstrip().endswith(
+                            (".", "!", "?", ";", ":")):
+                        continue
+                    if titulo_norm and normalizar(tr.texto) == titulo_norm:
                         continue
                     if not (re.search(r"\d", tr.texto)
                             or len(re.findall(r"\b[A-ZÁÉÍÓÚÂÊÔÃÕÇ]"
@@ -854,7 +897,8 @@ class Esteira:
                 self.fatos[f.id or f"{doc.id}:{len(self.fatos)}"] = f
 
         for a in doc.alegacoes:
-            if a.tipo in ("pedido", "prova", "condicao") and doc.papel in ("A", "B1"):
+            if a.tipo in ("pedido", "prova", "condicao") and (
+                    doc.papel == "A" or doc.papel in CIDADAO):
                 termos = termos_de(a.texto) or (normalizar(a.texto[:40]),)
                 if self._pendencia_repetida(a.tipo, termos):
                     continue
@@ -864,7 +908,7 @@ class Esteira:
                     documento=doc.id, local=a.local, desde=doc.data_documento,
                     prazo_dias=doc.prazo_dias if a.tipo == "pedido" else None))
 
-        if doc.prazo_dias and doc.papel in ("A", "B1"):
+        if doc.prazo_dias and (doc.papel == "A" or doc.papel in CIDADAO):
             self.pendencias.append(Pendencia(
                 id=f"P{len(self.pendencias) + 1:02d}", tipo="resposta",
                 texto=f"resposta a {doc.id} no prazo de {doc.prazo_dias} dias",
@@ -872,7 +916,7 @@ class Esteira:
                 documento=doc.id, local=Local(doc.id, "", None, doc.titulo),
                 desde=doc.data_documento, prazo_dias=doc.prazo_dias))
 
-        if doc.papel in ("B2", "D"):
+        if doc.papel in ESTADO or doc.papel == "D":
             for p in self.pendencias:
                 if p.status != "aberta" or p.documento == doc.id:
                     continue
@@ -1012,14 +1056,27 @@ class Esteira:
                              if a.tipo == "conclusao"]
                     break
         delta = None
-        if doc.papel == "D" and self.fatos:
+        a_ok = any(f.natureza == "campo" for f in self.fatos.values())
+        if doc.papel == "D" and self.fatos and a_ok:
             mencionados = sum(1 for f in self.fatos.values()
                               if self._menciona(doc, f.termos))
             delta = round(1 - mencionados / len(self.fatos), 2)
+        admissivel = any(f.natureza == "campo" for f in self.fatos.values())
+        pares = []
+        for par, (cid, est) in enumerate((("B1", "B2"), ("B3", "B4")), 1):
+            c = [a.texto for d in self.docs + [doc] if d.papel == cid
+                 for a in d.alegacoes if a.tipo in ("pedido", "fato", "condicao")]
+            e = [a.texto for d in self.docs + [doc] if d.papel == est
+                 for a in d.alegacoes if a.tipo in ("fato", "conclusao", "imputacao")]
+            if c or e:
+                pares.append({"par": par, "cidadao": c[-4:], "estado": e[-4:]})
         return {"A": [f.descricao for f in self.fatos.values()][:8],
                 "B1": textos("B1", ("pedido", "fato", "condicao"))[-6:],
                 "B2": textos("B2", ("fato", "conclusao", "imputacao"))[-6:],
-                "D": d_txt[:4], "delta": delta}
+                "B3": textos("B3", ("pedido", "fato", "condicao"))[-4:],
+                "B4": textos("B4", ("fato", "conclusao", "imputacao"))[-4:],
+                "D": d_txt[:4], "delta": delta, "pares": pares,
+                "A_admissivel": admissivel}
 
     def _resumo(self, doc: Documento) -> dict:
         pedidos = [a.texto for a in doc.alegacoes if a.tipo == "pedido"]
@@ -1177,13 +1234,18 @@ class RelatorioDoc:
         f = self.formula
         L.append("")
         L.append("FÓRMULA APLICADA — A + B¹/B₂ = D")
-        for chave in ("A", "B1", "B2", "D"):
+        for chave in ("A", "B1", "B2", "B3", "B4", "D"):
             itens = f.get(chave) or []
-            rotulo = {"A": "A ", "B1": "B¹", "B2": "B₂", "D": "D "}[chave]
+            if not itens:
+                continue
+            rotulo = {"A": "A ", "B1": "B¹", "B2": "B₂",
+                      "B3": "B³", "B4": "B₄", "D": "D "}[chave]
             L.append(f"  {rotulo} ({len(itens)})")
             L.extend(f"     · {i[:150]}" for i in itens)
         if f.get("delta") is not None:
-            L.append(f"  δ = {f['delta']:.2f} — fração de A não endereçada por D")
+            L.append(f"  δ = {f['delta']:.2f} — desvio: fração de A não endereçada por D")
+        elif f.get("A_admissivel") is False:
+            L.append("  A não admissível: sem registro primário, a fórmula não mede desvio")
 
         L.append("")
         if self.achados:
