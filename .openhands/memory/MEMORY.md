@@ -74,3 +74,29 @@
 - Motor só comparava campo rotulado ("Nome: X"). Inicial escreve "nascido em 02/06/1972" e certidão escaneada quebra a tabela no OCR ("Datadenascimento ... 06 | 06 | ... | 1972"). Criado `src/pracinha/pessoas.py` (nome↔nascimento, `mesma_pessoa` tolerante a OCR colado) e detector `CTR-03` em `scanner._contradicao_pessoas`.
 - Ruído de CTR vinha de valor cortado no "|" do OCR e de CPF mascarado: `extrair._limpar_valor` corta no "|" e limita a 80 chars; `scanner._valor_chave` normaliza números; CTR ignora valores com "XXX"; dedupe por (código, campo, valor).
 - Lacuna conhecida: pedido ausente (ex.: prioridade PCD) só é detectado quando existe documento B2/D no caso; e datas em texto corrido não são confrontadas entre peças.
+
+## Modelo de vozes (regra central do método)
+- **B¹ = voz do assistido** (o que ele contou: WhatsApp, relato, declaração).
+- **B₂ = voz institucional** (petição, ofício, parecer — quem redigiu fala ao juízo).
+- Peça da Defensoria é **B₂**, mesmo quando narra a fala do assistido; dentro dela,
+  o trecho antes de "DO PEDIDO" é B¹ e o pedido é B₂.
+- Omissão se mede entre as duas vozes: necessidade dita em B¹ sem pedido em B₂
+  (`vozes.py` + `OMS-06` em `scanner.py`).
+
+## Ambiente
+- `GITHUB_TOKEN` é somente leitura neste sandbox: `git push` retorna 403.
+- Servidor: `PORT=12000 python -u ui/server.py` (sem PORT sobe em 8377).
+
+## Falsos positivos que já mordemos (não repetir)
+- **Sem seção de pedido não há narrativa**: ler a peça inteira como B¹ transformava
+  decisão/ofício em "fala do cidadão". `trechos_do_cidadao` exige o corte do pedido.
+- **Fracionamento**: o lado institucional é o *pedido*, não a peça toda; exigir 2
+  termos do fato (uma palavra comum, "registro", não significa enfrentamento).
+- **ARI-02**: "prazo de 30 dias" é prazo declarado, não intervalo decorrido. Só medir
+  com as duas datas na mesma frase; frase com 300+ caracteres é bloco de OCR, não frase.
+- **CTR-01**: valor com `XXX` não se compara; OCR come espaço ("Joaode Jesus") e a UF
+  ("Guarapuava/PR" = "Guarapuava").
+- **Nome de terceiro**: termo de declaração da polícia traz o nome do *declarante*.
+  Campo dito por declarante/comunicante/solicitante/entrevistado não confronta com o
+  assistido (`_campo_com_sujeito`).
+- Corpus real: 32 → 3 achados depois dessas correções (OMS-06, CTR-03 de data, OMS-03).
