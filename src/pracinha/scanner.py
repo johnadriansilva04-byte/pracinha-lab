@@ -27,6 +27,7 @@ from .destrinchar import destrinchar
 from .macro import NEGA
 from .hipoteses import avaliar as avaliar_hipoteses
 from .manobras import MANOBRAS, Manobra
+from .prova import conferir as conferir_prova
 from .vozes import (ausentes as vozes_ausentes, dividir_peca,
                     e_institucional, necessidades_em, trechos_do_cidadao)
 from .pessoas import data_iso, mesma_pessoa, nome_legivel, pessoas
@@ -391,6 +392,7 @@ class Esteira:
         self.fatos: dict[str, Fato] = {}
         self.pendencias: list[Pendencia] = []
         self.achados: list[Achado] = []
+        self.a_conferir: list[Achado] = []
         self.retificacoes: list[dict] = []
         self._idx: dict[str, list[tuple[Documento, str, Local]]] = {}
         self._pares: set[tuple] = set()
@@ -409,25 +411,31 @@ class Esteira:
     # -- entrada ---------------------------------------------------------
     def processar(self, doc: Documento) -> "RelatorioDoc":
         doc = self._preparar(doc)
+        self._atual = doc
         if any(d.id == doc.id for d in self.docs):
             raise ValueError(f"documento já processado: {doc.id}")
 
         voz = "cidadao" if doc.papel in CIDADAO else "relator"
         dz = destrinchar(doc.texto, voz=voz)
         achados: list[Achado] = []
+        recusados_todos: list[Achado] = []
         feitas: list[str] = []
         trilha: list[dict] = []
         for manobra in MANOBRAS:
             faltando = [e for e in manobra.exige if e not in feitas]
             if faltando:
                 raise RuntimeError(f"manobra {manobra.codigo} exige {faltando}")
-            novos = self._manobrar(manobra.codigo, doc, dz)
+            novos, recusados = self._peneirar(self._manobrar(manobra.codigo, doc, dz))
             achados.extend(novos)
+            recusados_todos.extend(recusados)
             feitas.append(manobra.codigo)
             trilha.append({"codigo": manobra.codigo, "titulo": manobra.titulo,
                            "pergunta": manobra.pergunta,
                            "entrega": manobra.entrega,
-                           "achados": [a.codigo for a in novos]})
+                           "achados": [a.codigo for a in novos],
+                           "recusados": [{"codigo": a.codigo,
+                                          "motivo": a.metadados.get("motivo_prova", "")}
+                                         for a in recusados]})
 
         for a in achados:
             self._n += 1
@@ -448,9 +456,27 @@ class Esteira:
             b1_sugerido=self._b1_sugerido(doc, achados, dz),
             d_paralelo=self._d_paralelo(achados, dz),
             manobras=trilha,
+            a_conferir=[{"codigo": a.codigo, "diz": a.diz,
+                         "motivo": a.metadados.get("motivo_prova", "")}
+                        for a in recusados_todos],
         )
         self.docs.append(doc)
         return rel
+
+    def _peneirar(self, achados: list[Achado]) -> tuple[list[Achado], list[Achado]]:
+        """Portão de prova: o que não se confere no texto não é afirmado."""
+        provados: list[Achado] = []
+        recusados: list[Achado] = []
+        for a in achados:
+            ok, motivo = conferir_prova(a, self)
+            a.metadados["prova"] = "conferida" if ok else "recusada"
+            if ok:
+                provados.append(a)
+            else:
+                a.metadados["motivo_prova"] = motivo
+                self.a_conferir.append(a)
+                recusados.append(a)
+        return provados, recusados
 
     def _manobrar(self, codigo: str, doc: Documento, dz: dict) -> list[Achado]:
         """Executa uma manobra. A ordem e as dependências estão em `manobras.py`."""
@@ -646,7 +672,8 @@ class Esteira:
                 f"{doc.data_documento:%d/%m/%Y}",
                 "o documento registra como ocorrido um fato posterior à própria data; "
                 "a peça não poderia narrar evento que ainda não aconteceu.",
-                origem="declarado", metadados={"campo": "data_fato"}))
+                origem="declarado",
+                metadados={"campo": "data_fato", "prova_tipo": "declarado"}))
 
         for r in doc.registros:
             chave = _campo_chave(r.campo) or ""
@@ -679,7 +706,7 @@ class Esteira:
                     f"o documento é de {doc.data_documento:%d/%m/%Y} e só poderia "
                     f"referir peça anterior; a peça citada é posterior.",
                     confronta=[Local(ref.id, "", None, ref.titulo or ref.tipo)],
-                    metadados={"ref": ref.id}))
+                    metadados={"ref": ref.id, "prova_tipo": "declarado"}))
 
         for secao in self._secoes_de(doc, ("cronolog", "histor", "linha do tempo")):
             ds = [(d, tr) for d, tr in datas(doc.texto) if tr.secao == secao]
@@ -729,7 +756,8 @@ class Esteira:
                     "o mesmo campo aparece com valores diferentes no próprio "
                     "documento, sem retificação.",
                     confronta=[vals[0][1]],
-                    metadados={"campo": chave}))
+                    metadados={"campo": chave, "valor": vals[1][0],
+                               "anterior": vals[0][0]}))
         return out
 
     def _contradicao_externa(self, doc: Documento) -> list[Achado]:
@@ -929,7 +957,9 @@ class Esteira:
                 f"{rotulo} de {p.documento} não aparece nesta peça",
                 f'a peça anterior registrou: "{p.texto[:160]}" — e este documento '
                 "não enfrenta o ponto, sem dizer por que o deixa de fora.",
-                confronta=[p.local], metadados={"pendencia": p.id}))
+                confronta=[p.local],
+                metadados={"pendencia": p.id, "prova_tipo": "ausencia",
+                           "termos_do_fato": p.termos}))
         return out
 
     def _salto_causal(self, doc: Documento, dz: dict) -> list[Achado]:
@@ -1013,7 +1043,8 @@ class Esteira:
                     Local(doc.id, "", 1, titulo), titulo,
                     "o fato declarado no topo do caso não é enfrentado pelo "
                     "documento: ele silencia sobre o registro que deveria conter.",
-                    metadados=dict(base, divergencia=False)))
+                    metadados=dict(base, divergencia=False, prova_tipo="ausencia",
+                                   termos_do_fato=termos)))
         return out
 
     def _generico(self, doc: Documento) -> list[Achado]:
@@ -1058,7 +1089,8 @@ class Esteira:
                         f"decide sobre «{doc.objeto}»",
                         f"o pedido era «{outro.objeto}»; a decisão muda o objeto "
                         "sem declarar que o pedido anterior ficou prejudicado.",
-                        confronta=[Local(outro.id, "", None, outro.objeto)]))
+                        confronta=[Local(outro.id, "", None, outro.objeto)],
+                        metadados={"prova_tipo": "declarado"}))
                     break
 
         for tr in sentencas(doc.texto):
@@ -1687,6 +1719,7 @@ class RelatorioDoc:
     b1_sugerido: list[dict] = field(default_factory=list)
     d_paralelo: dict = field(default_factory=dict)
     manobras: list[dict] = field(default_factory=list)
+    a_conferir: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {"documento": self.documento.to_dict(), "resumo": self.resumo,
@@ -1696,7 +1729,8 @@ class RelatorioDoc:
                 "d_paralelo": self.d_paralelo,
                 "achados": [a.to_dict() for a in self.achados],
                 "ausentes": self.ausentes, "estado": self.estado,
-                "mudancas": self.mudancas, "manobras": self.manobras}
+                "mudancas": self.mudancas, "manobras": self.manobras,
+                "a_conferir": self.a_conferir}
 
     def texto(self) -> str:
         d = self.documento

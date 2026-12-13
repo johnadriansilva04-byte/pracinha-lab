@@ -20,3 +20,4 @@ ui/.env
 
 # contas e sessoes locais
 ui/contas.db
+dados/
