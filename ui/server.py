@@ -374,6 +374,21 @@ class Handler(BaseHTTPRequestHandler):
                 "supabase_key": bool(os.environ.get("SUPABASE_KEY")
                                      or os.environ.get("SUPABASE_SERVICE_KEY")),
             })
+        elif url.path == "/api/grupos":
+            caso = (qs.get("caso") or [""])[0]
+            grupos: dict[str, dict] = {}
+            for d in _cat().listar(caso=caso or None):
+                chave = ((d.get("triagem") or {}).get("tipo")
+                         or d.get("tipo") or "sem tipo")
+                g = grupos.setdefault(chave, {"tipo": chave, "total": 0, "lidos": 0})
+                g["total"] += 1
+                if d.get("status") == "analisado" or d.get("lido"):
+                    g["lidos"] += 1
+            lista = sorted(grupos.values(), key=lambda x: (-x["total"], x["tipo"]))
+            self._json(200, {"caso": caso,
+                             "grupos": lista,
+                             "total": sum(g["total"] for g in lista),
+                             "lidos": sum(g["lidos"] for g in lista)})
         elif url.path == "/api/leituras":
             caso = (qs.get("caso") or [""])[0] or None
             feitas = nuvem.leituras(caso)
@@ -652,6 +667,30 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"documento": linha, "analise": resultado})
             except Exception as e:
                 self._json(400, {"erro": str(e)})
+            return
+
+        if url.path == "/api/grupos/rodar":
+            corpo = self._corpo()
+            bruto = str(corpo.get("caso") or "").strip()
+            caso = _slug(bruto) if bruto else "acervo"
+            tipo = str(corpo.get("tipo") or "").strip()
+            limite = int(corpo.get("limite") or 0)
+            est = _esteira(caso)
+            pendentes = [d for d in _cat().listar(caso=bruto or None)
+                         if d.get("status") != "analisado"]
+            if tipo:
+                pendentes = [d for d in pendentes
+                             if ((d.get("triagem") or {}).get("tipo")
+                                 or d.get("tipo")) == tipo]
+            if limite:
+                pendentes = pendentes[:limite]
+            feitos = analisar_selecionados(_cat(), est, [d["id"] for d in pendentes])
+            _salvar(est)
+            lidos = [f for f in feitos if f.get("doc")]
+            self._json(200, {"caso": caso, "tipo": tipo or "todos",
+                             "lidos": len(lidos),
+                             "achados": sum(f.get("achados") or 0 for f in lidos),
+                             "final": est.resumo_final()})
             return
 
         if url.path == "/api/entrar":

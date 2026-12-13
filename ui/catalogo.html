@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pracinha Lab — biblioteca e catalogador</title>
 <style>
+.pergbox{display:flex;gap:8px;align-items:flex-start}
+.pergbox textarea{flex:1}
+.grupos{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.grupo{border:1px solid var(--ln);border-radius:12px;background:var(--p1);padding:12px 14px;
+display:flex;flex-direction:column;gap:8px}
+.g-top{display:flex;align-items:baseline;gap:8px;font-size:12.5px}
+.g-top b{color:var(--tx)}
+.g-top span{margin-left:auto;font-family:Consolas,monospace;font-size:11px;color:var(--dm)}
+.g-barra{height:3px;background:var(--ln);border-radius:2px;overflow:hidden}
+.g-barra i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--vi))}
+.g-rodar{border:1px solid rgba(34,211,238,.35);background:rgba(34,211,238,.08);
+color:var(--cy);border-radius:8px;padding:7px 10px;font-size:11.5px;font-weight:700}
+.g-rodar:disabled{opacity:.45;color:var(--dm);border-color:var(--ln);background:transparent}
 .leit{display:flex;gap:10px;align-items:baseline;font-size:12px;padding:6px 0;
 border-bottom:1px solid rgba(28,39,64,.5)}
 .leit b{font-family:Consolas,monospace;font-size:11.5px;color:var(--cy);font-weight:600;
@@ -405,29 +418,65 @@ function render() {
         e a linha que sustentaram a classificação. Clique para conferir e corrigir.</div>
       ${grade(pessoais, {}, "Nada triado neste caso. Suba arquivos na recepção.")}`;
   } else if (aba === "leitura") {
-    corpo.innerHTML = `<div class="ptitle" style="margin-top:0">leitura · o que já passou pelo motor</div>
+    corpo.innerHTML = `<div class="ptitle" style="margin-top:0">o que você quer provar</div>
+      <div class="pergbox">
+        <textarea id="perguntaGrupo" rows="2"
+          placeholder="a pergunta que desce para os casos — ex.: provar que o órgão sabia e não agiu">${esc((pesquisa && pesquisa.pergunta) || "")}</textarea>
+        <button class="pri" id="btnPerguntaGrupo">salvar pergunta</button>
+      </div>
+      <div class="ptitle" style="margin-top:16px">grupos deste caso</div>
       <div style="font-size:11.5px;color:var(--dm);margin-bottom:10px">
-        Documento que entrou na estante e ainda não foi lido fica na fila. Quando o motor
-        lê, ele passa para lidos, com a categoria que a triagem apontou e o número de achados.
-        Esse registro vive no Supabase, não no disco da máquina.</div>
-      <div id="painelLeitura" class="vazio">carregando…</div>`;
+        O documento não é lido sozinho: você escolhe o grupo — a categoria — e roda.
+        Cada documento do grupo entra na esteira com a pergunta do caso, e sai
+        categorizado com o papel que a triagem apontou.</div>
+      <div id="painelGrupos" class="vazio">carregando…</div>`;
+    const bp2 = $("#btnPerguntaGrupo");
+    bp2.onclick = async () => {
+      bp2.disabled = true;
+      try {
+        const j = await api("/api/pesquisa",
+          {pergunta: $("#perguntaGrupo").value, fatos: macroFatos});
+        toast(`pergunta distribuída a ${(j.casos || []).length} caso(s)`);
+        await carregar();
+      } catch(e) { toast(e.message, true); }
+      bp2.disabled = false;
+    };
     (async () => {
-      const j = await api("/api/leituras?caso=" + encodeURIComponent(caso()));
-      const lidos = j.leituras || [], fila = j.fila || [];
-      $("#nLeitura").textContent = `(${j.lidos}/${j.lidos + j.pendentes})`;
-      const linhaLido = l => `<div class="leit"><b>${esc(l.doc_id || "")}</b>
-        <span>${esc(l.categoria || "sem categoria")}</span>
-        <span class="ach">${l.achados ? l.achados + " achado(s)" : "limpo"}</span></div>`;
-      const linhaFila = d => `<div class="leit"><b>${esc((d.titulo || d.id).slice(0, 58))}</b>
-        <span>${esc(d.tipo || "")}</span></div>`;
-      $("#painelLeitura").className = "";
-      $("#painelLeitura").innerHTML = `
-        <div class="ptitle">lidos e categorizados · ${j.lidos}</div>
-        ${lidos.length ? lidos.map(linhaLido).join("")
-          : '<div style="font-size:11.5px;color:var(--dm)">nada lido ainda</div>'}
-        <div class="ptitle" style="margin-top:16px">na fila · ${j.pendentes}</div>
-        ${fila.length ? fila.slice(0, 60).map(linhaFila).join("")
-          : '<div style="font-size:11.5px;color:var(--dm)">fila vazia</div>'}`;
+      let j = await api("/api/grupos?caso=" + encodeURIComponent(caso()));
+      let aviso = "";
+      if (!j.total) {
+        const todos = await api("/api/grupos");
+        if (todos.total) {
+          j = todos;
+          aviso = `<div style="font-size:11px;color:var(--yl);margin-bottom:8px">
+            este caso ainda não tem documento — mostrando o acervo inteiro</div>`;
+        }
+      }
+      $("#nLeitura").textContent = `(${j.lidos}/${j.total})`;
+      const card = g => {
+        const pct = g.total ? Math.round((g.lidos / g.total) * 100) : 0;
+        const falta = g.total - g.lidos;
+        return `<div class="grupo">
+          <div class="g-top"><b>${esc(g.tipo)}</b>
+            <span>${g.lidos}/${g.total}</span></div>
+          <div class="g-barra"><i style="width:${pct}%"></i></div>
+          <button class="g-rodar" data-tipo="${esc(g.tipo)}" ${falta ? "" : "disabled"}>
+            ${falta ? `▶ rodar ${falta} pendente(s)` : "grupo em dia"}</button>
+        </div>`;
+      };
+      $("#painelGrupos").className = "grupos";
+      $("#painelGrupos").innerHTML = aviso + (j.grupos.length
+        ? j.grupos.map(card).join("")
+        : '<div style="font-size:11.5px;color:var(--dm)">nenhum documento neste caso</div>');
+      document.querySelectorAll(".g-rodar").forEach(b => b.onclick = async () => {
+        b.disabled = true; b.textContent = "rodando…";
+        try {
+          const r = await api("/api/grupos/rodar",
+            {caso: caso(), tipo: b.dataset.tipo});
+          toast(`${r.tipo}: ${r.lidos} lido(s), ${r.achados} achado(s)`);
+          await carregar();
+        } catch(e) { toast(e.message, true); b.disabled = false; }
+      });
     })();
   } else if (aba === "pessoal") {
     corpo.innerHTML = `<div class="ptitle" style="margin-top:0">biblioteca pessoal · ${esc(caso())}</div>
