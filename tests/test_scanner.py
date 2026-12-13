@@ -69,7 +69,7 @@ class ContradicaoTest(unittest.TestCase):
         est = Esteira("c")
         est.processar(doc(**CERTIDAO))
         rel = est.processar(doc(
-            id="doc_02", tipo="petição", papel="B1", data_documento="2026-06-02",
+            id="doc_02", tipo="petição", papel="B2", data_documento="2026-06-02",
             texto="PETIÇÃO INICIAL\n\nDOS FATOS\n\nData de nascimento: 02/06/1972\n"))
         ctr = [a for a in rel.achados if a.codigo == "CTR-01"]
         self.assertEqual(len(ctr), 1)
@@ -89,7 +89,7 @@ class ContradicaoTest(unittest.TestCase):
         est = Esteira("c")
         est.processar(doc(**CERTIDAO))
         est.processar(doc(
-            id="doc_02", tipo="petição", papel="B1", data_documento="2026-06-02",
+            id="doc_02", tipo="petição", papel="B2", data_documento="2026-06-02",
             texto="PETIÇÃO\n\nData de nascimento: 02/06/1972\n"))
         rel = est.processar(doc(
             id="doc_03", tipo="emenda", papel="B1", data_documento="2026-06-22",
@@ -104,7 +104,7 @@ class ContradicaoTest(unittest.TestCase):
         est = Esteira("c")
         est.processar(doc(**CERTIDAO))
         rel = est.processar(doc(
-            id="doc_02", tipo="petição", papel="B1", data_documento="2026-06-02",
+            id="doc_02", tipo="petição", papel="B2", data_documento="2026-06-02",
             texto=("PETIÇÃO\n\nData de nascimento: 02/06/1972\n\n"
                    "Requer a retificação da data de nascimento.\n")))
         self.assertIn("CTR-01", [a.codigo for a in rel.achados])
@@ -115,7 +115,7 @@ class OmissaoTest(unittest.TestCase):
         est = Esteira("c")
         est.processar(doc(**CERTIDAO))
         est.processar(doc(
-            id="doc_02", tipo="petição", papel="B1", data_documento="2026-06-02",
+            id="doc_02", tipo="petição", papel="B2", data_documento="2026-06-02",
             texto=("PETIÇÃO INICIAL\n\nMaria Aparecida de Souza é pessoa com "
                    "deficiência visual monocular, conforme laudo anexo.\n\n"
                    "DO PEDIDO\n\nRequer a retificação do registro civil de "
@@ -219,7 +219,7 @@ class EstadoTest(unittest.TestCase):
         est = Esteira("caso_teste")
         est.processar(doc(**CERTIDAO))
         est.processar(doc(
-            id="doc_02", tipo="petição", papel="B1", data_documento="2026-06-02",
+            id="doc_02", tipo="petição", papel="B2", data_documento="2026-06-02",
             texto=("PETIÇÃO\n\nMaria Aparecida de Souza é pessoa com deficiência "
                    "visual monocular.\n\nRequer a retificação do registro civil.\n")))
         est.processar(doc(id="doc_03", tipo="decisão", papel="D",
@@ -233,7 +233,9 @@ class EstadoTest(unittest.TestCase):
         final = est.resumo_final()
         self.assertEqual(final["n_documentos"], 3)
         self.assertEqual(final["achados_total"], len(est.achados))
-        self.assertEqual(final["documentos_com_achados"], ["doc_03"])
+        # a peça diz que a assistida tem deficiência visual e não pede
+        # prioridade de tramitação: a omissão nasce junto com a peça
+        self.assertEqual(final["documentos_com_achados"], ["doc_02", "doc_03"])
         self.assertTrue(final["mais_imediatos"])
         self.assertTrue(any(f["fato"] for f in final["fracionamento"]))
 
@@ -438,3 +440,52 @@ class DivergenciaMacroTest(unittest.TestCase):
     def test_silencio_sobre_fato_nao_normativo_e_medio(self):
         achados = self._roda("OFÍCIO\nNada a informar.", tipo="verbete")
         self.assertEqual(achados[0].severidade, "media")
+
+
+class NascimentoDivergenteTest(unittest.TestCase):
+    """O erro que a Defensoria teve de corrigir: duas datas para o mesmo nome."""
+
+    INICIAL = dict(
+        id="doc_01", tipo="petição", papel="B1", titulo="Inicial",
+        data_documento="2026-06-02",
+        texto=("JOÃO DE JESUS DO ROSÁRIO, brasileiro, solteiro, nascido em "
+               "02/06/1972, filho de OSVALDO BAHLS DO ROSÁRIO, propõe ação de "
+               "restauração de registro civil."))
+
+    CERTIDAO = dict(
+        id="doc_02", tipo="certidão", papel="A", titulo="Certidão localizada",
+        data_documento="2026-07-01",
+        texto=("CERTIDAO DE NASCIMENTO | Nome | CRCPN | JOAODEDEUSDOROSARIO | "
+               "-NumerodoCPF | NAO CONSTA | Matricula | 0824950155197510 | "
+               "Dia | -Datadenascimento | Mes | Ano | 06 | 06 | seis de junho "
+               "de um mil novecentos e setenta e dois | 1972"))
+
+    def test_ocr_colado_ainda_casa_o_nome(self):
+        from pracinha.pessoas import mesma_pessoa
+        self.assertTrue(mesma_pessoa("JOÃO DE JESUS DO ROSÁRIO",
+                                     "JOAODEDEUSDOROSARIO"))
+        self.assertFalse(mesma_pessoa("JOHNADRIANDASILVADOROSARIO",
+                                      "JOAODEJESUSDOROSARIO"))
+
+    def test_data_da_certidao_sai_da_tabela(self):
+        from pracinha.pessoas import pessoas
+        achadas = pessoas(self.CERTIDAO["texto"])
+        self.assertEqual([(p["nome"], p["nascimento"]) for p in achadas],
+                         [("JOAODEDEUSDOROSARIO", "06/06/1972")])
+
+    def test_ctr03_aponta_o_documento_que_divergiu(self):
+        est = Esteira("c")
+        est.processar(doc(**self.INICIAL))
+        rel = est.processar(doc(**self.CERTIDAO))
+        ctr = [a for a in rel.achados if a.codigo == "CTR-03"]
+        self.assertEqual(len(ctr), 1)
+        self.assertIn("06/06/1972", ctr[0].diz)
+        self.assertEqual(ctr[0].confronta[0].documento, "doc_01")
+
+    def test_mesma_data_nao_gera_achado(self):
+        est = Esteira("c")
+        est.processar(doc(**self.INICIAL))
+        igual = dict(self.CERTIDAO, texto=self.CERTIDAO["texto"].replace(
+            "| 06 | 06 |", "| 02 | 06 |"))
+        rel = est.processar(doc(**igual))
+        self.assertNotIn("CTR-03", [a.codigo for a in rel.achados])

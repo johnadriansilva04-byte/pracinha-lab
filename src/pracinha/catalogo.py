@@ -50,6 +50,8 @@ SINAIS = {
     "oficio": ("ofício", "oficio", "protocolo", "of. nº", "of. n."),
     "laudo": ("laudo", "perícia", "pericia", "diagnóstico", "diagnostico",
               "cid", "atestado"),
+    "relato": ("whatsapp", "mensagem", "áudio", "audio", "transcrição",
+               "transcricao", "chat", "conversa", "print"),
     "relatorio": ("relatório", "relatorio", "informe", "balanço", "balanco",
                   "prestação de contas", "prestacao de contas"),
     "lei_norma": ("lei nº", "lei n.", "decreto", "portaria", "resolução",
@@ -62,7 +64,10 @@ SINAIS = {
 }
 
 PAPEIS_POR_TIPO = {
-    "decisao": "D", "peticao": "B1", "oficio": "B2", "artigo_cientifico": "A",
+    # peça ao juízo é voz institucional (B₂), mesmo escrita pelo próprio
+    # assistido; o que ele contou fora do processo é B¹
+    "decisao": "D", "peticao": "B2", "oficio": "B2", "artigo_cientifico": "A",
+    "relato": "B1",
     "certidao": "A", "laudo": "A", "relatorio": "A", "lei_norma": "A",
     "noticia": "A", "contrato": "A",
 }
@@ -254,6 +259,22 @@ def triar(nome: str, texto: str, tipo_declarado: Optional[str] = None,
             "tipo": "artigo_cientifico", "termo": m_resumo.group(1).lower(),
             "linha": linha,
             "trecho": (texto.splitlines()[linha - 1] if texto.splitlines() else "")[:160]}
+    # o nome do arquivo diz o que é melhor do que uma palavra solta no corpo:
+    # uma inicial cita "certidão de nascimento" dez vezes e nem por isso é certidão
+    cabeca_nome = normalizar(f"{nome} {titulo}")
+    if re.search(r"whatsapp|mensagem|conversa|audio|print", cabeca_nome):
+        pontos["relato"] = 20
+    if re.search(r"\binicial\b|peti[cç]|requerimento|\bacao\b", cabeca_nome):
+        pontos["peticao"] = pontos.get("peticao", 0) + 14
+    if "certidao" in cabeca_nome:
+        pontos["certidao"] = pontos.get("certidao", 0) + 14
+    # peça ao juízo tem endereçamento e pedido; certidão cita "registro civil"
+    # e "assento" à vontade, então o corpo sozinho não decide
+    corpo_n = normalizar(texto)
+    if (re.search(r"^\s*excelent[íi]ssim", texto, re.I | re.M)
+            or re.search(r"ju[íi]zo de direito|vara de .{0,40}comarca|"
+                         r"\brequerente\b|\brequer a\b", corpo_n)):
+        pontos["peticao"] = max(pontos.get("peticao", 0), 50)
     ordenado = sorted(pontos.items(), key=lambda kv: -kv[1])
     if tipo_declarado:
         tipo = tipo_declarado

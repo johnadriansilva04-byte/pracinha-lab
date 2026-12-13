@@ -35,7 +35,6 @@ BASE = Path(__file__).resolve().parent
 # aplicação escreve (contas, estante, casos) mora em DADOS.
 DADOS = Path(os.environ.get("PRACINHA_DADOS", str(BASE)))
 DADOS.mkdir(parents=True, exist_ok=True)
-CONTAS = Contas(DADOS / "contas.db")
 COOKIE = "pracinha"
 
 
@@ -51,6 +50,8 @@ def _carregar_env(caminho: Path) -> None:
 
 
 _carregar_env(BASE / ".env")
+# contas nascem depois do .env: com Supabase configurado, a conta é a da nuvem
+CONTAS = Contas(DADOS / "contas.db")
 EST_DIR = DADOS / "esteira"
 EXEMPLOS = BASE / "exemplos" / "esteira_exemplos.json"
 ESTEIRAS: dict[str, Esteira] = {}

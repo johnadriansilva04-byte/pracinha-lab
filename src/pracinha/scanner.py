@@ -25,11 +25,19 @@ from typing import Iterable, Optional
 
 from .destrinchar import destrinchar
 from .macro import NEGA
-from .extrair import (CONCLUSAO, CONDICAO, IMPUTACAO, PEDIDO, RETIFICACAO,
+from .hipoteses import avaliar as avaliar_hipoteses
+from .vozes import (ausentes as vozes_ausentes, e_institucional,
+                    necessidades_em, trechos_do_cidadao)
+from .pessoas import data_iso, mesma_pessoa, nome_legivel, pessoas
+from .extrair import (limpar_leitura, rotulo_legivel, CONCLUSAO, CONDICAO, IMPUTACAO, PEDIDO, RETIFICACAO,
                       Trecho, contem, datas, duracoes, entidades, idades,
                       normalizar, numeros, parse_data, dispositivos, rotulos,
                       sentencas, tem_especificidade, termos_de,
                       temas as temas_texto, valores)
+
+# Endereço e telefone identificam o balcão que preencheu o formulário, não a
+# pessoa auditada: comparar CEP entre repartições só produz falso positivo.
+CAMPOS_DO_ORGAO = {"cep", "endereco", "telefone", "email", "orgao expedidor"}
 
 PADROES = {
     "CRO": "cronologia impossível",
@@ -69,6 +77,9 @@ class Local:
     secao: str = ""
     linha: Optional[int] = None
     trecho: str = ""
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "trecho", limpar_leitura(self.trecho)[:180])
 
     def __str__(self) -> str:
         onde = self.documento
@@ -294,7 +305,11 @@ def _campo_chave(campo: str) -> Optional[str]:
 
 def _valor_chave(valor: str) -> str:
     d = parse_data(valor)
-    return f"data:{d.isoformat()}" if d else normalizar(valor)
+    if d:
+        return f"data:{d.isoformat()}"
+    limpo = normalizar(valor)
+    # máscara de OCR e pontuação de CPF/CEP/matrícula não mudam o dado
+    return re.sub(r"[^0-9a-z]", "", limpo) if re.fullmatch(r"[\d\s.\-/()]{6,}", valor.strip()) else limpo
 
 
 def _contem_valor(texto_norm: str, valor: str) -> bool:
@@ -325,7 +340,7 @@ def inferir_papel(tipo: str, titulo: str, autor: str, texto: str) -> Optional[st
     institucional = any(m in autor_n for m in (
         "ministerio", "secretaria", "departamento", "instituto", "tribunal",
         "vara", "juizo", "prefeitura", "governo", "universidade", "comissao",
-        "conselho", "defensoria", "procuradoria"))
+        "conselho", "defensoria", "procuradoria")) or e_institucional(texto)
 
     if n_dec and any(m in tipo_n or m in titulo_n for m in
                      ("decis", "despacho", "sentenca", "acordao", "julgado")):
@@ -359,6 +374,11 @@ class Esteira:
         self._n = 0
         self._corpus_institucional = ""
         self.fatos_macro: list[dict] = []
+        self.voz_cidadao: dict[str, dict] = {}
+        self._pedidos_b2 = ""
+        self._b2_principal: Optional[str] = None
+        self._b2_titulo = ""
+        self._oms06: dict[str, Achado] = {}
         self.aprovado: bool = False
         self.nota: str = ""
         self.revisoes: int = 0
@@ -380,6 +400,8 @@ class Esteira:
         achados += self._aritmetica(doc)
         achados += self._salto_causal(doc, dz)
         achados += self._fato_macro(doc)
+        self._colher_voz(doc)
+        achados += self._pedido_ausente(doc)
 
         for a in achados:
             self._n += 1
@@ -625,12 +647,13 @@ class Esteira:
 
     def _contradicao(self, doc: Documento) -> list[Achado]:
         out: list[Achado] = []
+        vistos: set[tuple] = set()
 
         # dentro do próprio documento
         por_campo: dict[str, list[tuple[str, Local]]] = {}
         for r in doc.registros:
             chave = _campo_chave(r.campo)
-            if chave:
+            if chave and chave not in CAMPOS_DO_ORGAO:
                 por_campo.setdefault(chave, []).append((r.valor, r.local))
         for chave, itens in por_campo.items():
             distintos = {}
@@ -638,9 +661,12 @@ class Esteira:
                 distintos.setdefault(_valor_chave(valor), (valor, local))
             if len(distintos) > 1:
                 vals = list(distintos.values())
+                if ("CTR-02", chave, _valor_chave(vals[1][0])) in vistos:
+                    continue
+                vistos.add(("CTR-02", chave, _valor_chave(vals[1][0])))
                 out.append(Achado(
                     0, "CTR-02", "CTR", "alta",
-                    vals[1][1], f"{chave} = {vals[1][0]}",
+                    vals[1][1], f"{rotulo_legivel(chave)}: {limpar_leitura(vals[1][0])}",
                     "o mesmo campo aparece com valores diferentes no próprio "
                     "documento, sem retificação.",
                     confronta=[vals[0][1]],
@@ -649,7 +675,7 @@ class Esteira:
         # entre documentos
         for r in doc.registros:
             chave = _campo_chave(r.campo)
-            if not chave:
+            if not chave or chave in CAMPOS_DO_ORGAO:
                 continue
             for outro, valor_ant, local_ant in self._idx.get(chave, []):
                 if outro.id == doc.id:
@@ -660,9 +686,14 @@ class Esteira:
                        _valor_chave(r.valor))
                 if par in self._pares:
                     continue
+                if "XXX" in valor_ant.upper() or "XXX" in r.valor.upper():
+                    continue
                 if self._retificado(doc, chave, valor_ant):
                     continue
                 self._pares.add(par)
+                if (codigo_par := ("CTR-01", chave, _valor_chave(r.valor))) in vistos:
+                    continue
+                vistos.add(codigo_par)
                 sim = difflib.SequenceMatcher(
                     None, normalizar(valor_ant), normalizar(r.valor)).ratio()
                 numerico = bool(re.search(r"\d", r.valor)) or parse_data(r.valor) is not None
@@ -685,10 +716,108 @@ class Esteira:
                                               "retificação; confirmar se é o mesmo sujeito.")
                 out.append(Achado(
                     0, "CTR-01", "CTR", grave,
-                    r.local, f"{r.campo} = {r.valor}",
+                    r.local, f"{rotulo_legivel(r.campo)}: {limpar_leitura(r.valor)}",
                     motivo, confronta=[local_ant],
                     metadados={"campo": chave, "valor": r.valor,
                                "anterior": valor_ant}))
+
+        out.extend(self._contradicao_pessoas(doc))
+        return out
+
+    def _contradicao_pessoas(self, doc: Documento) -> list[Achado]:
+        """Mesmo nome, dois nascimentos: o dado que não fecha entre as peças."""
+        out: list[Achado] = []
+        atuais = pessoas(doc.texto)
+        if not atuais:
+            return out
+        for anterior in self.docs:
+            if anterior.id == doc.id:
+                continue
+            for pa in pessoas(anterior.texto):
+                for pb in atuais:
+                    if not mesma_pessoa(pa["nome"], pb["nome"]):
+                        continue
+                    if data_iso(pa["nascimento"]) == data_iso(pb["nascimento"]):
+                        continue
+                    par = ("nasc", pa["nascimento"], pb["nascimento"],
+                           anterior.id, doc.id)
+                    if par in self._pares:
+                        continue
+                    self._pares.add(par)
+                    nome = nome_legivel(pa["nome"], pb["nome"])
+                    out.append(Achado(
+                        0, "CTR-03", "CTR", "alta",
+                        Local(doc.id, "", pb["linha"], pb["trecho"]),
+                        f"Data de nascimento: {pb['nascimento']} — {nome}",
+                        f"o mesmo nome consta em {anterior.id} com nascimento em "
+                        f"{pa['nascimento']}. Duas datas para a mesma pessoa, sem "
+                        "retificação formal nos autos.",
+                        confronta=[Local(anterior.id, "", pa["linha"], pa["trecho"])],
+                        metadados={"campo": "nascimento", "valor": pb["nascimento"],
+                                   "anterior": pa["nascimento"],
+                                   "nome": nome}))
+        return out
+
+    def _colher_voz(self, doc: Documento) -> None:
+        """Guarda o que o assistido declarou e o que a peça reproduziu dele."""
+        if doc.papel in CIDADAO:
+            trechos = [{"texto": doc.texto, "linha": None, "origem": "assistido"}]
+        elif doc.papel == "A":
+            trechos = [{"texto": doc.texto, "linha": None, "origem": "registro"}]
+        else:
+            trechos = [{**t, "origem": "peca"} for t in trechos_do_cidadao(doc.texto)]
+            trechos.append({"texto": doc.texto, "linha": None, "origem": "peca"})
+        for tr in trechos:
+            for n in necessidades_em(tr["texto"]):
+                atual = self.voz_cidadao.get(n["id"])
+                if atual and atual.get("origem") == "assistido":
+                    continue
+                if atual and tr["origem"] != "assistido":
+                    continue
+                self.voz_cidadao[n["id"]] = {
+                    "documento": doc.id, "linha": n["linha"] or tr["linha"],
+                    "origem": tr["origem"],
+                    "necessidades": [n]}
+
+    def _pedido_ausente(self, doc: Documento) -> list[Achado]:
+        """O assistido disse o que precisava e a peça não pediu isso ao juízo."""
+        out: list[Achado] = []
+        if doc.papel in ("B2", "D"):
+            self._pedidos_b2 += " " + normalizar(doc.texto)
+            if not self._b2_principal:
+                self._b2_principal = doc.id
+                self._b2_titulo = doc.titulo or doc.tipo
+        if not self._pedidos_b2 or not self.voz_cidadao:
+            return out
+        relatos = list(self.voz_cidadao.values())
+        for a in vozes_ausentes(relatos, self._pedidos_b2):
+            alta = a.get("origem") == "assistido"
+            anterior = self._oms06.get(a["id"])
+            if anterior is not None:
+                # o próprio assistido confirmou a necessidade: o indício sobe
+                if alta and anterior.severidade != "alta":
+                    anterior.severidade = "alta"
+                    anterior.local = Local(a["documento"], "", a.get("linha"),
+                                           a.get("relato") or "")
+                    anterior.porque = (
+                        f'o próprio assistido registra "'
+                        f'{limpar_leitura(a.get("relato") or "")[:120]}"; a peça '
+                        f"{self._b2_principal} ({self._b2_titulo}) não contém "
+                        f"pedido de {a['rotulo']}.")
+                continue
+            self._oms06[a["id"]] = None  # reserva antes de montar o achado
+            out.append(Achado(
+                0, "OMS-06", "OMS", "alta" if alta else "media",
+                Local(a["documento"], "", a.get("linha"), a.get("relato") or ""),
+                f"{a['rotulo']}: dito pelo assistido e não pedido na peça",
+                f'o relato registra "{limpar_leitura(a.get("relato") or "")[:120]}"; '
+                f"a peça {self._b2_principal} ({self._b2_titulo}) não contém pedido "
+                f"de {a['rotulo']} — a necessidade entrou nos autos e não foi "
+                "levada ao juízo.",
+                confronta=[Local(self._b2_principal or "", "", None,
+                                 self._b2_titulo)],
+                metadados={"necessidade": a["id"], "origem": a.get("origem")}))
+            self._oms06[a["id"]] = out[-1]
         return out
 
     def _omissao(self, doc: Documento) -> list[Achado]:
@@ -701,6 +830,9 @@ class Esteira:
         for p in self.pendencias:
             if p.status != "aberta" or p.documento == doc.id:
                 continue
+            # duas peças ao juízo não precisam repetir o mesmo pedido: omissão
+            # só se mede contra registro (A) ou contra a voz do assistido (B¹)
+            origem = next((d for d in self.docs if d.id == p.documento), None)
             if p.tipo == "resposta":
                 if not (p.desde and doc.data_documento and p.prazo_dias):
                     continue
@@ -716,6 +848,12 @@ class Esteira:
                         confronta=[p.local]))
                 continue
             if self._menciona(doc, p.termos):
+                continue
+            # relato do assistido não vira omissão genérica: quem mede a
+            # distância entre a voz dele e a peça é o OMS-06
+            if origem is not None and origem.papel in CIDADAO:
+                continue
+            if doc.papel == "B2" and origem is not None and origem.papel == "B2":
                 continue
             rotulo = {"pedido": "pedido", "prova": "prova",
                       "condicao": "condição"}.get(p.tipo, p.tipo)
@@ -818,8 +956,13 @@ class Esteira:
         out: list[Achado] = []
         if doc.papel not in ESTADO and doc.papel != "D":
             return out
+        FECHO = ("pede deferimento", "termos em que pede", "nestes termos",
+                 "espera deferimento", "requer o deferimento",
+                 "aguarda deferimento")
         for a in doc.alegacoes:
             if a.tipo not in ("conclusao", "imputacao"):
+                continue
+            if any(f in normalizar(a.texto) for f in FECHO):
                 continue
             if a.especifico is True:
                 continue
@@ -936,11 +1079,13 @@ class Esteira:
             na_frase = [d for d, t in ds if t.linha == tr.linha]
             if not na_frase:
                 continue
+            # o início do prazo tem de estar logo acima: em print de celular o
+            # "prazo de 30 dias" aparece longe de qualquer data de verdade
             anteriores = [d for d, t in por_secao.get(tr.secao, [])
-                          if t.linha < tr.linha]
+                          if t.linha and tr.linha and 0 < tr.linha - t.linha <= 3]
             if not anteriores:
                 continue
-            alvo, referencia = na_frase[0], max(anteriores)
+            alvo, referencia = max(na_frase), max(anteriores)
             diff = abs((alvo - referencia).days)
             tolerancia = max(3, int(qtd * 0.12))
             if abs(diff - qtd) > tolerancia:
@@ -1070,8 +1215,10 @@ class Esteira:
                 self.fatos[f.id or f"{doc.id}:{len(self.fatos)}"] = f
 
         for a in doc.alegacoes:
+            # pedido em peça ao juízo (B₂) também é pendência: alguém tem de
+            # responder por ele
             if a.tipo in ("pedido", "prova", "condicao") and (
-                    doc.papel == "A" or doc.papel in CIDADAO):
+                    doc.papel in ("A", "B2") or doc.papel in CIDADAO):
                 termos = termos_de(a.texto) or (normalizar(a.texto[:40]),)
                 if self._pendencia_repetida(a.tipo, termos):
                     continue
@@ -1081,7 +1228,8 @@ class Esteira:
                     documento=doc.id, local=a.local, desde=doc.data_documento,
                     prazo_dias=doc.prazo_dias if a.tipo == "pedido" else None))
 
-        if doc.prazo_dias and (doc.papel == "A" or doc.papel in CIDADAO):
+        if doc.prazo_dias and (doc.papel in ("A", "B2")
+                               or doc.papel in CIDADAO):
             self.pendencias.append(Pendencia(
                 id=f"P{len(self.pendencias) + 1:02d}", tipo="resposta",
                 texto=f"resposta a {doc.id} no prazo de {doc.prazo_dias} dias",
@@ -1121,6 +1269,16 @@ class Esteira:
         alvo = doc.metadados.get("_norm", "")
         return any(t and len(t) >= 4 and t in alvo for t in termos)
 
+    def _voz_do_cidadao(self, doc: Documento, termos: Iterable[str]) -> bool:
+        """O fato aparece na boca do assistido (relato ou narrativa da peça)."""
+        if doc.papel in CIDADAO:
+            return self._menciona(doc, termos)
+        for tr in trechos_do_cidadao(doc.texto):
+            alvo = normalizar(tr["texto"])
+            if any(t and len(t) >= 4 and t in alvo for t in termos):
+                return True
+        return False
+
     def _ausentes(self, doc: Documento) -> list[dict]:
         """Fato invocado pela parte que a peça institucional não menciona.
 
@@ -1131,7 +1289,7 @@ class Esteira:
             return []
         invocados = [f for f in self.fatos.values()
                      if f.natureza == "campo"
-                     and any(d.papel == "B1" and self._menciona(d, f.termos)
+                     and any(self._voz_do_cidadao(d, f.termos)
                              for d in self.docs)]
         return [{"fato": f.descricao, "documento": f.documento,
                  "local": f.local.to_dict() if f.local else None}
@@ -1142,7 +1300,7 @@ class Esteira:
         linhas, so_parte = [], []
         for f in self.fatos.values():
             parte = [d.id for d in self.docs
-                     if d.papel == "B1" and self._menciona(d, f.termos)]
+                     if self._voz_do_cidadao(d, f.termos)]
             inst = [d.id for d in self.docs
                     if d.papel in ("B2", "D") and self._menciona(d, f.termos)]
             linha = {"fato": f.descricao, "origem": f.documento,
@@ -1377,6 +1535,7 @@ class Esteira:
             "achados_por_padrao": por_padrao,
             "achados_por_severidade": por_sev,
             "documentos_com_achados": docs_com,
+            "hipoteses": avaliar_hipoteses(self.achados),
             "abertos": sum(1 for a in self.achados if a.status == "aberto"),
             "resolvidos": sum(1 for a in self.achados if a.status == "resolvido"),
             "pendencias_abertas": len([p for p in self.pendencias

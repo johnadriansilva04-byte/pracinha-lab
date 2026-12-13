@@ -55,7 +55,8 @@ class TriagemTest(unittest.TestCase):
     def test_peticao(self):
         t = triar("peticao.txt", PETICAO)
         self.assertEqual(t["tipo_sugerido"], "peticao")
-        self.assertEqual(t["papel_sugerido"], "B1")
+        # peça ao juízo é voz institucional (B₂); B¹ é o que o assistido contou
+        self.assertEqual(t["papel_sugerido"], "B2")
 
     def test_certidao(self):
         t = triar("certidao.txt", CERTIDAO)

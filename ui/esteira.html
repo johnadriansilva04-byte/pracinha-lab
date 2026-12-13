@@ -80,7 +80,7 @@ font-size:7.5px;font-family:Consolas,monospace;color:var(--dm)}
 .mini.B2{border-color:rgba(167,139,250,.55)}.mini.D{border-color:rgba(251,146,60,.55)}
 .mini.done{opacity:.15}
 .mini.atual{opacity:1;box-shadow:0 0 16px rgba(34,211,238,.4);transform:scale(1.08)}
-.motor{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+.motor{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
 min-height:0;gap:clamp(10px,2.2vh,26px)}
 /* vida no palco */
 .scan{overflow:hidden}
@@ -140,7 +140,9 @@ display:flex;flex-direction:column;justify-content:center;gap:6px}
 letter-spacing:.1em}
 .delta b{font-family:Consolas,monospace;font-size:clamp(20px,2.4vw,34px);color:var(--rd);
 display:block;margin-top:4px}
-.leitura-motor{display:flex;flex-direction:column;gap:7px;align-items:center;min-height:0}
+.leitura-motor{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;align-items:center;min-height:0}
+.leitura-motor .legendas{display:flex;flex-direction:column;gap:3px;align-items:center}
+.leitura-motor .legenda{font-size:11.5px;padding:2px 9px}
 .doc-atual{display:flex;align-items:center;gap:9px;font-family:Consolas,monospace;
 font-size:11.5px;color:var(--cy)}
 .pilha{width:18px;height:24px;border-radius:3px;border:1px solid var(--cy);
@@ -157,7 +159,7 @@ animation:entrar .2s ease}
 .legenda.saindo{opacity:0;transform:translateY(-6px);transition:.25s}
 @keyframes entrar{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes pisca{0%,50%{opacity:1}51%,100%{opacity:0}}
-.prateleira{border-top:1px solid var(--ln);padding-top:7px;display:flex;align-items:center;
+.prateleira{flex:0 0 auto;border-top:1px solid var(--ln);padding-top:5px;display:flex;align-items:center;
 gap:10px;flex-wrap:wrap}
 .pilulas{display:flex;gap:6px;flex-wrap:wrap}
 .pilula{font-family:Consolas,monospace;font-size:10px;padding:4px 9px;border-radius:20px;
@@ -237,6 +239,44 @@ border-radius:8px;padding:10px 12px;margin-top:8px}
 .bar .fill{height:100%;border-radius:4px;background:var(--cy)}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gn);
 color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5px;display:none;z-index:60}
+
+/* o rosto que conduz a esteira */
+.rosto{flex:0 0 auto;height:29vh;min-height:196px;display:flex;flex-direction:column;
+align-items:center;justify-content:center;gap:14px;position:relative}
+.rosto .cara{position:relative;width:min(560px,92vw);display:flex;flex-direction:column;
+align-items:center;gap:clamp(10px,2.2vh,26px);
+opacity:0;transform:translateY(18px) scale(.94);filter:blur(6px);
+transition:opacity .9s ease,transform .9s ease,filter .9s ease}
+.rosto.on .cara{opacity:1;transform:none;filter:none}
+.olhos{display:flex;gap:clamp(38px,9vw,120px)}
+.olho{width:clamp(64px,9vw,120px);height:clamp(38px,5.2vw,70px);border-radius:50%;
+background:radial-gradient(circle at 50% 45%,#ff5a5a 0%,#e11d1d 42%,#6d0505 78%,#2a0202 100%);
+box-shadow:0 0 26px 6px rgba(225,29,29,.55),0 0 70px 22px rgba(225,29,29,.18),
+inset 0 0 18px rgba(0,0,0,.65);animation:pisca 6.5s infinite}
+.olho:nth-child(2){animation-delay:.35s}
+@keyframes pisca{0%,92%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}
+96%{transform:scaleY(1)}}
+.boca{width:clamp(120px,17vw,230px);height:clamp(18px,2.4vw,30px);border-radius:14px;
+background:linear-gradient(180deg,#38bdf8,#0ea5e9 55%,#0369a1);
+box-shadow:0 0 24px 5px rgba(14,165,233,.5),inset 0 3px 10px rgba(0,0,0,.4);
+transition:height .09s ease,width .09s ease;transform-origin:center}
+.rosto.falando .boca{animation:fala .28s infinite alternate}
+@keyframes fala{from{height:clamp(14px,2vw,24px);width:clamp(120px,17vw,230px)}
+to{height:clamp(34px,4.6vw,60px);width:clamp(140px,19vw,260px)}}
+.rosto .sub{max-width:min(760px,92vw);text-align:center;font-size:clamp(13px,1.5vw,17px);
+line-height:1.45;color:var(--tx);min-height:2.6em;opacity:0;transition:opacity .25s}
+.rosto .sub.on{opacity:1}
+.rosto .sub b{color:var(--cy)}
+.mic-btn{position:absolute;right:8px;bottom:2px;display:flex;align-items:center;gap:7px;
+font-size:11px;padding:7px 12px;border-radius:22px;border:1px solid var(--ln);
+background:rgba(13,18,32,.85);color:var(--dm)}
+.mic-btn:hover{border-color:var(--cy);color:var(--cy)}
+.mic-btn .mic-ico{font-size:14px;line-height:1}
+.mic-btn.ouvindo{border-color:var(--rd);color:var(--rd);
+animation:escuta 1.1s infinite}
+.mic-btn.ouvindo .mic-ico{filter:drop-shadow(0 0 8px rgba(248,113,113,.9))}
+@keyframes escuta{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,.45)}
+50%{box-shadow:0 0 0 9px rgba(248,113,113,0)}}
 </style>
 </head>
 <body>
@@ -302,6 +342,16 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
     <button id="scanSair">sair · esc</button>
   </div>
 
+  <div class="rosto" id="rosto">
+    <div class="cara">
+      <div class="olhos"><div class="olho"></div><div class="olho"></div></div>
+      <div class="boca"></div>
+    </div>
+    <div class="sub" id="subRosto"></div>
+    <button class="mic-btn" id="btnMic" title="clique e fale: ele escuta e responde">
+      <span class="mic-ico">🎙</span><span class="mic-rot">falar</span>
+    </button>
+  </div>
   <div class="motor">
     <div class="motor-cap">a fórmula do caso · cada documento entra no seu lugar</div>
     <div class="fx-linha">
@@ -352,6 +402,7 @@ const PAD = {CRO:"cronologia",CTR:"contradição",OMS:"omissão",GEN:"genérica"
              DES:"desvio",ARI:"aritmética",AUS:"ausente",
              MAC:"não enfrenta o fato declarado"};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+montarMic();
 
 let FILA = [], FILA_I = 0;
 let estado = null;
@@ -442,6 +493,7 @@ function abrirMotor() {
   MOTOR.aberto = true; MOTOR.parar = false;
   $("#scan").classList.add("on");
   document.body.style.overflow = "hidden";
+  entrarEmCena();
 }
 
 function fecharMotor() {
@@ -493,6 +545,7 @@ function entrarNoSlot(doc, rel) {
   const delta = rel.formula ? rel.formula.delta : null;
   if (delta != null) $("#deltaVal").textContent = Number(delta).toFixed(2);
   MOTOR.conta += 1;
+  MOTOR.ultimo = {id: doc.id, achados: rel.achados || []};
   $("#scanMeta").textContent = `${MOTOR.conta} documento(s) · ${caso()}`;
 }
 
@@ -521,6 +574,120 @@ async function digitar(el, texto) {
   for (const ch of texto) { el.textContent += ch; await sleep(7); }
 }
 
+
+// -- o rosto: fala o que sai da bola, e responde quando perguntam -----------
+let VOZ = null;
+try {
+  const vs = speechSynthesis.getVoices();
+  VOZ = vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null;
+} catch (e) { VOZ = null; }
+
+function falar(texto, ms) {
+  const r = $("#rosto"), sub = $("#subRosto");
+  const linha = String(texto || "").replace(/\s+/g, " ").trim();
+  if (!linha) return;
+  sub.textContent = linha; sub.classList.add("on");
+  r.classList.add("falando");
+  const dur = ms || Math.min(5200, 900 + linha.length * 38);
+  clearTimeout(r._fala);
+  r._fala = setTimeout(() => r.classList.remove("falando"), dur);
+  try {
+    if (window.speechSynthesis && !window._mudo) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(linha);
+      u.lang = "pt-BR"; u.rate = 1.03; u.pitch = .85;
+      if (VOZ) u.voice = VOZ;
+      speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+
+async function entrarEmCena() {
+  const r = $("#rosto");
+  r.classList.remove("on"); $("#subRosto").classList.remove("on");
+  await sleep(120);
+  r.classList.add("on");
+  await sleep(700);
+  falar("Vamos começar aplicando o método pracinha: A mais B¹ sobre B₂ igual a D.", 3400);
+  await sleep(2400);
+  falar("Cada documento entra na esteira e a gente vê o que sobra.", 2600);
+}
+
+function responder(pergunta) {
+  const q = (pergunta || "").toLowerCase();
+  const total = (estado && estado.documentos) ? estado.documentos.length : 0;
+  const achados = (estado && estado.achados) ? estado.achados.length : 0;
+  const porPadrao = {};
+  ((estado && estado.achados) || []).forEach(a => {
+    porPadrao[a.codigo.slice(0,3)] = (porPadrao[a.codigo.slice(0,3)] || 0) + 1;
+  });
+  const lista = Object.entries(porPadrao).map(([k,n]) => `${PAD[k] || k} ${n}`).join(", ");
+  const ultimo = MOTOR.ultimo;
+  if (/quant|quanto|número|numero|total/.test(q))
+    return `Já li ${total} documento(s) e marquei ${achados} vício(s).`;
+  if (/vício|vicio|achado|erro|problema|b\.?o/.test(q))
+    return achados ? `Os vícios até agora: ${lista}.` : "Até agora não localizei vício.";
+  if (/último|ultimo|agora|atual|documento/.test(q) && ultimo)
+    return `O último foi ${ultimo.id}: ${(ultimo.achados||[]).length} vício(s).`;
+  if (/método|metodo|fórmula|formula|como funciona/.test(q))
+    return "A é o registro primário, B¹ é o que a parte disse, B₂ é o que a instituição respondeu, D é a decisão. O que sobra de A sem resposta é o δ.";
+  if (/próximo|proximo|falta/.test(q))
+    return `${Math.max(0, FILA.length - FILA_I)} documento(s) ainda na fila.`;
+  if (/fazendo|faz|acontecendo|andamento|etapa/.test(q)) {
+    const d = MOTOR.ultimo;
+    const fila = Math.max(0, FILA.length - FILA_I);
+    return d
+      ? `Estou no ${d.id}: li, classifiquei e marquei ${(d.achados||[]).length} vício(s). Restam ${fila} na fila.`
+      : `Estou começando: ${total} documento(s) na esteira, ${fila} na fila.`;
+  }
+  if (/achou|encontrou|achando|conclui|resultado/.test(q))
+    return achados ? `Até aqui: ${lista}. Nada disso é sentença — é indício para conferir.`
+                   : "Até aqui nada localizado. Documento limpo também é resultado.";
+  if (/dolo|má-fé|ma-fé|má fé/.test(q))
+    return "Dolo eu não afirmo: marco indício. Quem diz se houve intenção é a apuração, não o documento.";
+  return `Ainda não tenho isso. Sei dizer quantos documentos li (${total}), quantos vícios marquei (${achados}) e o que o último documento trouxe.`;
+}
+
+function ouvir() {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = $("#btnMic");
+  if (!Rec) {
+    falar("Este navegador não deixa eu ouvir. No Chrome eu escuto.");
+    return;
+  }
+  if (btn.classList.contains("ouvindo")) { btn._rec && btn._rec.stop(); return; }
+  const rec = new Rec();
+  btn._rec = rec;
+  rec.lang = "pt-BR";
+  rec.interimResults = true;
+  rec.continuous = false;
+  let dito = "";
+  btn.classList.add("ouvindo");
+  falar("Pode falar, eu escuto.", 1600);
+  rec.onresult = ev => {
+    dito = [...ev.results].map(r => r[0].transcript).join(" ").trim();
+    if (ev.results[ev.results.length - 1].isFinal) $("#subRosto").textContent = `ouvi: ${dito}`;
+  };
+  rec.onerror = () => {
+    btn.classList.remove("ouvindo");
+    falar("Não consegui te ouvir agora.");
+  };
+  rec.onend = () => {
+    btn.classList.remove("ouvindo");
+    if (!dito) return;
+    const resposta = responder(dito);
+    const log = document.createElement("div");
+    log.className = "legenda";
+    log.textContent = `você · ${dito}`;
+    $("#legendas").appendChild(log);
+    falar(resposta);
+  };
+  rec.start();
+}
+
+function montarMic() {
+  $("#btnMic").onclick = ouvir;
+}
 async function playScan(doc, rel, indice) {
   if (indice === undefined) { FILA = [{id: doc.id, papel: doc.papel}]; FILA_I = 0; }
   else FILA_I = indice;
@@ -547,6 +714,7 @@ async function playScan(doc, rel, indice) {
     div.className = "legenda";
     box.appendChild(div);
     await digitar(div, linha);
+    falar(linha);
     await sleep(170);
     [...box.children].slice(0, -1).forEach(x => {
       if (!x.classList.contains("saindo")) {

@@ -67,3 +67,10 @@
 - Ao rodar a esteira, `analisar_selecionados` chama `nuvem.registrar_leitura` — é isso que move o documento da fila para lidos.
 - **Modelo correto do produto (corrigido pelo dono)**: a leitura NÃO é documento por documento. O fluxo é macro (pergunta "o que você quer provar") → a pergunta desce para os casos → o usuário escolhe um **grupo** (categoria) e roda o grupo inteiro → os documentos saem categorizados por terem passado pelo fluxo junto. Cada caso pode ter quantos documentos quiser.
 - Endpoints: `GET /api/grupos?caso=` (categorias com total/lidos) e `POST /api/grupos/rodar {caso,tipo,limite}`. Caso vazio = acervo inteiro (esteira "acervo"). Aba "grupos" em `ui/catalogo.html` com cartões e barra de progresso.
+
+## Caso civil (retificação de registro) — o que o teste provou
+- Login que "não conferia" era ordem de inicialização: `CONTAS = Contas(...)` era criado ANTES de `_carregar_env(ui/.env)`, então caía em SQLite vazio. Corrigido em `ui/server.py` (CONTAS nasce depois do .env). Senha do dono confere em PBKDF2 120k.
+- 21 dos 26 documentos do caso chegaram sem texto (19 JPEG de WhatsApp + 2 PDFs escaneados). OCR instalado via `sudo apt-get install tesseract-ocr tesseract-ocr-por poppler-utils`; Pillow via pip (necessário para `ocr._preparar`). Releitura em massa grava `documentos.texto`.
+- Motor só comparava campo rotulado ("Nome: X"). Inicial escreve "nascido em 02/06/1972" e certidão escaneada quebra a tabela no OCR ("Datadenascimento ... 06 | 06 | ... | 1972"). Criado `src/pracinha/pessoas.py` (nome↔nascimento, `mesma_pessoa` tolerante a OCR colado) e detector `CTR-03` em `scanner._contradicao_pessoas`.
+- Ruído de CTR vinha de valor cortado no "|" do OCR e de CPF mascarado: `extrair._limpar_valor` corta no "|" e limita a 80 chars; `scanner._valor_chave` normaliza números; CTR ignora valores com "XXX"; dedupe por (código, campo, valor).
+- Lacuna conhecida: pedido ausente (ex.: prioridade PCD) só é detectado quando existe documento B2/D no caso; e datas em texto corrido não são confrontadas entre peças.

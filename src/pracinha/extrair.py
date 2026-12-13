@@ -177,8 +177,39 @@ def valores(texto: str) -> list[tuple[str, Trecho]]:
             for m in _RE_VALOR.finditer(tr.texto)]
 
 
+ROTULOS_LEGIVEIS = {
+    "nome": "Nome", "nomecompleto": "Nome completo", "nomecivil": "Nome civil",
+    "datanascimento": "Data de nascimento", "datadenascimento": "Data de nascimento",
+    "nascimento": "Data de nascimento", "dt naseimento": "Data de nascimento",
+    "dt nascimento": "Data de nascimento", "naseimento": "Data de nascimento",
+    "cpf": "CPF", "numerodocpf": "CPF", "rg": "RG", "matricula": "Matrícula",
+    "filiacao": "Filiação", "naturalidade": "Naturalidade", "mae": "Mãe",
+    "pai": "Pai", "cep": "CEP", "endereco": "Endereço", "telefone": "Telefone",
+    "processo": "Processo", "numerodoprocesso": "Número do processo",
+    "estadocivil": "Estado civil", "profissao": "Profissão",
+}
+
+
+def rotulo_legivel(campo: str) -> str:
+    """Rótulo como se lê no documento, não como o OCR colou."""
+    chave = re.sub(r"[^a-z]", "", (campo or "").lower())
+    return ROTULOS_LEGIVEIS.get(chave, (campo or "").strip()[:1].upper()
+                               + (campo or "").strip()[1:])
+
+
+def limpar_leitura(texto: str) -> str:
+    """Trecho citável legível: sem coluna de tabela, sem espaço dobrado."""
+    texto = (texto or "").replace("|", " · ")
+    texto = re.sub(r"[\x00-\x1f]", " ", texto)
+    texto = re.sub(r"\s*·(?:\s*·)+", " · ", texto)
+    texto = re.sub(r"\s+", " ", texto).strip(" ·-")
+    return texto
+
+
 def _limpar_valor(valor: str) -> str:
-    return valor.strip().rstrip(".;,")
+    # OCR de tabela emenda colunas com "|": o valor acaba na primeira
+    valor = valor.split("|")[0].strip()
+    return valor.rstrip(".;,")[:80]
 
 
 def rotulos(texto: str) -> list[tuple[str, str, Trecho]]:
