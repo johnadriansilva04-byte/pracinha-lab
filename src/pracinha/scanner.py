@@ -26,6 +26,7 @@ from typing import Iterable, Optional
 from .destrinchar import destrinchar
 from .macro import NEGA
 from .hipoteses import avaliar as avaliar_hipoteses
+from .manobras import MANOBRAS, Manobra
 from .vozes import (ausentes as vozes_ausentes, dividir_peca,
                     e_institucional, necessidades_em, trechos_do_cidadao)
 from .pessoas import data_iso, mesma_pessoa, nome_legivel, pessoas
@@ -414,16 +415,19 @@ class Esteira:
         voz = "cidadao" if doc.papel in CIDADAO else "relator"
         dz = destrinchar(doc.texto, voz=voz)
         achados: list[Achado] = []
-        achados += self._cronologia(doc)
-        achados += self._contradicao(doc)
-        achados += self._omissao(doc)
-        achados += self._generico(doc)
-        achados += self._desvio(doc)
-        achados += self._aritmetica(doc)
-        achados += self._salto_causal(doc, dz)
-        achados += self._fato_macro(doc)
-        self._colher_voz(doc)
-        achados += self._pedido_ausente(doc)
+        feitas: list[str] = []
+        trilha: list[dict] = []
+        for manobra in MANOBRAS:
+            faltando = [e for e in manobra.exige if e not in feitas]
+            if faltando:
+                raise RuntimeError(f"manobra {manobra.codigo} exige {faltando}")
+            novos = self._manobrar(manobra.codigo, doc, dz)
+            achados.extend(novos)
+            feitas.append(manobra.codigo)
+            trilha.append({"codigo": manobra.codigo, "titulo": manobra.titulo,
+                           "pergunta": manobra.pergunta,
+                           "entrega": manobra.entrega,
+                           "achados": [a.codigo for a in novos]})
 
         for a in achados:
             self._n += 1
@@ -443,9 +447,35 @@ class Esteira:
             destrinchamento=dz,
             b1_sugerido=self._b1_sugerido(doc, achados, dz),
             d_paralelo=self._d_paralelo(achados, dz),
+            manobras=trilha,
         )
         self.docs.append(doc)
         return rel
+
+    def _manobrar(self, codigo: str, doc: Documento, dz: dict) -> list[Achado]:
+        """Executa uma manobra. A ordem e as dependências estão em `manobras.py`."""
+        if codigo == "ficha":
+            return []
+        if codigo == "cronologia":
+            return self._cronologia(doc)
+        if codigo == "coerencia":
+            return self._contradicao_interna(doc)
+        if codigo == "vozes":
+            self._colher_voz(doc)
+            return []
+        if codigo == "cotejo":
+            return (self._contradicao_externa(doc)
+                    + self._pedido_ausente(doc)
+                    + self._omissao(doc))
+        if codigo == "linguagem":
+            return self._generico(doc) + self._desvio(doc)
+        if codigo == "contas":
+            return (self._aritmetica(doc)
+                    + self._salto_causal(doc, dz)
+                    + self._fato_macro(doc))
+        if codigo == "fecho":
+            return []
+        raise ValueError(f"manobra desconhecida: {codigo}")
 
     _REPLICA = {
         "CRO": lambda a: ("O documento narra fato posterior à própria assinatura ou "
@@ -669,6 +699,10 @@ class Esteira:
                 if tr.secao and any(t in normalizar(tr.secao) for t in termos)}
 
     def _contradicao(self, doc: Documento) -> list[Achado]:
+        return self._contradicao_interna(doc) + self._contradicao_externa(doc)
+
+    def _contradicao_interna(self, doc: Documento) -> list[Achado]:
+        """Manobra coerência: o próprio documento diz duas coisas do mesmo campo."""
         out: list[Achado] = []
         vistos: set[tuple] = set()
 
@@ -696,8 +730,13 @@ class Esteira:
                     "documento, sem retificação.",
                     confronta=[vals[0][1]],
                     metadados={"campo": chave}))
+        return out
 
-        # entre documentos
+    def _contradicao_externa(self, doc: Documento) -> list[Achado]:
+        """Manobra cotejo: o dado deste documento contra o que já entrou."""
+        out: list[Achado] = []
+        vistos: set[tuple] = set()
+
         for r in doc.registros:
             chave = _campo_chave(r.campo)
             if not chave or chave in CAMPOS_DO_ORGAO:
@@ -807,7 +846,10 @@ class Esteira:
         """O assistido disse o que precisava e a peça não pediu isso ao juízo."""
         out: list[Achado] = []
         if doc.papel in ("B2", "D"):
-            self._pedidos_b2 += " " + normalizar(doc.texto)
+            # o que a instituição pede é a seção de pedido; o relato que ela
+            # reproduz não é pedido e não pode "cobrir" a omissão
+            _, pedido = dividir_peca(doc.texto)
+            self._pedidos_b2 += " " + normalizar(pedido or doc.texto)
             if not self._b2_principal:
                 self._b2_principal = doc.id
                 self._b2_titulo = doc.titulo or doc.tipo
@@ -1644,6 +1686,7 @@ class RelatorioDoc:
     destrinchamento: dict = field(default_factory=dict)
     b1_sugerido: list[dict] = field(default_factory=list)
     d_paralelo: dict = field(default_factory=dict)
+    manobras: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {"documento": self.documento.to_dict(), "resumo": self.resumo,
@@ -1653,7 +1696,7 @@ class RelatorioDoc:
                 "d_paralelo": self.d_paralelo,
                 "achados": [a.to_dict() for a in self.achados],
                 "ausentes": self.ausentes, "estado": self.estado,
-                "mudancas": self.mudancas}
+                "mudancas": self.mudancas, "manobras": self.manobras}
 
     def texto(self) -> str:
         d = self.documento
@@ -1674,6 +1717,16 @@ class RelatorioDoc:
         L.append(f"  Conteúdo .... {_plural(r['n_registros'], 'campo', 'campos')}"
                  f" · {_plural(r['n_datas'], 'data', 'datas')}"
                  f" · {_plural(r['n_dispositivos'], 'dispositivo', 'dispositivos')} citado(s)")
+
+        if self.manobras:
+            L.append("")
+            L.append("MANOBRAS, NA ORDEM EM QUE RODARAM")
+            for i, m in enumerate(self.manobras, 1):
+                n = len(m.get("achados") or [])
+                marca = f"{n} vício(s): {', '.join(m['achados'])}" if n else "nada"
+                L.append(f"  {i}. {m['titulo']:<26} {marca}")
+                L.append(f"     pergunta .. {m['pergunta']}")
+                L.append(f"     entrega ... {m['entrega']}")
 
         f = self.formula
         L.append("")
