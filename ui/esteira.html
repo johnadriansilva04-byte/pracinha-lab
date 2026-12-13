@@ -581,6 +581,12 @@ try {
   const vs = speechSynthesis.getVoices();
   VOZ = vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null;
 } catch (e) { VOZ = null; }
+try {
+  speechSynthesis.onvoiceschanged = () => {
+    const vs = speechSynthesis.getVoices();
+    VOZ = vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || VOZ;
+  };
+} catch (e) {}
 
 function falar(texto, ms) {
   const r = $("#rosto"), sub = $("#subRosto");

@@ -26,8 +26,8 @@ from typing import Iterable, Optional
 from .destrinchar import destrinchar
 from .macro import NEGA
 from .hipoteses import avaliar as avaliar_hipoteses
-from .vozes import (ausentes as vozes_ausentes, e_institucional,
-                    necessidades_em, trechos_do_cidadao)
+from .vozes import (ausentes as vozes_ausentes, dividir_peca,
+                    e_institucional, necessidades_em, trechos_do_cidadao)
 from .pessoas import data_iso, mesma_pessoa, nome_legivel, pessoas
 from .extrair import (limpar_leitura, rotulo_legivel, CONCLUSAO, CONDICAO, IMPUTACAO, PEDIDO, RETIFICACAO,
                       Trecho, contem, datas, duracoes, entidades, idades,
@@ -286,6 +286,26 @@ _CAMPOS_META = {
 }
 
 
+# quem fala *sobre* o caso não é o caso: o termo de declaração da polícia
+# qualifica o declarante, e o nome dele não confronta com o do assistido
+_PAPEIS_DE_TERCEIRO = (
+    (r"termo\s*de\s*declaracao|declarante", "declarante"),
+    (r"comunicante", "comunicante"),
+    (r"solicitante", "solicitante"),
+    (r"entrevistad[oa]", "entrevistado"),
+)
+
+
+def _campo_com_sujeito(campo: str, texto: str, linha: Optional[int]) -> str:
+    linhas = (texto or "").splitlines()
+    fim = linha if linha and linha <= len(linhas) else len(linhas)
+    n = normalizar(" ".join(linhas[max(0, fim - 4):fim]))
+    for marca, papel in _PAPEIS_DE_TERCEIRO:
+        if re.search(marca, n):
+            return f"{campo} ({papel})"
+    return campo
+
+
 def _campo_chave(campo: str) -> Optional[str]:
     """Chave genérica do rótulo: qualquer campo do documento, não só identidade.
 
@@ -307,9 +327,11 @@ def _valor_chave(valor: str) -> str:
     d = parse_data(valor)
     if d:
         return f"data:{d.isoformat()}"
-    limpo = normalizar(valor)
-    # máscara de OCR e pontuação de CPF/CEP/matrícula não mudam o dado
-    return re.sub(r"[^0-9a-z]", "", limpo) if re.fullmatch(r"[\d\s.\-/()]{6,}", valor.strip()) else limpo
+    # "Guarapuava/PR" e "Guarapuava" são o mesmo lugar; a UF não muda o dado
+    valor = re.sub(r"\s*[/-]\s*[A-Za-z]{2}\s*$", "", valor.strip())
+    # OCR perde espaço entre palavras ("Joaode Jesus") e máscara de CPF/CEP
+    # não muda o dado: comparar sem espaço nem pontuação
+    return re.sub(r"[^0-9a-z]", "", normalizar(valor))
 
 
 def _contem_valor(texto_norm: str, valor: str) -> bool:
@@ -518,7 +540,8 @@ class Esteira:
             doc.data_documento = self._inferir_data_documento(doc)
 
         if texto:
-            extraidos = [Registro(c, v, Local(doc.id, tr.secao, tr.linha, tr.texto),
+            extraidos = [Registro(_campo_com_sujeito(c, texto, tr.linha), v,
+                                  Local(doc.id, tr.secao, tr.linha, tr.texto),
                                   "extraido")
                          for c, v, tr in rotulos(texto)]
             chaves = {(normalizar(r.campo), _valor_chave(r.valor)) for r in doc.registros}
@@ -658,6 +681,8 @@ class Esteira:
         for chave, itens in por_campo.items():
             distintos = {}
             for valor, local in itens:
+                if "XXX" in valor.upper():
+                    continue
                 distintos.setdefault(_valor_chave(valor), (valor, local))
             if len(distintos) > 1:
                 vals = list(distintos.values())
@@ -767,12 +792,11 @@ class Esteira:
         else:
             trechos = [{**t, "origem": "peca"} for t in trechos_do_cidadao(doc.texto)]
             trechos.append({"texto": doc.texto, "linha": None, "origem": "peca"})
+        forca = {"peca": 0, "registro": 1, "assistido": 2}
         for tr in trechos:
             for n in necessidades_em(tr["texto"]):
                 atual = self.voz_cidadao.get(n["id"])
-                if atual and atual.get("origem") == "assistido":
-                    continue
-                if atual and tr["origem"] != "assistido":
+                if atual and forca.get(atual["origem"], 0) >= forca[tr["origem"]]:
                     continue
                 self.voz_cidadao[n["id"]] = {
                     "documento": doc.id, "linha": n["linha"] or tr["linha"],
@@ -1076,16 +1100,29 @@ class Esteira:
                              r"\bdura[cç][aã]o\b|\bdepois\b|\bap[oó]s\b|"
                              r"\bdecorrid", normalizar(tr.texto)):
                 continue
-            na_frase = [d for d, t in ds if t.linha == tr.linha]
+            # uma "frase" de OCR com 300+ caracteres é bloco de página, não
+            # frase: datas soltas ali dentro não formam intervalo
+            if len(tr.texto) > 300:
+                continue
+            na_frase = [d for d, _ in datas(tr.texto)]
             if not na_frase:
                 continue
-            # o início do prazo tem de estar logo acima: em print de celular o
-            # "prazo de 30 dias" aparece longe de qualquer data de verdade
-            anteriores = [d for d, t in por_secao.get(tr.secao, [])
-                          if t.linha and tr.linha and 0 < tr.linha - t.linha <= 3]
-            if not anteriores:
+            # "prazo de 30 dias" é prazo declarado, não intervalo decorrido:
+            # só se mede quando o intervalo está escrito na mesma frase. Para
+            # duração relativa ("nove meses depois") a data de origem pode
+            # estar nas linhas imediatamente acima.
+            texto_n = normalizar(tr.texto)
+            relativa = bool(re.search(r"\bdepois\b|\bap[oó]s\b|\bdecorrid", texto_n))
+            if not relativa and len(na_frase) < 2:
                 continue
-            alvo, referencia = max(na_frase), max(anteriores)
+            if len(na_frase) >= 2:
+                alvo, referencia = max(na_frase), min(na_frase)
+            else:
+                anteriores = [d for d, t in por_secao.get(tr.secao, [])
+                              if t.linha and tr.linha and 0 < tr.linha - t.linha <= 3]
+                if not anteriores:
+                    continue
+                alvo, referencia = na_frase[0], max(anteriores)
             diff = abs((alvo - referencia).days)
             tolerancia = max(3, int(qtd * 0.12))
             if abs(diff - qtd) > tolerancia:
@@ -1269,6 +1306,18 @@ class Esteira:
         alvo = doc.metadados.get("_norm", "")
         return any(t and len(t) >= 4 and t in alvo for t in termos)
 
+    def _voz_institucional(self, doc: Documento, termos: Iterable[str]) -> bool:
+        """O fato aparece na parte que a instituição assina (o pedido), não no
+        relato que ela apenas reproduz."""
+        if doc.papel in CIDADAO or doc.papel == "A":
+            return False
+        _, pedido = dividir_peca(doc.texto)
+        alvo = normalizar(pedido) if pedido else doc.metadados.get("_norm", "")
+        # uma palavra em comum ("registro") não significa que o pedido
+        # enfrentou o fato; exigir dois termos do fato
+        achados = sum(1 for t in termos if t and len(t) >= 4 and t in alvo)
+        return achados >= min(2, len([t for t in termos if t and len(t) >= 4]))
+
     def _voz_do_cidadao(self, doc: Documento, termos: Iterable[str]) -> bool:
         """O fato aparece na boca do assistido (relato ou narrativa da peça)."""
         if doc.papel in CIDADAO:
@@ -1302,7 +1351,7 @@ class Esteira:
             parte = [d.id for d in self.docs
                      if self._voz_do_cidadao(d, f.termos)]
             inst = [d.id for d in self.docs
-                    if d.papel in ("B2", "D") and self._menciona(d, f.termos)]
+                    if self._voz_institucional(d, f.termos)]
             linha = {"fato": f.descricao, "origem": f.documento,
                      "parte": parte, "institucional": inst}
             linhas.append(linha)

@@ -47,8 +47,9 @@ NECESSIDADES = (
     {
         "id": "urgencia",
         "rotulo": "tutela de urgência",
-        "relato": r"\brisco de\b|\brisco\b|urgente|n[ãa]o pode esperar|"
-                  r"dor intensa|agravamento|piorando",
+        "relato": r"risco de (?:morte|vida|sa[úu]de|integridade|agravar)|"
+                  r"urgente|n[ãa]o pode esperar|dor intensa|"
+                  r"agravamento|piorando",
         "pedido": r"tutela|liminar|urg[êe]ncia|cautelar",
     },
 )
@@ -80,11 +81,14 @@ def trechos_do_cidadao(texto: str) -> list[dict]:
     diante é a voz da instituição. Sentença com verbo de relato também conta,
     mesmo dentro da parte dispositiva.
     """
-    narrativa, _ = dividir_peca(texto)
-    limite = narrativa.count("\n") + 1 if narrativa else 0
+    narrativa, pedido = dividir_peca(texto)
+    # sem o corte do pedido não existe narrativa: um ofício ou uma decisão não
+    # têm "a fala do assistido" e não podem ser lidos como se tivessem
+    tem_corte = bool(pedido)
+    limite = narrativa.count("\n") + 1 if tem_corte else 0
     saida = []
     for tr in sentencas(texto or ""):
-        na_narrativa = bool(narrativa) and (tr.linha or 0) <= limite
+        na_narrativa = tem_corte and (tr.linha or 0) <= limite
         if na_narrativa or RELATO.search(tr.texto):
             saida.append({"texto": tr.texto, "linha": tr.linha,
                           "secao": tr.secao})
