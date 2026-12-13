@@ -100,3 +100,19 @@
   Campo dito por declarante/comunicante/solicitante/entrevistado não confronta com o
   assistido (`_campo_com_sujeito`).
 - Corpus real: 32 → 3 achados depois dessas correções (OMS-06, CTR-03 de data, OMS-03).
+
+## Procedimento: manobras em ordem (`src/pracinha/manobras.py`)
+Ordem fixa por documento, com dependência declarada em `exige`:
+1. **ficha** — o que é, data, papel, fatos, campos, pessoas.
+2. **cronologia** — datas internas e choque com a assinatura.
+3. **coerência interna** — CTR-02: o próprio texto com dois valores.
+4. **vozes** — B¹/B₂ e necessidades ditas (roda ANTES do cotejo, senão OMS-06
+   do mesmo documento não aparece).
+5. **cotejo** — CTR-01 (contra o que já entrou), OMS-03 (prova não citada),
+   OMS-06 (pedido ausente), OMS (omissão).
+6. **linguagem** — GEN (alegação genérica) e DES (desvio).
+7. **contas** — ARI, salto causal, fato macro.
+8. **fecho** — estado, δ e pendências.
+`Esteira.processar` recusa rodar manobra cuja dependência não rodou (RuntimeError).
+A trilha vai em `RelatorioDoc.manobras` e aparece como chips numerados na tela.
+O corpus institucional do OMS-06 é a **seção de pedido**, não o texto inteiro.
