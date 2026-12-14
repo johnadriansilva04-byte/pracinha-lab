@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import sim_service
 from pracinha import nuvem, armazenamento, calibracao, catalogo as estante
+from pracinha import pipeline
 from pracinha import orcid as cracha
 from pracinha.contas import Contas
 from pracinha.catalogo import (abrir_catalogo, analisar_selecionados, catalogar,
@@ -355,6 +356,14 @@ class Handler(BaseHTTPRequestHandler):
             self._pagina("live.html")
         elif url.path == "/esteira":
             self._pagina("esteira.html")
+        elif url.path.startswith("/personagem/"):
+            nome = Path(url.path).name
+            caminho = BASE.parent / "personagem" / nome
+            if caminho.is_file() and caminho.suffix == ".js":
+                self._send(200, caminho.read_bytes(),
+                           "application/javascript; charset=utf-8")
+            else:
+                self._send(404, "{}")
         elif url.path == "/catalogo":
             self._pagina("catalogo.html")
         elif url.path == "/entrar":
@@ -988,6 +997,21 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"resultado": resultado,
                                  "caso": caso,
                                  "final": est.resumo_final()})
+            except Exception as e:
+                self._json(400, {"erro": str(e)})
+        elif url.path == "/api/esteira/lote":
+            if n > LIMITE_UPLOAD:
+                self._json(413, {"erro": "lote acima do limite de upload"})
+                return
+            arquivos = body.get("arquivos") or []
+            if not isinstance(arquivos, list) or not arquivos:
+                self._json(400, {"erro": "envie arquivos"})
+                return
+            try:
+                resultado = pipeline.processar_lote(
+                    _slug(str(body.get("caso") or "lote")), arquivos,
+                    str(body.get("tese") or ""))
+                self._json(200, resultado)
             except Exception as e:
                 self._json(400, {"erro": str(e)})
         else:

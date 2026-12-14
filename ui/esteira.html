@@ -237,6 +237,21 @@ border-radius:8px;padding:10px 12px;margin-top:8px}
 .bar .fill{height:100%;border-radius:4px;background:var(--cy)}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gn);
 color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5px;display:none;z-index:60}
+
+  .pracinha{position:fixed;right:18px;bottom:18px;z-index:95;background:rgba(8,12,10,.88);
+    border:1px solid rgba(46,204,143,.35);border-radius:16px;padding:8px 8px 4px;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+  .pracinha canvas{display:block;width:200px;height:160px}
+  .pracinha .nome{font:10px monospace;color:#8fe3bd;text-align:center;letter-spacing:.08em;padding:2px 0 4px}
+  .lote{margin:14px 0;padding:14px;border:1px solid rgba(46,204,143,.25);border-radius:14px;
+    background:rgba(12,18,15,.75);max-height:420px;overflow:auto}
+  .lote h2{font-size:13px;margin:0 0 8px;color:#8fe3bd}
+  .lote pre{white-space:pre-wrap;font:11px/1.55 Consolas,monospace;color:#cfe9dd;margin:0}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font:10px monospace;margin-left:6px}
+  .pill.MINADO{background:rgba(255,92,92,.18);color:#ff8a8a;border:1px solid rgba(255,92,92,.4)}
+  .pill.VIVO{background:rgba(255,193,7,.15);color:#ffd36a;border:1px solid rgba(255,193,7,.35)}
+  .pill.LIMPO{background:rgba(46,204,143,.15);color:#7ff0bd;border:1px solid rgba(46,204,143,.35)}
+  .pill.BUNDLE{background:rgba(155,89,182,.18);color:#d3a4f0;border:1px solid rgba(155,89,182,.4)}
 </style>
 </head>
 <body>
@@ -254,7 +269,13 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
     <button id="btnDossie">dossiê</button>
     <button id="btnCasos">entre casos</button>
     <a href="/catalogo">acervo →</a>
+    <input id="pasta" type="file" webkitdirectory multiple style="display:none">
+    <button id="btnPasta" title="aponta a pasta do dossiê">apontar pasta</button>
+    <button id="btnLoteDemo" title="roda um lote sintético pela esteira">lote demo</button>
   </div>
+
+  <div class="pracinha"><canvas id="pracinhaFace" width="200" height="160"></canvas>
+    <div class="nome">PRACINHA · BATEDOR</div></div>
 
   <div class="layout">
     <aside>
@@ -292,6 +313,7 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
 
     <main id="painel"></main>
   </div>
+  <div id="lote" class="lote" style="display:none"></div>
 </div>
 <div id="scan" class="scan">
   <div class="scan-top">
@@ -345,12 +367,16 @@ color:#03222a;padding:10px 18px;border-radius:9px;font-weight:700;font-size:12.5
 <div class="painel" id="painelCasos"><div class="painel-box" id="painelCorpo"></div></div>
 <div id="toast"></div>
 
+<script src="/personagem/pracinha-face.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const PAD = {CRO:"cronologia",CTR:"contradição",OMS:"omissão",GEN:"genérica",
              DES:"desvio",ARI:"aritmética",AUS:"ausente",
-             MAC:"não enfrenta o fato declarado"};
+             MAC:"não enfrenta o fato declarado",
+             CNJ:"numeração CNJ",CPF:"CPF",CNP:"CNPJ",SOM:"soma",PER:"percentual",
+             PRA:"prazo",IDA:"idade",DAT:"data inválida",FUT:"data futura",
+             MUL:"múltiplos processos",TEM:"tempo"};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let FILA = [], FILA_I = 0;
@@ -810,6 +836,87 @@ $("#tese").onchange = async () => {
     toast(j.direcao?.leitura || "tese registrada");
   } catch (e) { toast(e.message, true); }
 };
+
+const face = window.PracinhaFace ? new PracinhaFace($("#pracinhaFace")) : null;
+document.addEventListener("mousemove", e => { if (face) face.lookAt(e.clientX, e.clientY); });
+$("#btnPasta").onclick = () => $("#pasta").click();
+$("#btnLoteDemo").onclick = () => rodarPasta([
+  {name: "oficio.txt", size: 120, arrayBuffer: async () => new TextEncoder().encode(
+    "OFÍCIO\n\nOfício datado de 11/05/2026, referente a fatos ocorridos em 14/05/2026.\n\nSantos, 11/05/2026.").buffer},
+  {name: "decisao.txt", size: 80, arrayBuffer: async () => new TextEncoder().encode(
+    "DECISÃO\n\nVistos. Defiro o pedido.\n\nSantos, 05/01/2026.").buffer},
+]);
+$("#pasta").onchange = async () => {
+  const files = [...$("#pasta").files];
+  if (!files.length) return;
+  await rodarPasta(files);
+  $("#pasta").value = "";
+};
+
+function b64(buf){
+  let bin = ""; const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+async function rodarPasta(files){
+  if (face) face.setState("thinking");
+  const arquivos = [];
+  for (const f of files) {
+    if (f.size > 20 * 1024 * 1024) { toast(`pulei ${f.name}: acima de 20MB`, true); continue; }
+    const ext = (f.name.split(".").pop() || "").toLowerCase();
+    const buf = await f.arrayBuffer();
+    if (["txt","md","csv","json","xml","html","htm"].includes(ext)) {
+      arquivos.push({nome: f.name, texto: new TextDecoder().decode(buf)});
+    } else {
+      arquivos.push({nome: f.name, dados_b64: b64(buf)});
+    }
+  }
+  if (!arquivos.length) return;
+  abrirMotor();
+  $("#legendas").innerHTML = "";
+  const intro = document.createElement("div"); intro.className = "legenda";
+  intro.textContent = `pasta · ${arquivos.length} arquivo(s) — classificando fonte, dividindo atos, rodando bateria...`;
+  $("#legendas").appendChild(intro);
+  try {
+    const j = await api("/api/esteira/lote", {caso: caso(), tese: $("#tese").value, arquivos});
+    if (face) face.setState("working");
+    FILA = j.documentos.map(x => ({id: x.documento.id, papel: x.documento.papel}));
+    FILA_I = 0;
+    zerarMotor();
+    for (const [i, item] of j.documentos.entries()) {
+      if (MOTOR.parar) break;
+      await playScan(item.documento, item.relatorio, i);
+      const st = item.triagem.status;
+      const pill = document.createElement("div");
+      pill.className = "pilula " + (st === "MINADO" ? "achou" : "ok");
+      pill.innerHTML = `<b>${esc(item.documento.id)}</b> · <span class="pill ${esc(st)}">${esc(st)}</span>`;
+      $("#pilulas").appendChild(pill);
+      if (face) face.setPatience(st === "MINADO" ? 0.2 : st === "VIVO" ? 0.55 : 0.9);
+    }
+    renderRelatorio(j.documentos.at(-1).relatorio);
+    renderLote(j);
+    if (face) face.setState("happy");
+    fimDoMotor(j.documentos.length);
+    toast(`pasta revisada · ${j.documentos.length} ato(s)`);
+  } catch(e) {
+    if (face) face.setState("error");
+    toast(e.message, true);
+  }
+}
+
+function renderLote(j){
+  const el = $("#lote"); el.style.display = "block";
+  el.innerHTML = `<h2>mapa do batedor — ${esc(j.caso)}</h2>
+    <pre>${esc(j.mapa)}</pre>
+    <h2 style="margin-top:12px">cadeia de impacto</h2>
+    <pre>${esc(j.impacto_texto || "sem cadeia")}</pre>
+    <h2 style="margin-top:12px">relatório de dano por erro</h2>
+    <pre>${esc(j.relatorio_dano_texto || "sem erros")}</pre>`;
+  el.scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+
 carregarExemplos().then(() => {
   const params = new URLSearchParams(location.search);
   if (params.get("caso")) $("#caso").value = params.get("caso");
